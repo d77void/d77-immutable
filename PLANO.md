@@ -69,6 +69,10 @@ Ponto de partida: pacotes da variante `plasma` no `mkd77.sh` (`D77_GNOME` + `kde
   O Flathub vem pré-configurado em `/etc/flatpak/remotes.d/flathub.flatpakrepo` (ficheiro em `immutable/`), porque o `/var` não está na imagem.
   **Pendente:** instalar o Firefox no primeiro arranque com rede (serviço runit de uma só vez), ou pelo Calamares durante a instalação.
   Até lá, o sistema acabado de instalar e a ISO live não têm browser.
+- **Loja: Discover** na imagem, com o backend de Flatpak (no Void não tem backend de XBPS). Funciona desde o primeiro minuto,
+  mesmo sem rede, e o notificador avisa das atualizações Flatpak, de que o Firefox depende para a segurança.
+  Substitui a EasyFlatpak (`org.dupot.easyflatpak`) do `d77-welcome`. O utilizador entra no grupo `_flatpak` pelo Calamares
+  (`users.conf`), como o `d77-welcome` fazia; instalar Flatpaks sem password já vem da regra polkit do Flatpak para o `wheel`.
 - **Regra geral:** o que muda depressa ou está exposto à internet vai para Flatpak; o que é estrutural (kernel, Plasma, drivers) fica na imagem.
 - **LibreOffice: fora da imagem, via Flatpak** (`org.libreoffice.LibreOffice`). O d77void tem downloads de ~130 países e
   o Void divide o LibreOffice em 123 pacotes `libreoffice-i18n-*`; o Flatpak instala só a tradução que corresponde ao locale do sistema.
@@ -111,7 +115,7 @@ o **SteamOS** é o mais parecido connosco: imagens inteiras em slots A/B (RAUC),
 - **Cliente (`d77-update`):** verifica periodicamente se há versão nova → descarrega para o slot inativo → verifica a assinatura
   → marca boot-once no grubenv → notificação no Plasma ("Atualização pronta, reinicia").
 - **Arranque:** o serviço de boot-ok confirma que o sistema chegou ao SDDM; sem confirmação, o GRUB volta sozinho ao slot anterior.
-- **Apps:** o Flatpak atualiza-se à parte (Discover), a qualquer momento, sem esperar pela imagem.
+- **Apps:** o Flatpak atualiza-se à parte, a qualquer momento, sem esperar pela imagem; o notificador do Discover avisa.
 - **Depois de janeiro:** downloads com deltas. O casync no SourceForge é complicado (milhares de blocos pequenos);
   alternativa mais simples: publicar um delta entre versões seguidas com `zstd --patch-from`. Medir o ganho numa SquashFS real antes de decidir.
 
