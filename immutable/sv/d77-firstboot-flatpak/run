@@ -4,6 +4,8 @@
 # in /var, which isn't part of the read-only image, so they can't ship
 # inside it. Once done, a marker in /var keeps this idle on every later
 # boot; without network it exits and runit retries a minute later.
+# A system installation with no "languages" set pulls every translation
+# (Locale extensions), so Firefox gets all languages like firefox-i18n did.
 exec 2>&1
 
 MARKER=/var/lib/d77void/firstboot-flatpak.done
@@ -14,10 +16,6 @@ APPS="org.mozilla.firefox"
 if [ -e "$MARKER" ] || grep -q 'root=live:' /proc/cmdline; then
 	exec pause
 fi
-
-# Flatpak picks locale extensions (Firefox's translations) from the
-# system language, which runit's environment doesn't carry.
-[ -r /etc/locale.conf ] && . /etc/locale.conf && export LANG
 
 if ! flatpak remote-info --system flathub org.mozilla.firefox >/dev/null 2>&1; then
 	echo "Flathub not reachable yet, retrying in 60s"
