@@ -219,7 +219,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   da ISO, a live **arranca**: ecrã, teclado, trackpad e som funcionam; o GRUB é muitíssimo lento (os `insmod usbms` e
   `usb_keyboard` na configuração embebida passam a leitura para o driver USB do GRUB, e o `search --file` percorre todos
   os discos). Falta o wifi (`b43`). Com o GRUB corrigido (`837e7ca1`) o arranque ficou muito mais rápido no Mac:
-  validado. Layout da ISO + GRUB levados também para o d77void (`497f3121`).
+  validado. Layout da ISO + GRUB levados também para o d77void (`497f3121`); a ISO `fluxbox` do d77void arranca
+  perfeitamente neste Mac (29/09/2026), a primeira ISO do d77void a consegui-lo.
   Rede por cabo (BCM57765, `tg3`): o driver carrega e a interface sobe, mas fica em `NO-CARRIER` (`Link detected: no`),
   mesmo com o EEE desligado. O mesmo cabo funciona no Acer e o 66-d77 também não tinha rede por cabo neste Mac:
   provável avaria da porta Ethernet do Mac, não da distro (confirmar com o macOS, se estiver instalado).
