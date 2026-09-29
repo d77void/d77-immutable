@@ -1,15 +1,23 @@
 #!/bin/bash
-# Development only: builds a disk image in build/ with d77void Immutable
-# installed from an ISO, to boot in QEMU. Does what Calamares will do:
+# Development only: installs d77void Immutable from an ISO onto a disk image
+# in build/ (to boot in QEMU) or onto a USB stick (to boot real hardware
+# without touching its internal disk). Does what Calamares will do:
 # partitions (ESP + d77 ext4), runs d77-install-slot, then creates a user
-# inside the composed root. Only ever writes to a file under build/.
+# inside the composed root. Writes only to a file under build/ or to a
+# removable USB device with nothing mounted, which it wipes.
 #
 # Usage: sudo immutable/tools/mkslotdisk.sh <iso> [size, default 24G]
+#        sudo immutable/tools/mkslotdisk.sh --usb /dev/sdX <iso>
 # Test user: d77 / d77 (wheel, sudo).
 
 set -eu
 
-ISO=$(readlink -f "${1:?usage: $0 <iso> [size]}")
+USB=
+if [ "${1:-}" = "--usb" ]; then
+	USB=${2:?usage: $0 --usb /dev/sdX <iso>}
+	shift 2
+fi
+ISO=$(readlink -f "${1:?usage: $0 <iso> [size] | $0 --usb /dev/sdX <iso>}")
 SIZE=${2:-24G}
 REPO=$(cd "$(dirname "$0")/../.." && pwd -P)
 DISK="$REPO/build/slotdisk.raw"
@@ -35,17 +43,37 @@ cleanup() {
 }
 trap cleanup EXIT
 
-rm -f "$DISK"
-truncate -s "$SIZE" "$DISK"
-sgdisk -Z -n1:0:+512M -t1:ef00 -c1:ESP -n2:0:0 -t2:8300 -c2:d77 "$DISK" >/dev/null
-LOOP=$(losetup -fP --show "$DISK")
-mkfs.vfat -F32 -n ESP "${LOOP}p1" >/dev/null
-mkfs.ext4 -q -L d77 "${LOOP}p2"
+if [ -n "$USB" ]; then
+	# Only a removable USB disk with nothing mounted: never an internal one.
+	name=${USB#/dev/}
+	[ -b "$USB" ] && [ "$(cat "/sys/block/$name/removable" 2>/dev/null)" = 1 ] &&
+		[ "$(lsblk -dno TRAN "$USB")" = usb ] ||
+		{ echo "$USB is not a removable USB disk, refusing" >&2; exit 1; }
+	[ -z "$(lsblk -no MOUNTPOINTS "$USB" | tr -d '[:space:]')" ] ||
+		{ echo "$USB has mounted partitions, unmount them first" >&2; exit 1; }
+	TARGET=$USB
+	case "$USB" in *[0-9]) PART=${USB}p ;; *) PART=$USB ;; esac
+	wipefs -aq "$USB"
+else
+	rm -f "$DISK"
+	truncate -s "$SIZE" "$DISK"
+	TARGET=$DISK
+fi
+sgdisk -Z -n1:0:+512M -t1:ef00 -c1:ESP -n2:0:0 -t2:8300 -c2:d77 "$TARGET" >/dev/null
+if [ -z "$USB" ]; then
+	LOOP=$(losetup -fP --show "$DISK")
+	PART=${LOOP}p
+else
+	blockdev --rereadpt "$USB"
+	udevadm settle
+fi
+mkfs.vfat -F32 -n ESP "${PART}1" >/dev/null
+mkfs.ext4 -q -F -L d77 "${PART}2"
 
 mkdir -p "$WORK/iso" "$WORK/esp" "$WORK/d77" "$WORK/root"
 mount -o loop,ro "$ISO" "$WORK/iso"
-mount "${LOOP}p1" "$WORK/esp"
-mount "${LOOP}p2" "$WORK/d77"
+mount "${PART}1" "$WORK/esp"
+mount "${PART}2" "$WORK/d77"
 
 "$INSTALL" install --image "$WORK/iso/LiveOS/squashfs.img" --esp "$WORK/esp" --target "$WORK/d77"
 
@@ -66,5 +94,5 @@ echo "%wheel ALL=(ALL:ALL) ALL" > "$WORK/root/etc/sudoers.d/10-wheel"
 chmod 440 "$WORK/root/etc/sudoers.d/10-wheel"
 echo d77void > "$WORK/root/etc/hostname"
 
-[ -n "${SUDO_USER:-}" ] && chown "$SUDO_USER:" "$DISK"
-echo "Disk ready: $DISK (user d77/d77, groups $groups)"
+[ -z "$USB" ] && [ -n "${SUDO_USER:-}" ] && chown "$SUDO_USER:" "$DISK"
+echo "Disk ready: $TARGET (user d77/d77, groups $groups)"

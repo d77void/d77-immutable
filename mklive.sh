@@ -227,11 +227,17 @@ generate_initramfs() {
     # Installed systems boot their slot with a generic initramfs that composes
     # the root from the image (immutable/dracut/90d77-immutable). It replaces
     # the host-only one the kernel hook generated during the build, so the
-    # installer copies it from /boot along with the kernel.
+    # installer copies it from /boot along with the kernel. nouveau stays out
+    # of it: its NVIDIA GSP firmware alone is over 100 MB, half of what made
+    # it 200 MB. NVIDIA GPUs in laptops are nearly always the second GPU
+    # beside an Intel or AMD one, so nouveau loads from the image moments
+    # later, with efifb holding the screen (and plymouth) until then.
+    # amdgpu stays in: AMD-only machines need it to drive the screen early.
     if [ -d "$ROOTFS"/usr/lib/dracut/modules.d/90d77-immutable ]; then
         chroot "$ROOTFS" env -i PATH="/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin" \
             /usr/bin/dracut -N --"${INITRAMFS_COMPRESSION}" --add d77-immutable \
             --omit "dmsquash-live vmklive autoinstaller" --omit systemd \
+            --omit-drivers "nouveau" \
             --force "/boot/initramfs-${KERNELVERSION}.img" $KERNELVERSION
         [ $? -ne 0 ] && die "Failed to generate the slot initramfs"
     fi

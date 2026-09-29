@@ -75,7 +75,8 @@ e compõe a raiz a partir de `/slots/<slot>/root.sqfs`:
 - O initramfs do slot é gerado no build (`mklive.sh`, `generate_initramfs`) e vai na imagem como `/boot/initramfs-<kver>.img`.
 - `immutable/d77-install-slot`: `install` (slot A + `/state` + GRUB na ESP com tema, `grub.cfg` e `grubenv`),
   `mount-root`/`umount-root` (a mesma raiz composta, para o Calamares criar o utilizador).
-- `immutable/tools/mkslotdisk.sh`: disco de teste em `build/` a partir de uma ISO (utilizador `d77`/`d77`).
+- `immutable/tools/mkslotdisk.sh`: disco de teste em `build/` a partir de uma ISO (utilizador `d77`/`d77`), ou numa pen USB
+  com `--usb /dev/sdX` para testar hardware real sem tocar no disco interno (recusa discos não amovíveis ou montados).
 
 ### O que vai na imagem
 
@@ -175,9 +176,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    - `passwd`/`group`/`shadow`/`gshadow`: se a imagem nova trouxer utilizadores/grupos de sistema novos, ficam escondidos. O `d77-update` (ou o módulo dracut) tem de acrescentar ao upper as entradas de sistema que faltam.
    - Configs alteradas pelo utilizador que a base muda depois: para a Technology Preview basta `d77-etc-diff`; o merge a 3 vias fica para depois.
 2. ~~**`/var/db/xbps` no `/var` persistente**~~ → resolvido: bind só de leitura da imagem por cima do `/var`.
-3. **Initramfs do slot com 202 MB:** já é genérico (`dracut -N` no build, o `hostonly="yes"` deixou de importar para a imagem),
-   mas leva todos os drivers e o firmware das GPUs (`drm`, `kernel-modules-extra`). Emagrecer (zstd, `omit_dracutmodules`,
-   menos firmware) e testar no T480s por causa do limite do GRUB em coreboot/Libreboot.
+3. **Initramfs do slot:** era de 202 MB, metade dela o firmware GSP da NVIDIA que o `nouveau` puxa. Agora sem o `nouveau`
+   (as NVIDIA dos portáteis são quase sempre a segunda GPU; carrega da imagem logo a seguir, com o `efifb` a segurar o ecrã):
+   **96 MB**. O `amdgpu` fica (máquinas só AMD, como o Acer com Barcelo, precisam dele cedo); sem ele seriam 62 MB.
+   Falta testar no T480s por causa do limite do GRUB em coreboot/Libreboot.
 4. **Tamanho das imagens:** a última ISO Plasma do d77void tinha ~3 GB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
