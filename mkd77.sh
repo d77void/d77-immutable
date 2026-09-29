@@ -194,17 +194,14 @@ _include_base() {
 	cp ./common/.gtkrc-2.0 "$INCLUDEDIR"/etc/skel/
 	cp ./common/.bashrc "$INCLUDEDIR"/etc/skel/
 	cp ./common/.Xresources "$INCLUDEDIR"/etc/skel/
-	cp ./common/"$ARCH_PATH"/d77-welcome "$INCLUDEDIR"/usr/bin/
 	cp ./common/50-udisks.rules "$INCLUDEDIR"/usr/share/polkit-1/rules.d/
 	cp ./common/90-udisks-ignore-loop.rules "$INCLUDEDIR"/etc/udev/rules.d/
-	cp ./common/d77-welcome.desktop "$INCLUDEDIR"/usr/share/applications/
 	cp ./common/d77void.png "$INCLUDEDIR"/usr/share/pixmaps/
 	cp ./common/splash.png "$INCLUDEDIR"/usr/share/void-artwork/
 	cp -r ./common/gtksourceview-4 "$INCLUDEDIR"/etc/skel/.local/share/
 	cp -r ./common/config/* "$INCLUDEDIR"/etc/skel/.config/
 	cp -r ./common/themes "$INCLUDEDIR"/etc/skel/.local/share/
 	cp -r ./common/.icons "$INCLUDEDIR"/etc/skel/
-	cp -r ./common/"$ARCH_PATH"/lib-d77-welcome "$INCLUDEDIR"/usr/lib/
 
 	# acpi-gpe-guard: guards against a runaway ACPI GPE (firmware
 	# interrupt-storm bug seen on some laptops — masks whichever GPE is
@@ -393,11 +390,13 @@ build_variant() {
 	esac
 
 	A11Y_PKGS="espeakup void-live-audio brltty"
-	PKGS="dialog cryptsetup lvm2 mdadm void-docs-browse xtools-minimal xmirror chrony tmux gvfs $A11Y_PKGS $GRUB_PKGS"
+	# Immutable: no package-management, RAID/LVM or live-install tooling in the image
+	PKGS="cryptsetup chrony gvfs $A11Y_PKGS $GRUB_PKGS"
 	FONTS="font-misc-misc terminus-font dejavu-fonts-ttf"
 	WAYLAND_PKGS="$GFX_WL_PKGS $FONTS orca"
 	XORG_PKGS="$GFX_PKGS $FONTS xorg-minimal xorg-input-drivers setxkbmap xauth orca"
-	SERVICES="sshd chronyd"
+	# sshd stays installed but disabled: an image for beginners must not expose ssh by default
+	SERVICES="chronyd"
 
 	LIGHTDM_SESSION=''
 
@@ -584,8 +583,12 @@ build_variant() {
 		;;
 		plasma)
 			PLASMA=yes
-			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_GNOME $CALAMARES ark kde5 kde5-baseapps kmail $PLASMA_BROWSER qt5-graphicaleffects yakuake"
-			SERVICES="$SERVICES cupsd cups-browsed dbus NetworkManager polkitd power-profiles-daemon"
+			# Nothing can be added to the installed system with xbps, so the
+			# image carries the full desktop; extra apps come from Flatpak.
+			# firefox-i18n pulls every Firefox language pack (~0.5 MB each).
+			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates cups cups-browsed curl elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git htop inxi kvantum nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server"
+			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE $CALAMARES ark kde-plasma kde-baseapps kmail firefox firefox-i18n gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
+			SERVICES="$SERVICES bluetoothd cupsd cups-browsed dbus NetworkManager polkitd power-profiles-daemon"
 		;;
 		pwm)
 			COMMON=yes

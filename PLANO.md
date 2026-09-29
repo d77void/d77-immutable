@@ -33,6 +33,8 @@ GRUB (tema d77, grubenv)
 - **Instalador: Calamares** (público-alvo inclui iniciantes), com o branding `d77void` que já existe em `common/calamares/`.
 - **Zero pacotes XBPS no sistema instalado.** O XBPS só é usado no build para montar a rootfs.
 - **Apps extra:** Flatpak (GUI) e distrobox (CLI/desenvolvimento), ambos sem systemd.
+  O `distrobox` **não existe nos repositórios do Void** (o `podman` existe): tem de ser vendorizado no build
+  (são scripts de shell do upstream, com versão fixa).
 - **Atualizações:** imagem inteira para o slot inativo, `d77-update` + grubenv + serviço runit de boot-ok.
 - **Kernel, módulos e initramfs vêm sempre com o slot.** Nada de hold de `linux*`.
 
@@ -110,7 +112,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
    e o disco precisa de espaço para dois slots (~6 GB) + `/state` + `/home`. Deltas ficam fora do âmbito.
-5. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
+5. **sshd desativado por omissão:** fica instalado, mas uma imagem para iniciantes (e a ISO live) não deve expor ssh.
+6. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
 
 ## O que se aproveita do d77void
 
@@ -144,5 +147,5 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 1. Commit de poda: ficar só com `plasma`, `common/` e o necessário ao build.
 2. `generate_squashfs()` a comprimir a rootfs diretamente + verificação do `chattr +C`.
-3. Rever a lista de pacotes da imagem Plasma (saem `octoxbps` e `librewolf-bin`, entram Firefox + `firefox-i18n-*`, bluetooth, GIMP, Flatpak, distrobox; LibreOffice via Flatpak).
+3. ~~Rever a lista de pacotes da imagem Plasma~~ (feito: `D77_IMMUTABLE` no `mkd77.sh`). Falta vendorizar o `distrobox`.
 4. Primeira ISO Plasma a arrancar em QEMU.
