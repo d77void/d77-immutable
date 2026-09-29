@@ -120,6 +120,23 @@ o **SteamOS** é o mais parecido connosco: imagens inteiras em slots A/B (RAUC),
 - **Depois de janeiro:** downloads com deltas. O casync no SourceForge é complicado (milhares de blocos pequenos);
   alternativa mais simples: publicar um delta entre versões seguidas com `zstd --patch-from`. Medir o ganho numa SquashFS real antes de decidir.
 
+### Camada só da ISO (novembro, com o Calamares)
+
+A ISO live e o sistema instalado usam a mesma `root.sqfs`, por isso o Calamares não pode desinstalar nada dela.
+O que só faz sentido na sessão live vai numa segunda SquashFS, montada por cima da base só na ISO:
+
+```
+ISO live:   [camada live: firefox (sem línguas) + calamares]  ← só existe na ISO
+            [root.sqfs: o sistema]                             ← vai para o slot
+Instalado:  [root.sqfs: o sistema] + Firefox Flatpak no 1.º arranque
+```
+
+- **Mecanismo:** overlay só de leitura do dracut 112 (`rd.live.overlay` + `rd.live.overlay.readonly`); o gerador monta
+  `lowerdir=/run/overlayfs-r:/run/rootfsbase`. A confirmar em QEMU.
+- **Build:** o `mklive.sh` instala `firefox` e `calamares` num upper à parte por cima da rootfs e comprime só esse upper.
+- **Ganhos:** browser na sessão live; Calamares fora do sistema instalado; o slot só leva o que o sistema precisa.
+- **Custo:** ~100 MB a mais na ISO (Firefox sem línguas ~293 MB instalado) e mais uma peça no arranque para testar.
+
 ### d77-welcome
 
 Fica **fora** da Technology Preview: todos os scripts em `lib-d77-welcome/` usam `xbps-install`.
@@ -153,7 +170,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 - **Plymouth no initramfs:** é branding, mas pesa no initramfs e no limite do GRUB no T480s com coreboot. Medir antes de decidir.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
-- **Calamares no sistema instalado:** a ISO usa a mesma `root.sqfs` que o slot, portanto o Calamares vai junto (poucos MB). Aceitar, ou passá-lo para uma camada só da ISO.
+- ~~**Calamares no sistema instalado**~~ → decidido: **camada só da ISO** (ver secção abaixo), planeada para novembro.
 - **Encriptação (LUKS):** fora da Technology Preview.
 - **Assinatura das imagens:** para a Technology Preview basta um checksum; a assinatura a sério fica para depois.
 
@@ -167,7 +184,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 ## Calendário
 
 - **Outubro:** poda, SquashFS plana + verificação do `+C`, imagem Plasma com branding, módulo dracut `d77-immutable` a arrancar um slot em QEMU.
-- **Novembro:** ISO live + Calamares a instalar numa VM (slots, `/state`, ESP, GRUB + tema), overlay de `/etc`, `/var` persistente, Flatpak/distrobox.
+- **Novembro:** camada só da ISO (Firefox + Calamares), ISO live + Calamares a instalar numa VM (slots, `/state`, ESP, GRUB + tema), overlay de `/etc`, `/var` persistente, Flatpak/distrobox.
 - **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes a partir coisas de propósito.
 - **Até 6 de janeiro:** uso diário, só correções, documentação mínima.
 
