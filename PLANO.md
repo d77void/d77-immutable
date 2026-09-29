@@ -215,9 +215,12 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **MacBook Pro 13" 2011** (MacBookPro8,1, só Intel HD 3000, EFI 64 bits da Apple): as ISOs do d77void deixam-no **cinzento,
   sem chegar ao menu da tecla Option** (a do devXd77, só MBR/syslinux, chega lá). Suspeita: o layout híbrido do `mklive.sh`
   (`-isohybrid-gpt-basdat -isohybrid-apm-hfsplus`: MBR + GPT + APM, com o `xorriso` a reportar a GPT como *overlapping*).
-  Testes: (1) a pen do imutável (GPT limpa + ESP FAT32); (2) uma ISO com o layout do Arch (`-partition_offset 16`,
-  ESP anexada com `-appended_part_as_gpt`, sem APM). Wifi: BCM4331 → driver `b43` + firmware extraído pelo `b43-fwcutter`
-  (pacote `b43-firmware`); verificar se a licença da Broadcom permite meter o firmware extraído numa ISO pública.
+  **O 66-d77 arranca neste Mac** e usa o layout do Arch (`iso-builder/scripts/build-iso.sh`, `_make_iso`): `-partition_offset 16`,
+  ESP anexada como partição GPT (`-append_partition 2 <ESP GUID> … -appended_part_as_gpt`, `-e --interval:appended_partition_2:all::`),
+  sem APM. Correção: levar esse layout para o `mklive.sh` (imutável e d77void) e testar no Mac.
+  Wifi: BCM4331 → driver `b43` + firmware extraído pelo `b43-fwcutter` (no 66-d77 foi posto à mão em `/lib/firmware`).
+  No imutável `/usr/lib/firmware` é só de leitura: ou o firmware vai na imagem (verificar a licença da Broadcom para uma
+  ISO pública), ou vai para `/var` com `firmware_class.path=` na linha do kernel (precisa de rede sem ser pelo wifi).
 - **Testes em hardware real:** sempre por pen USB primeiro; a instalação no disco interno fica para o Z930.
 
 ## Calendário
