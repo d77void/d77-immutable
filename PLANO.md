@@ -193,4 +193,4 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 1. Commit de poda: ficar só com `plasma`, `common/` e o necessário ao build.
 2. ~~`generate_squashfs()` a comprimir a rootfs diretamente~~ (feito: SquashFS plana, sem `rootfs.img`; o dracut 112 monta-a como base do overlay e o Calamares continua a copiar de `/run/rootfsbase`). (A verificação do `chattr +C` está feita: o `mkd77.sh` constrói tudo em `build/`, criado com No_COW, e recusa correr se esse diretório estiver em btrfs sem `+C`.)
 3. ~~Rever a lista de pacotes da imagem Plasma~~ (feito: `D77_IMMUTABLE` no `mkd77.sh`, com `distrobox` do repositório d77).
-4. Primeira ISO Plasma a arrancar em QEMU.
+4. ~~Primeira ISO Plasma a arrancar em QEMU~~ (feito a 29/09/2026: UEFI e BIOS até ao Plasma, SquashFS plana como base do overlay, Flathub, Discover e o Firefox instalado pelo serviço de primeiro arranque).
