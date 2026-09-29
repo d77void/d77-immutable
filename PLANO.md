@@ -218,7 +218,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   **Resultado a 29/09/2026:** com a pen Kingston DT microDuo (a Cruzer Blade deixa o firmware cinzento) e o layout novo
   da ISO, a live **arranca**: ecrã, teclado, trackpad e som funcionam; o GRUB é muitíssimo lento (os `insmod usbms` e
   `usb_keyboard` na configuração embebida passam a leitura para o driver USB do GRUB, e o `search --file` percorre todos
-  os discos). Falta o wifi (`b43`).
+  os discos). Falta o wifi (`b43`). Com o GRUB corrigido (`837e7ca1`) o arranque ficou muito mais rápido no Mac:
+  validado. Layout da ISO + GRUB levados também para o d77void (`497f3121`).
+  Nota: o initrd da **live** tem 234 MB (o `nouveau` puxa o firmware GSP da NVIDIA, como no slot antes); tirá-lo, e
+  eventualmente zstd em vez de xz (descomprime muito mais depressa em CPUs antigos), tornaria a live ainda mais rápida.
   **O 66-d77 arranca neste Mac** e usa o layout do Arch (`iso-builder/scripts/build-iso.sh`, `_make_iso`): `-partition_offset 16`,
   ESP anexada como partição GPT (`-append_partition 2 <ESP GUID> … -appended_part_as_gpt`, `-e --interval:appended_partition_2:all::`),
   sem APM. Correção: levar esse layout para o `mklive.sh` (imutável e d77void) e testar no Mac.
