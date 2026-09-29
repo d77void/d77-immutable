@@ -8,7 +8,7 @@
 #
 # Usage: sudo immutable/tools/mkslotdisk.sh <iso> [size, default 24G]
 #        sudo immutable/tools/mkslotdisk.sh --usb /dev/sdX <iso>
-# Test user: d77 / d77 (wheel, sudo).
+# Test user: anon / voidlinux (wheel, sudo), like the live session.
 
 set -eu
 
@@ -86,13 +86,13 @@ groups=
 for g in $GROUPS_WANTED; do
 	chroot "$WORK/root" getent group "$g" >/dev/null && groups="$groups${groups:+,}$g"
 done
-chroot "$WORK/root" useradd -m -s /bin/bash -G "$groups" d77
+chroot "$WORK/root" useradd -m -s /bin/bash -G "$groups" anon
 # Without --crypt-method, chpasswd goes through PAM and in a chroot leaves
 # the password unset while still exiting 0.
-echo "d77:d77" | chroot "$WORK/root" chpasswd --crypt-method SHA512
+echo "anon:voidlinux" | chroot "$WORK/root" chpasswd --crypt-method SHA512
 echo "%wheel ALL=(ALL:ALL) ALL" > "$WORK/root/etc/sudoers.d/10-wheel"
 chmod 440 "$WORK/root/etc/sudoers.d/10-wheel"
 echo d77void > "$WORK/root/etc/hostname"
 
 [ -z "$USB" ] && [ -n "${SUDO_USER:-}" ] && chown "$SUDO_USER:" "$DISK"
-echo "Disk ready: $TARGET (user d77/d77, groups $groups)"
+echo "Disk ready: $TARGET (user anon/voidlinux, groups $groups)"

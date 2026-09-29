@@ -75,7 +75,7 @@ e compõe a raiz a partir de `/slots/<slot>/root.sqfs`:
 - O initramfs do slot é gerado no build (`mklive.sh`, `generate_initramfs`) e vai na imagem como `/boot/initramfs-<kver>.img`.
 - `immutable/d77-install-slot`: `install` (slot A + `/state` + GRUB na ESP com tema, `grub.cfg` e `grubenv`),
   `mount-root`/`umount-root` (a mesma raiz composta, para o Calamares criar o utilizador).
-- `immutable/tools/mkslotdisk.sh`: disco de teste em `build/` a partir de uma ISO (utilizador `d77`/`d77`), ou numa pen USB
+- `immutable/tools/mkslotdisk.sh`: disco de teste em `build/` a partir de uma ISO (utilizador `anon`/`voidlinux`, como na live), ou numa pen USB
   com `--usb /dev/sdX` para testar hardware real sem tocar no disco interno (recusa discos não amovíveis ou montados).
 
 ### O que vai na imagem

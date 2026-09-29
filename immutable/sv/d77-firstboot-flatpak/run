@@ -18,7 +18,10 @@ if [ -e "$MARKER" ] || grep -qE 'root=live:|d77\.pristine' /proc/cmdline; then
 	exec pause
 fi
 
-if ! flatpak remote-info --system flathub org.mozilla.firefox >/dev/null 2>&1; then
+# Bounded: a request started while the network is still coming up can
+# otherwise hang forever, and runit would never get to retry.
+echo "Checking Flathub"
+if ! timeout 60 flatpak remote-info --system flathub org.mozilla.firefox >/dev/null 2>&1; then
 	echo "Flathub not reachable yet, retrying in 60s"
 	sleep 60
 	exit 1

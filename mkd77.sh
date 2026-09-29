@@ -286,6 +286,12 @@ include_plasma() {
 		"$INCLUDEDIR"/etc/sv/d77-firstboot-flatpak/run
 	install -Dm755 ./immutable/sv/d77-firstboot-flatpak/log/run \
 		"$INCLUDEDIR"/etc/sv/d77-firstboot-flatpak/log/run
+	# Runtime state in /run, as xbps-installed services have it, not in the
+	# persistent /etc.
+	ln -sf /run/runit/supervise.d77-firstboot-flatpak \
+		"$INCLUDEDIR"/etc/sv/d77-firstboot-flatpak/supervise
+	ln -sf /run/runit/supervise.d77-firstboot-flatpak-log \
+		"$INCLUDEDIR"/etc/sv/d77-firstboot-flatpak/log/supervise
 	mkdir -p "$INCLUDEDIR"/etc/runit/runsvdir/default
 	ln -sf /etc/sv/d77-firstboot-flatpak \
 		"$INCLUDEDIR"/etc/runit/runsvdir/default/d77-firstboot-flatpak
