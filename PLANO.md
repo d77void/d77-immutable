@@ -225,3 +225,6 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 3. ~~Rever a lista de pacotes da imagem Plasma~~ (feito: `D77_IMMUTABLE` no `mkd77.sh`, com `distrobox` do repositório d77).
 4. ~~Primeira ISO Plasma a arrancar em QEMU~~ (feito a 29/09/2026: UEFI e BIOS até ao Plasma, SquashFS plana como base do overlay, Flathub, Discover e o Firefox instalado pelo serviço de primeiro arranque).
 5. ~~Módulo dracut `d77-immutable` a arrancar um slot em QEMU~~ (feito a 29/09/2026: UEFI, layout, persistência, `/usr` só de leitura, entrada de fábrica, Firefox no primeiro arranque do sistema instalado).
+6. ~~Primeiro teste em hardware real~~ (feito a 29/09/2026, pen USB no Acer com Barcelo, sem tocar no disco interno): GRUB, plymouth,
+   SDDM e Plasma com tema, `amdgpu` no initramfs, wifi, arranque em ~1 min a partir de USB 2.0, Firefox instalado sozinho no
+   primeiro arranque (depois de corrigido o timeout) e som (depois de tirar do skel o pipewire duplicado, corrigido também no d77void).
