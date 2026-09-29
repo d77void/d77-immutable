@@ -279,6 +279,16 @@ include_plasma() {
 	# so flatpak reads it from /etc/flatpak/remotes.d on every system.
 	install -Dm644 ./immutable/flathub.flatpakrepo \
 		"$INCLUDEDIR"/etc/flatpak/remotes.d/flathub.flatpakrepo
+	# Installs Firefox (the default browser) from Flathub on the first boot
+	# with network; not an xbps package, so enabled here directly, like
+	# acpi-gpe-guard in _include_base.
+	install -Dm755 ./immutable/sv/d77-firstboot-flatpak/run \
+		"$INCLUDEDIR"/etc/sv/d77-firstboot-flatpak/run
+	install -Dm755 ./immutable/sv/d77-firstboot-flatpak/log/run \
+		"$INCLUDEDIR"/etc/sv/d77-firstboot-flatpak/log/run
+	mkdir -p "$INCLUDEDIR"/etc/runit/runsvdir/default
+	ln -sf /etc/sv/d77-firstboot-flatpak \
+		"$INCLUDEDIR"/etc/runit/runsvdir/default/d77-firstboot-flatpak
 }
 
 include_poly() {

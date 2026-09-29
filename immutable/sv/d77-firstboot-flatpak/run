@@ -1,0 +1,37 @@
+#!/bin/sh
+# runit service: installs the default Flatpak apps (Firefox, the default
+# browser) from Flathub once, on the first boot with network. Apps live
+# in /var, which isn't part of the read-only image, so they can't ship
+# inside it. Once done, a marker in /var keeps this idle on every later
+# boot; without network it exits and runit retries a minute later.
+exec 2>&1
+
+MARKER=/var/lib/d77void/firstboot-flatpak.done
+APPS="org.mozilla.firefox"
+
+# Idle forever when there is nothing left to do: already done, or a live
+# session, where the install would only fill RAM and vanish at shutdown.
+if [ -e "$MARKER" ] || grep -q 'root=live:' /proc/cmdline; then
+	exec pause
+fi
+
+# Flatpak picks locale extensions (Firefox's translations) from the
+# system language, which runit's environment doesn't carry.
+[ -r /etc/locale.conf ] && . /etc/locale.conf && export LANG
+
+if ! flatpak remote-info --system flathub org.mozilla.firefox >/dev/null 2>&1; then
+	echo "Flathub not reachable yet, retrying in 60s"
+	sleep 60
+	exit 1
+fi
+
+if flatpak install --system --noninteractive -y flathub $APPS; then
+	mkdir -p "${MARKER%/*}"
+	: > "$MARKER"
+	echo "Installed $APPS"
+	exec pause
+fi
+
+echo "flatpak install failed, retrying in 60s"
+sleep 60
+exit 1

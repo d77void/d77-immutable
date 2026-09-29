@@ -67,8 +67,9 @@ Ponto de partida: pacotes da variante `plasma` no `mkd77.sh` (`D77_GNOME` + `kde
   sem correções de segurança; o Flatpak atualiza no próprio dia e já traz todos os idiomas (escolhe o do sistema).
   O skel aponta para `org.mozilla.firefox.desktop` (browser por omissão, lançador do painel, favoritos do menu).
   O Flathub vem pré-configurado em `/etc/flatpak/remotes.d/flathub.flatpakrepo` (ficheiro em `immutable/`), porque o `/var` não está na imagem.
-  **Pendente:** instalar o Firefox no primeiro arranque com rede (serviço runit de uma só vez), ou pelo Calamares durante a instalação.
-  Até lá, o sistema acabado de instalar e a ISO live não têm browser.
+  **Instalado no primeiro arranque com rede** pelo serviço runit `d77-firstboot-flatpak` (`immutable/sv/`): tenta de minuto a minuto
+  até haver rede, deixa uma marca em `/var/lib/d77void/firstboot-flatpak.done` e fica parado a partir daí. Na sessão live não corre
+  (a instalação só encheria a RAM), por isso a ISO live não tem browser. Quem preferir outro browser desinstala o Firefox e instala o seu no Discover.
 - **Loja: Discover** na imagem, com o backend de Flatpak (no Void não tem backend de XBPS). Funciona desde o primeiro minuto,
   mesmo sem rede, e o notificador avisa das atualizações Flatpak, de que o Firefox depende para a segurança.
   Substitui a EasyFlatpak (`org.dupot.easyflatpak`) do `d77-welcome`. O utilizador entra no grupo `_flatpak` pelo Calamares
