@@ -209,7 +209,12 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **Acer:** máquina principal de desenvolvimento, onde corre o Claude Code. **Não usar para testes destrutivos.** Está em btrfs: o diretório de build precisa de `chattr +C` **antes** de ser populado (a flag só vale para ficheiros novos; já partiu ISOs antes, por CoW com o dracut). O build deve abortar se estiver em btrfs sem `+C`.
 - **Toshiba Z930:** testes destrutivos.
 - **T480s:** uso diário a partir de dezembro, quando o rollback for fiável; teste do initramfs genérico.
-- **Legion:** está no 66-d77, fora deste projeto.
+- **Legion** (NVIDIA + Intel, Legacy e UEFI): continua com o 66-d77, mas entra nos testes pela pen USB (`mkslotdisk.sh --usb`),
+  sem tocar na instalação. Testa o `nouveau` fora do initramfs (ecrã pela Intel) e o arranque Legacy/BIOS, que o
+  `d77-install-slot` ainda não suporta (só instala GRUB UEFI).
+- **MacBook Pro 2011** (EFI da Apple): testa o GRUB `--removable` num firmware com manhas. Provável falta de wifi: o
+  Broadcom destes modelos precisa do `broadcom-wl`, do repositório nonfree, que saiu da imagem.
+- **Testes em hardware real:** sempre por pen USB primeiro; a instalação no disco interno fica para o Z930.
 
 ## Calendário
 
