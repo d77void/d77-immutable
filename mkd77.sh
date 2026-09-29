@@ -735,7 +735,8 @@ EOF
 		setup_pipewire
 	fi
 
-	./mklive.sh -a "$TARGET_ARCH" -o "$IMG" -p "$PKGS" -S "$SERVICES" -I "$INCLUDEDIR" \
+	ROOTDIR="$BUILD_ROOT" ./mklive.sh -a "$TARGET_ARCH" -o "$IMG" -p "$PKGS" -S "$SERVICES" -I "$INCLUDEDIR" \
+		-c "$BUILD_ROOT/xbps-cachedir-$TARGET_ARCH" -H "$BUILD_ROOT/xbps-cachedir-host" \
 		${KERNEL_PKG:+-v $KERNEL_PKG} ${REPO} "$@"
 
 	cleanup
@@ -743,6 +744,23 @@ EOF
 
 if [ ! -x mklive.sh ]; then
 	echo mklive.sh not found >&2
+	exit 1
+fi
+
+# Everything mklive writes (build tree, rootfs.img, squashfs, xbps caches)
+# goes under build/. On btrfs it must be No_COW (chattr +C): copy-on-write
+# there has already produced corrupt ISOs. The flag is only inherited by
+# files created after it is set, so it is applied while build/ is empty and
+# the build refuses to run if an existing build/ lacks it.
+BUILD_ROOT="$(pwd -P)/build"
+if [ ! -d "$BUILD_ROOT" ]; then
+	mkdir -p "$BUILD_ROOT"
+	[ "$(stat -f -c %T "$BUILD_ROOT")" = btrfs ] && chattr +C "$BUILD_ROOT"
+fi
+if [ "$(stat -f -c %T "$BUILD_ROOT")" = btrfs ] &&
+	! lsattr -d "$BUILD_ROOT" | cut -d' ' -f1 | grep -q C; then
+	echo "$BUILD_ROOT is on btrfs without No_COW (chattr +C)." >&2
+	echo "Remove it (rm -rf build) and run again: it is recreated with +C." >&2
 	exit 1
 fi
 

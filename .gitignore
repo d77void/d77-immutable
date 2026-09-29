@@ -16,3 +16,6 @@ packer/cloud-*/
 packer/vagrant-*/
 mklive-build*/
 mklive-generate_squashfs.trace.log
+
+# mkd77.sh build tree (No_COW on btrfs)
+build/
