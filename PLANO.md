@@ -230,8 +230,12 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   ESP anexada como partição GPT (`-append_partition 2 <ESP GUID> … -appended_part_as_gpt`, `-e --interval:appended_partition_2:all::`),
   sem APM. Correção: levar esse layout para o `mklive.sh` (imutável e d77void) e testar no Mac.
   Wifi: BCM4331 → driver `b43` + firmware extraído pelo `b43-fwcutter` (no 66-d77 foi posto à mão em `/lib/firmware`).
-  No imutável `/usr/lib/firmware` é só de leitura: ou o firmware vai na imagem (verificar a licença da Broadcom para uma
-  ISO pública), ou vai para `/var` com `firmware_class.path=` na linha do kernel (precisa de rede sem ser pelo wifi).
+  No imutável `/usr/lib/firmware` é só de leitura, e o firmware não deve ir na imagem (a Broadcom não o deixa
+  redistribuir: o Debian só o extrai na máquina do utilizador, com o `firmware-b43-installer`).
+  **Decisão:** este Mac é plataforma de teste da live e do instalador (apanha os firmwares mais caprichosos), não alvo de
+  uso diário do imutável. No 66-d77 o firmware teve de chegar por pen USB (sem wifi e com a porta Ethernet avariada).
+  **Ideia para depois de janeiro:** firmware extra por máquina em `/var` (persistente), com `firmware_class.path=` na
+  linha do kernel; serve para este `b43` e para outro hardware raro, sem mexer na imagem.
 - **Testes em hardware real:** sempre por pen USB primeiro; a instalação no disco interno fica para o Z930.
 
 ## Calendário
