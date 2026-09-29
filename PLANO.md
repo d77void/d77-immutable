@@ -220,6 +220,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   `usb_keyboard` na configuração embebida passam a leitura para o driver USB do GRUB, e o `search --file` percorre todos
   os discos). Falta o wifi (`b43`). Com o GRUB corrigido (`837e7ca1`) o arranque ficou muito mais rápido no Mac:
   validado. Layout da ISO + GRUB levados também para o d77void (`497f3121`).
+  Rede por cabo (BCM57765, `tg3`): o driver carrega e a interface sobe, mas fica em `NO-CARRIER` (`Link detected: no`),
+  mesmo com o EEE desligado. O mesmo cabo funciona no Acer e o 66-d77 também não tinha rede por cabo neste Mac:
+  provável avaria da porta Ethernet do Mac, não da distro (confirmar com o macOS, se estiver instalado).
+  Com o cabo ligado ao arrancar, o firmware parece tentar o NetBoot e não chega ao rEFInd; ligar o cabo depois.
   Nota: o initrd da **live** tem 234 MB (o `nouveau` puxa o firmware GSP da NVIDIA, como no slot antes); tirá-lo, e
   eventualmente zstd em vez de xz (descomprime muito mais depressa em CPUs antigos), tornaria a live ainda mais rápida.
   **O 66-d77 arranca neste Mac** e usa o layout do Arch (`iso-builder/scripts/build-iso.sh`, `_make_iso`): `-partition_offset 16`,
