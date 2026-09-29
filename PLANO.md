@@ -1,11 +1,17 @@
 # d77-immutable — Plano e decisões
 
-Resumo da sessão de planeamento de 28/09/2026. Serve de contexto para o Claude Code.
+Sessão de planeamento de 28/09/2026, revista a 29/09/2026 (passagem do modelo
+"base protegida + overlay livre" para um imutável a sério). Serve de contexto
+para o Claude Code.
 
 ## Meta
 
 **6 de janeiro de 2027** (aniversário do d77void): Technology Preview do **d77void Immutable**.
 Critério: bootável, instalável, atualizável e recuperável. Void + runit, sem systemd.
+
+"Imutável" aqui significa o mesmo que no Silverblue: a raiz do sistema é uma
+imagem read-only, trocada inteira nas atualizações, com rollback para a anterior.
+`/etc`, `/var` e `/home` continuam graváveis. Não se promete mais do que isto.
 
 ## Repositório
 
@@ -14,62 +20,129 @@ Critério: bootável, instalável, atualizável e recuperável. Void + runit, se
 - Tornar público ou transferir para a organização no lançamento.
 - Regra: código novo em ficheiros novos (`immutable/`); mexer o mínimo nos ficheiros herdados para os merges do `d77void` continuarem limpos.
 
-## Modelo escolhido
+## Modelo
 
 ```
-GRUB
-├── d77void        → base RO + upper persistente (Plasma e tudo o resto)
-├── d77void rescue → base RO + upper em tmpfs (fluxbox limpo)
-└── d77void reset  → arquiva o upper e arranca com upper vazio
+GRUB (tema d77, grubenv)
+├── d77void          → slot ativo (A ou B)
+├── d77void anterior → o outro slot (rollback manual)
+└── rollback automático: boot-once no slot novo; sem boot-ok, volta ao anterior
 ```
 
-- **Base RO (SquashFS):** sistema base + Xorg + fluxbox + ferramentas de salvamento (terminal, gestor de ficheiros, rede em GUI, editor, gparted, browser leve). Menu no fluxbox com repor overlay / voltar ao snapshot anterior / rebase.
-- **Overlay persistente:** Plasma e tudo o que o utilizador instalar. O XBPS funciona normalmente aqui.
-- O rescue só salva porque arranca **sem** o overlay. Não é o mesmo root combinado.
-- Os serviços runit vivem em `/etc/runit/runsvdir`: no modo normal o upper ativa o SDDM e o Plasma; no rescue vale o `/etc` da base.
-- Atualizações da base: imagens SquashFS inteiras. Bootloader: GRUB.
+- **Uma só imagem (SquashFS), variante Plasma.** Fluxbox fora.
+- **Instalador: Calamares** (público-alvo inclui iniciantes), com o branding `d77void` que já existe em `common/calamares/`.
+- **Zero pacotes XBPS no sistema instalado.** O XBPS só é usado no build para montar a rootfs.
+- **Apps extra:** Flatpak (GUI) e distrobox (CLI/desenvolvimento), ambos sem systemd.
+- **Atualizações:** imagem inteira para o slot inativo, `d77-update` + grubenv + serviço runit de boot-ok.
+- **Kernel, módulos e initramfs vêm sempre com o slot.** Nada de hold de `linux*`.
 
 ### Layout em disco
 
 ```
-ESP        → GRUB + grubenv
+ESP        → GRUB + tema d77 + grubenv
 d77 (ext4) → /slots/A/{root.sqfs,vmlinuz,initramfs}
              /slots/B/...
-             /state/...   (upper persistente, var)
+             /state/etc   (upper + work do overlay de /etc)
+             /state/var   (persistente: flatpak, logs, NetworkManager, ...)
+             /state/root
              /home
 ```
 
-ext4, não btrfs, para a base e as imagens. Snapshots do upper em btrfs ficam em aberto (ver abaixo).
+ext4, sem btrfs. A ISO live usa exatamente a mesma `root.sqfs` que vai para o slot.
+
+### O que vai na imagem
+
+Ponto de partida: pacotes da variante `plasma` no `mkd77.sh` (`D77_GNOME` + `kde5`,
+`kde5-baseapps`, `kmail`, `ark`, `yakuake`, browser) e depois:
+
+- **Sai:** `octoxbps` e tudo o que só serve para gerir pacotes.
+- **Entra (mínimo):** bluetooth (`bluez` + serviço `bluetoothd`; o `bluedevil` do Plasma trata da UI),
+  `gimp`, `flatpak` (com Flathub configurado), `distrobox` + `podman`.
+- **Browser: Firefox** (sai o `librewolf-bin`, que é o `PLASMA_BROWSER` atual em glibc; o `brave-bin` das outras variantes também não entra).
+  Ao contrário do LibreOffice, os 104 pacotes `firefox-i18n-*` são pequenos (~0,5 MB cada, ~55 MB no total), por isso
+  entram todos na imagem. A confirmar em QEMU: o Firefox escolhe sozinho a tradução do locale do sistema.
+- **LibreOffice: fora da imagem, via Flatpak** (`org.libreoffice.LibreOffice`). O d77void tem downloads de ~130 países e
+  o Void divide o LibreOffice em 123 pacotes `libreoffice-i18n-*`; o Flatpak instala só a tradução que corresponde ao locale do sistema.
+- A rever com calma: o resto da lista, porque o que não estiver na imagem só se consegue via Flatpak/distrobox.
+
+### Branding (preservar tudo)
+
+Entra na imagem no build, através das funções `include_*`, como hoje:
+
+- Skel (`plasma/skel`, `common/config`, temas, ícones, `.bashrc`, ...) → `/etc/skel` da imagem.
+- SDDM (`slice`, `anon.face.icon`, `sddm.conf.d`), wallpapers, pixmaps, `void-artwork` → imagem.
+- **GRUB:** hoje vai para `/boot/grub/themes` na rootfs; com slots o GRUB vive na ESP. O instalador copia o tema para a ESP e o `d77-update` atualiza-o.
+- **Plymouth:** ver decisões em aberto.
+- Branding em `/etc` (`sddm.conf.d`, `dconf`, `plymouthd.conf`): se o utilizador alterar um destes ficheiros, a cópia dele tapa a da base. O `d77-etc-diff` apanha esses casos.
+
+### Instalador (Calamares)
+
+As páginas que o utilizador vê ficam iguais (welcome, locale, keyboard, partition, users, summary, finished).
+Muda a sequência `exec` em `settings.conf`:
+
+- **Mantêm-se:** `partition`, `mount`, `machineid`, `locale`, `keyboard`, `localecfg`, `users`, `hwclock`, `networkcfg`.
+  Escrevem no `/etc`, que no sistema instalado é o upper em `/state/etc`, por isso a raiz final
+  (SquashFS + overlay) tem de estar montada no `rootMountPoint` antes de correrem.
+- **`unpackfs` → `shellprocess`** a chamar `d77-install-slot`: copia `root.sqfs`/`vmlinuz`/`initramfs` para `/slots/A` e cria `/state`.
+- **`grubcfg` + `bootloader` → passo próprio:** GRUB na ESP com tema d77, grubenv e entradas dos slots.
+- **Saem:** `dracut` (o initramfs vem com a imagem), `packages` (zero XBPS), `luks*` (fora da Technology Preview).
+
+A lógica fica em shell (`d77-install-slot`) e não em módulos Python do Calamares: testa-se sem
+reconstruir a ISO, serve de instalador de linha de comando de recurso e o `d77-update` reutiliza-a.
+
+### d77-welcome
+
+Fica **fora** da Technology Preview: todos os scripts em `lib-d77-welcome/` usam `xbps-install`.
+Depois de janeiro: reescrever como ferramenta de backup ao estilo Time Machine
+(`d77-backup`). O sistema em si não precisa de backup, porque a imagem é reproduzível.
+O que interessa guardar é `/home`, `/state/etc` e a lista de Flatpaks.
+Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots incrementais com hardlinks).
 
 ## Problemas conhecidos a resolver
 
-1. **Kernel:** o kernel e o initramfs vêm da base. No overlay tem de haver `xbps-pkgdb -m hold` para `linux*`; o kernel só muda com a base.
-2. **Atualizar a base:** não reconciliar pkgdb. Fazer um `d77-rebase`: upper novo e vazio sobre a base nova, reinstalar a lista de pacotes manuais (`xbps-query -m`), trazer o `/etc` alterado, `/home` intocado.
-3. **Snapshots do upper:** pontos de restauro antes de cada transação XBPS. Opções: subvolume btrfs só para o upper, ou apenas `d77-rebase` como rollback grosseiro.
-4. **`hostonly="yes"` em `common/90-d77.conf`:** incompatível com uma imagem distribuída a várias máquinas. Preferência: initramfs genérico enxuto (zstd, `omit_dracutmodules`, plymouth fora), testado no T480s por causa do limite do GRUB em coreboot/Libreboot. Alternativa: gerar o initramfs no cliente.
+1. **`/etc` persistente por cima de uma base nova:** o overlay faz o merge dos diretórios, mas
+   ao nível do ficheiro a cópia do utilizador ganha sempre. Casos críticos:
+   - `passwd`/`group`/`shadow`/`gshadow`: se a imagem nova trouxer utilizadores/grupos de sistema novos, ficam escondidos. O `d77-update` (ou o módulo dracut) tem de acrescentar ao upper as entradas de sistema que faltam.
+   - Configs alteradas pelo utilizador que a base muda depois: para a Technology Preview basta `d77-etc-diff`; o merge a 3 vias fica para depois.
+2. **`/var/db/xbps` no `/var` persistente:** o pkgdb tem de refletir a imagem, não o estado antigo. Usar bind da lower por cima, ou mantê-lo fora de `/state/var`.
+3. **`hostonly="yes"` em `common/90-d77.conf`:** incompatível com uma imagem distribuída. Initramfs genérico gerado no build (zstd, `omit_dracutmodules`), testado no T480s por causa do limite do GRUB em coreboot/Libreboot.
+4. **Tamanho das imagens:** a última ISO Plasma do d77void tinha ~3 GB, portanto contar com imagens nessa ordem.
+   Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
+   por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
+   e o disco precisa de espaço para dois slots (~6 GB) + `/state` + `/home`. Deltas ficam fora do âmbito.
+5. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
 
 ## O que se aproveita do d77void
 
-- **Tal como está:** lógica de variantes do `mkd77.sh` (listas de pacotes, `include_*`, serviços); variante `fluxbox` como base (sem Calamares nem CUPS); lista de pacotes da variante `plasma` como camada do overlay e lista do `d77-rebase`; skels do fluxbox e do plasma; `common/`; tema do GRUB; `mklive.sh` e módulo dracut `vmklive` para a ISO live (já usa `rd.live.overlay.overlayfs=1`).
-- **Com adaptação:** `installer.sh` (derivado do void-installer; manter menus, trocar `copy_rootfs()` por cópia do slot + 3 entradas GRUB); `generate_squashfs()` (passar a SquashFS plano da rootfs, sem o `rootfs.img` ext3 aninhado); `.github/workflows/gen-images.yml` (ainda é quase o do void-mklive, serve de esqueleto).
-- **Novo de raiz** (~500-800 linhas de shell): módulo dracut `d77-immutable` (montar slot, upper persistente/tmpfs, bind de `/home`); config GRUB com grubenv e as 3 entradas; `d77-update`, `d77-rebase`, `d77-snap`; serviço runit de boot-ok.
+- **Tal como está:** lógica de variantes do `mkd77.sh` (listas de pacotes, `include_*`, serviços); skel do plasma; `common/`; tema do GRUB, SDDM e plymouth; `mklive.sh` e módulo dracut `vmklive` para a ISO live.
+- **Com adaptação:** `common/calamares/` (ver secção Instalador); `generate_squashfs()` (SquashFS plana da rootfs, sem o `rootfs.img` ext3 aninhado); `.github/workflows/gen-images.yml` (opcional: os builds são locais e a publicação é no SourceForge).
+- **Novo de raiz:** `d77-install-slot` (lógica de instalação em shell, chamada pelo Calamares); módulo dracut `d77-immutable` (montar slot, overlay de `/etc`, binds de `/var`, `/root` e `/home`); config GRUB com grubenv e rollback; `d77-update`, `d77-etc-diff`; serviço runit de boot-ok.
+
+## Decisões em aberto
+
+- **Plymouth no initramfs:** é branding, mas pesa no initramfs e no limite do GRUB no T480s com coreboot. Medir antes de decidir.
+- **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
+- **Calamares no sistema instalado:** a ISO usa a mesma `root.sqfs` que o slot, portanto o Calamares vai junto (poucos MB). Aceitar, ou passá-lo para uma camada só da ISO.
+- **Encriptação (LUKS):** fora da Technology Preview.
+- **Assinatura das imagens:** para a Technology Preview basta um checksum; a assinatura a sério fica para depois.
 
 ## Máquinas
 
-- **Acer:** máquina principal de desenvolvimento, onde corre o Claude Code. **Não usar para testes destrutivos.** Está em btrfs: o diretório de build precisa de `chattr +C` antes de qualquer build (já partiu ISOs antes, por CoW com o dracut). O `build.sh` deve abortar se estiver em btrfs sem `+C`.
+- **Acer:** máquina principal de desenvolvimento, onde corre o Claude Code. **Não usar para testes destrutivos.** Está em btrfs: o diretório de build precisa de `chattr +C` **antes** de ser populado (a flag só vale para ficheiros novos; já partiu ISOs antes, por CoW com o dracut). O build deve abortar se estiver em btrfs sem `+C`.
 - **Toshiba Z930:** testes destrutivos.
 - **T480s:** uso diário a partir de dezembro, quando o rollback for fiável; teste do initramfs genérico.
 - **Legion:** está no 66-d77, fora deste projeto.
 
 ## Calendário
 
-- **Outubro:** base + fluxbox em SquashFS, ISO a arrancar em QEMU, modo rescue, as 3 entradas do GRUB.
-- **Novembro:** Plasma no overlay persistente, instalador em script a instalar numa VM.
-- **Dezembro:** hold do kernel, snapshots, `d77-rebase`, testes a partir o upper de propósito, hardware real.
+- **Outubro:** poda, SquashFS plana + verificação do `+C`, imagem Plasma com branding, módulo dracut `d77-immutable` a arrancar um slot em QEMU.
+- **Novembro:** ISO live + Calamares a instalar numa VM (slots, `/state`, ESP, GRUB + tema), overlay de `/etc`, `/var` persistente, Flatpak/distrobox.
+- **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes a partir coisas de propósito.
 - **Até 6 de janeiro:** uso diário, só correções, documentação mínima.
 
 ## Próximos passos (primeira sessão)
 
-1. Commit de poda: ficar só com `fluxbox`, `plasma`, `common/` e o necessário ao build.
+1. Commit de poda: ficar só com `plasma`, `common/` e o necessário ao build.
 2. `generate_squashfs()` a comprimir a rootfs diretamente + verificação do `chattr +C`.
-3. Primeira ISO base + fluxbox a arrancar em QEMU.
+3. Rever a lista de pacotes da imagem Plasma (saem `octoxbps` e `librewolf-bin`, entram Firefox + `firefox-i18n-*`, bluetooth, GIMP, Flatpak, distrobox; LibreOffice via Flatpak).
+4. Primeira ISO Plasma a arrancar em QEMU.
