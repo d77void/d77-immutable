@@ -15,7 +15,7 @@ section() { printf '\n===== %s\n' "$*"; }
 	section "loginctl sessions"; loginctl list-sessions 2>&1
 	section "loginctl user"; loginctl show-user "$(id -u)" 2>&1
 	section "loginctl session"; loginctl show-session "$XDG_SESSION_ID" 2>&1
-	section processes; pgrep -a 'elogind|pipewire|wireplumber|dbus-daemon|rtkit' 2>&1
+	section processes; ps -eo pid,user,args | grep -E 'elogind|pipewire|wireplumber|dbus-daemon|rtkit' | grep -v grep
 	section "autostart"; ls -la /etc/xdg/autostart/ | grep -iE 'pipewire|wireplumber'
 	section "wpctl status"; wpctl status 2>&1
 	section "pactl info"; pactl info 2>&1
