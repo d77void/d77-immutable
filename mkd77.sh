@@ -747,7 +747,7 @@ if [ ! -x mklive.sh ]; then
 	exit 1
 fi
 
-# Everything mklive writes (build tree, rootfs.img, squashfs, xbps caches)
+# Everything mklive writes (build tree, rootfs, squashfs, xbps caches)
 # goes under build/. On btrfs it must be No_COW (chattr +C): copy-on-write
 # there has already produced corrupt ISOs. The flag is only inherited by
 # files created after it is set, so it is applied while build/ is empty and
