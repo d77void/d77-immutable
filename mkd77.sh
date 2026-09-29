@@ -275,6 +275,10 @@ include_plasma() {
 	cp -r ./common/gnome-shell "$INCLUDEDIR"/etc/skel/.local/share/
 	cp -r ./common/dconf "$INCLUDEDIR"/etc/
 	cp -r ./common/Wallpaper "$INCLUDEDIR"/usr/share/backgrounds/
+	# Flathub as a preconfigured system remote: /var isn't in the image,
+	# so flatpak reads it from /etc/flatpak/remotes.d on every system.
+	install -Dm644 ./immutable/flathub.flatpakrepo \
+		"$INCLUDEDIR"/etc/flatpak/remotes.d/flathub.flatpakrepo
 }
 
 include_poly() {
@@ -585,9 +589,10 @@ build_variant() {
 			PLASMA=yes
 			# Nothing can be added to the installed system with xbps, so the
 			# image carries the full desktop; extra apps come from Flatpak.
-			# firefox-i18n pulls every Firefox language pack (~0.5 MB each).
+			# Firefox comes from Flathub too: images ship monthly, the browser
+			# can't wait that long for security fixes.
 			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates cups cups-browsed curl distrobox elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git github-cli htop inxi jq kvantum nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server"
-			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE $CALAMARES ark kde-plasma kde-baseapps kmail firefox firefox-i18n gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
+			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE $CALAMARES ark kde-plasma kde-baseapps kmail gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
 			SERVICES="$SERVICES bluetoothd cupsd cups-browsed dbus NetworkManager polkitd power-profiles-daemon"
 		;;
 		pwm)

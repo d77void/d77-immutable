@@ -37,7 +37,7 @@ GRUB (tema d77, grubenv)
   (`d77void-pkgs` / `srcpkgs-d77`, 1.8.2.5).
   Pendente (futuro): o podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador;
   o Calamares (ou o `d77-install-slot`) tem de as criar quando cria o utilizador.
-- **Atualizações:** imagem inteira para o slot inativo, `d77-update` + grubenv + serviço runit de boot-ok.
+- **Atualizações:** imagem inteira para o slot inativo, `d77-update` + grubenv + serviço runit de boot-ok; uma imagem por mês (ver secção Atualizações).
 - **Kernel, módulos e initramfs vêm sempre com o slot.** Nada de hold de `linux*`.
 
 ### Layout em disco
@@ -62,9 +62,14 @@ Ponto de partida: pacotes da variante `plasma` no `mkd77.sh` (`D77_GNOME` + `kde
 - **Sai:** `octoxbps` e tudo o que só serve para gerir pacotes.
 - **Entra (mínimo):** bluetooth (`bluez` + serviço `bluetoothd`; o `bluedevil` do Plasma trata da UI),
   `gimp`, `flatpak` (com Flathub configurado), `distrobox` + `podman`.
-- **Browser: Firefox** (sai o `librewolf-bin`, que é o `PLASMA_BROWSER` atual em glibc; o `brave-bin` das outras variantes também não entra).
-  Ao contrário do LibreOffice, os 104 pacotes `firefox-i18n-*` são pequenos (~0,5 MB cada, ~55 MB no total), por isso
-  entram todos na imagem. A confirmar em QEMU: o Firefox escolhe sozinho a tradução do locale do sistema.
+- **Browser: Firefox via Flatpak** (`org.mozilla.firefox`, publicado pela própria Mozilla no Flathub). Sai o `librewolf-bin`;
+  o `brave-bin` das outras variantes também não entra. Com imagens mensais, um Firefox na imagem podia ficar até 4 semanas
+  sem correções de segurança; o Flatpak atualiza no próprio dia e já traz todos os idiomas (escolhe o do sistema).
+  O skel aponta para `org.mozilla.firefox.desktop` (browser por omissão, lançador do painel, favoritos do menu).
+  O Flathub vem pré-configurado em `/etc/flatpak/remotes.d/flathub.flatpakrepo` (ficheiro em `immutable/`), porque o `/var` não está na imagem.
+  **Pendente:** instalar o Firefox no primeiro arranque com rede (serviço runit de uma só vez), ou pelo Calamares durante a instalação.
+  Até lá, o sistema acabado de instalar e a ISO live não têm browser.
+- **Regra geral:** o que muda depressa ou está exposto à internet vai para Flatpak; o que é estrutural (kernel, Plasma, drivers) fica na imagem.
 - **LibreOffice: fora da imagem, via Flatpak** (`org.libreoffice.LibreOffice`). O d77void tem downloads de ~130 países e
   o Void divide o LibreOffice em 123 pacotes `libreoffice-i18n-*`; o Flatpak instala só a tradução que corresponde ao locale do sistema.
 - A rever com calma: o resto da lista, porque o que não estiver na imagem só se consegue via Flatpak/distrobox.
@@ -93,6 +98,22 @@ Muda a sequência `exec` em `settings.conf`:
 
 A lógica fica em shell (`d77-install-slot`) e não em módulos Python do Calamares: testa-se sem
 reconstruir a ISO, serve de instalador de linha de comando de recurso e o `d77-update` reutiliza-a.
+
+### Atualizações
+
+Referências: o **Fedora Atomic** (OSTree, a migrar para bootc) descarrega só os ficheiros que mudaram, com composições quase diárias;
+o **openSUSE Aeon/MicroOS** cria um snapshot btrfs novo, corre o `zypper dup` lá dentro todos os dias e usa o `health-checker` para o rollback;
+o **SteamOS** é o mais parecido connosco: imagens inteiras em slots A/B (RAUC), com downloads por blocos (casync).
+
+- **Cadência:** uma imagem por mês, mais versões extra quando houver uma falha de segurança grave no kernel ou na base.
+  O Void é rolling, por isso a cadência é nossa; cada imagem são ~3 GB a construir, enviar e descarregar.
+- **Publicação (tu):** build local → `root.sqfs` + `vmlinuz` + `initramfs` + manifesto (versão, sha256, assinatura) → SourceForge.
+- **Cliente (`d77-update`):** verifica periodicamente se há versão nova → descarrega para o slot inativo → verifica a assinatura
+  → marca boot-once no grubenv → notificação no Plasma ("Atualização pronta, reinicia").
+- **Arranque:** o serviço de boot-ok confirma que o sistema chegou ao SDDM; sem confirmação, o GRUB volta sozinho ao slot anterior.
+- **Apps:** o Flatpak atualiza-se à parte (Discover), a qualquer momento, sem esperar pela imagem.
+- **Depois de janeiro:** downloads com deltas. O casync no SourceForge é complicado (milhares de blocos pequenos);
+  alternativa mais simples: publicar um delta entre versões seguidas com `zstd --patch-from`. Medir o ganho numa SquashFS real antes de decidir.
 
 ### d77-welcome
 
