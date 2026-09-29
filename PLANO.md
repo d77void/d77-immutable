@@ -215,6 +215,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **MacBook Pro 13" 2011** (MacBookPro8,1, só Intel HD 3000, EFI 64 bits da Apple): as ISOs do d77void deixam-no **cinzento,
   sem chegar ao menu da tecla Option** (a do devXd77, só MBR/syslinux, chega lá). Suspeita: o layout híbrido do `mklive.sh`
   (`-isohybrid-gpt-basdat -isohybrid-apm-hfsplus`: MBR + GPT + APM, com o `xorriso` a reportar a GPT como *overlapping*).
+  **Resultado a 29/09/2026:** com a pen Kingston DT microDuo (a Cruzer Blade deixa o firmware cinzento) e o layout novo
+  da ISO, a live **arranca**: ecrã, teclado, trackpad e som funcionam; o GRUB é muitíssimo lento (os `insmod usbms` e
+  `usb_keyboard` na configuração embebida passam a leitura para o driver USB do GRUB, e o `search --file` percorre todos
+  os discos). Falta o wifi (`b43`).
   **O 66-d77 arranca neste Mac** e usa o layout do Arch (`iso-builder/scripts/build-iso.sh`, `_make_iso`): `-partition_offset 16`,
   ESP anexada como partição GPT (`-append_partition 2 <ESP GUID> … -appended_part_as_gpt`, `-e --interval:appended_partition_2:all::`),
   sem APM. Correção: levar esse layout para o `mklive.sh` (imutável e d77void) e testar no Mac.
