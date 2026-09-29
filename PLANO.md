@@ -212,8 +212,12 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **Legion** (NVIDIA + Intel, Legacy e UEFI): continua com o 66-d77, mas entra nos testes pela pen USB (`mkslotdisk.sh --usb`),
   sem tocar na instalação. Testa o `nouveau` fora do initramfs (ecrã pela Intel) e o arranque Legacy/BIOS, que o
   `d77-install-slot` ainda não suporta (só instala GRUB UEFI).
-- **MacBook Pro 2011** (EFI da Apple): testa o GRUB `--removable` num firmware com manhas. Provável falta de wifi: o
-  Broadcom destes modelos precisa do `broadcom-wl`, do repositório nonfree, que saiu da imagem.
+- **MacBook Pro 13" 2011** (MacBookPro8,1, só Intel HD 3000, EFI 64 bits da Apple): as ISOs do d77void deixam-no **cinzento,
+  sem chegar ao menu da tecla Option** (a do devXd77, só MBR/syslinux, chega lá). Suspeita: o layout híbrido do `mklive.sh`
+  (`-isohybrid-gpt-basdat -isohybrid-apm-hfsplus`: MBR + GPT + APM, com o `xorriso` a reportar a GPT como *overlapping*).
+  Testes: (1) a pen do imutável (GPT limpa + ESP FAT32); (2) uma ISO com o layout do Arch (`-partition_offset 16`,
+  ESP anexada com `-appended_part_as_gpt`, sem APM). Wifi: BCM4331 → driver `b43` + firmware extraído pelo `b43-fwcutter`
+  (pacote `b43-firmware`); verificar se a licença da Broadcom permite meter o firmware extraído numa ISO pública.
 - **Testes em hardware real:** sempre por pen USB primeiro; a instalação no disco interno fica para o Z930.
 
 ## Calendário
