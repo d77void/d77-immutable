@@ -752,6 +752,13 @@ if [ ! -x mklive.sh ]; then
 	exit 1
 fi
 
+# common/.bash_it is a git submodule: a clone without --recursive leaves it
+# empty, and the skel's .bashrc then fails to source bash_it.sh.
+if [ ! -f common/.bash_it/bash_it.sh ]; then
+	echo "common/.bash_it is empty: run 'git submodule update --init' first." >&2
+	exit 1
+fi
+
 # Everything mklive writes (build tree, rootfs, squashfs, xbps caches)
 # goes under build/. On btrfs it must be No_COW (chattr +C): copy-on-write
 # there has already produced corrupt ISOs. The flag is only inherited by
