@@ -289,6 +289,11 @@ include_plasma() {
 	mkdir -p "$INCLUDEDIR"/etc/runit/runsvdir/default
 	ln -sf /etc/sv/d77-firstboot-flatpak \
 		"$INCLUDEDIR"/etc/runit/runsvdir/default/d77-firstboot-flatpak
+	# Boots installed systems from their slot; mklive.sh builds the slot
+	# initramfs with it. d77-install-slot is what the installer runs.
+	mkdir -p "$INCLUDEDIR"/usr/lib/dracut/modules.d
+	cp -r ./immutable/dracut/90d77-immutable "$INCLUDEDIR"/usr/lib/dracut/modules.d/
+	install -Dm755 ./immutable/d77-install-slot "$INCLUDEDIR"/usr/bin/d77-install-slot
 }
 
 include_poly() {

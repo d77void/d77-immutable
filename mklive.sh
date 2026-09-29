@@ -224,6 +224,18 @@ generate_initramfs() {
         --add-drivers "ahci" --force-add "vmklive autoinstaller" --omit systemd "/boot/initrd" $KERNELVERSION
     [ $? -ne 0 ] && die "Failed to generate the initramfs"
 
+    # Installed systems boot their slot with a generic initramfs that composes
+    # the root from the image (immutable/dracut/90d77-immutable). It replaces
+    # the host-only one the kernel hook generated during the build, so the
+    # installer copies it from /boot along with the kernel.
+    if [ -d "$ROOTFS"/usr/lib/dracut/modules.d/90d77-immutable ]; then
+        chroot "$ROOTFS" env -i PATH="/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin" \
+            /usr/bin/dracut -N --"${INITRAMFS_COMPRESSION}" --add d77-immutable \
+            --omit "dmsquash-live vmklive autoinstaller" --omit systemd \
+            --force "/boot/initramfs-${KERNELVERSION}.img" $KERNELVERSION
+        [ $? -ne 0 ] && die "Failed to generate the slot initramfs"
+    fi
+
     mv "$ROOTFS"/boot/initrd "$BOOT_DIR"
 	case "$TARGET_ARCH" in
 		i686*|x86_64*) cp "$ROOTFS/boot/vmlinuz-$KERNELVERSION" "$BOOT_DIR"/vmlinuz ;;

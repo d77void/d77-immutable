@@ -54,6 +54,29 @@ d77 (ext4) → /slots/A/{root.sqfs,vmlinuz,initramfs}
 
 ext4, sem btrfs. A ISO live usa exatamente a mesma `root.sqfs` que vai para o slot.
 
+### Arranque a partir do slot (módulo dracut `d77-immutable`, testado em QEMU)
+
+Linha do kernel `root=d77:UUID=<uuid> d77.slot=<A|B>`. O módulo (`immutable/dracut/90d77-immutable/`) monta a partição d77
+e compõe a raiz a partir de `/slots/<slot>/root.sqfs`:
+
+```
+/              overlay: SquashFS + upper em tmpfs     (gravável, esquecido a cada reboot)
+/usr           bind só de leitura da SquashFS          (xbps-install falha: Read-only file system)
+/etc, /var     overlay: SquashFS + /state/{etc,var}    (persistentes)
+/var/db/xbps   bind só de leitura da SquashFS          (o pkgdb reflete sempre a imagem)
+/home, /root   binds da partição d77
+/run/d77/disk  partição d77, acessível depois do arranque (para o d77-update)
+```
+
+- A raiz tem de ser um overlay gravável: o `03-filesystems.sh` do runit faz `mount -o remount,rw /` e cai na shell de emergência se falhar.
+- **Entrada de fábrica** no GRUB (`d77.pristine`): `/etc` e `/var` em tmpfs, mas com as contas (`passwd`, `shadow`, `group`,
+  `sudoers.d`, …) copiadas do estado, para se conseguir entrar e corrigir. As alterações voltam no arranque normal seguinte.
+- `machine-id`: a imagem traz o do build; o módulo gera um por sistema na primeira vez e fica no `/var` persistente.
+- O initramfs do slot é gerado no build (`mklive.sh`, `generate_initramfs`) e vai na imagem como `/boot/initramfs-<kver>.img`.
+- `immutable/d77-install-slot`: `install` (slot A + `/state` + GRUB na ESP com tema, `grub.cfg` e `grubenv`),
+  `mount-root`/`umount-root` (a mesma raiz composta, para o Calamares criar o utilizador).
+- `immutable/tools/mkslotdisk.sh`: disco de teste em `build/` a partir de uma ISO (utilizador `d77`/`d77`).
+
 ### O que vai na imagem
 
 Ponto de partida: pacotes da variante `plasma` no `mkd77.sh` (`D77_GNOME` + `kde5`,
@@ -151,13 +174,18 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    ao nível do ficheiro a cópia do utilizador ganha sempre. Casos críticos:
    - `passwd`/`group`/`shadow`/`gshadow`: se a imagem nova trouxer utilizadores/grupos de sistema novos, ficam escondidos. O `d77-update` (ou o módulo dracut) tem de acrescentar ao upper as entradas de sistema que faltam.
    - Configs alteradas pelo utilizador que a base muda depois: para a Technology Preview basta `d77-etc-diff`; o merge a 3 vias fica para depois.
-2. **`/var/db/xbps` no `/var` persistente:** o pkgdb tem de refletir a imagem, não o estado antigo. Usar bind da lower por cima, ou mantê-lo fora de `/state/var`.
-3. **`hostonly="yes"` em `common/90-d77.conf`:** incompatível com uma imagem distribuída. Initramfs genérico gerado no build (zstd, `omit_dracutmodules`), testado no T480s por causa do limite do GRUB em coreboot/Libreboot.
+2. ~~**`/var/db/xbps` no `/var` persistente**~~ → resolvido: bind só de leitura da imagem por cima do `/var`.
+3. **Initramfs do slot com 202 MB:** já é genérico (`dracut -N` no build, o `hostonly="yes"` deixou de importar para a imagem),
+   mas leva todos os drivers e o firmware das GPUs (`drm`, `kernel-modules-extra`). Emagrecer (zstd, `omit_dracutmodules`,
+   menos firmware) e testar no T480s por causa do limite do GRUB em coreboot/Libreboot.
 4. **Tamanho das imagens:** a última ISO Plasma do d77void tinha ~3 GB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
    e o disco precisa de espaço para dois slots (~6 GB) + `/state` + `/home`. Deltas ficam fora do âmbito.
 5. **sshd desativado por omissão:** fica instalado, mas uma imagem para iniciantes (e a ISO live) não deve expor ssh.
+7. **Menu do GRUB sem contagem visível:** o tema d77 não mostra a contagem dos 5 s, por isso o menu passa despercebido.
+8. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
+   O Calamares tem de o evitar (o `passwd` normal funciona no sistema instalado).
 6. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
 
 ## O que se aproveita do d77void
@@ -183,7 +211,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 ## Calendário
 
-- **Outubro:** poda, SquashFS plana + verificação do `+C`, imagem Plasma com branding, módulo dracut `d77-immutable` a arrancar um slot em QEMU.
+- **Outubro:** ~~poda, SquashFS plana + verificação do `+C`, imagem Plasma com branding, módulo dracut `d77-immutable` a arrancar um slot em QEMU~~ (feito a 29/09/2026).
 - **Novembro:** camada só da ISO (Firefox + Calamares), ISO live + Calamares a instalar numa VM (slots, `/state`, ESP, GRUB + tema), overlay de `/etc`, `/var` persistente, Flatpak/distrobox.
 - **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes a partir coisas de propósito.
 - **Até 6 de janeiro:** uso diário, só correções, documentação mínima.
@@ -194,3 +222,4 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 2. ~~`generate_squashfs()` a comprimir a rootfs diretamente~~ (feito: SquashFS plana, sem `rootfs.img`; o dracut 112 monta-a como base do overlay e o Calamares continua a copiar de `/run/rootfsbase`). (A verificação do `chattr +C` está feita: o `mkd77.sh` constrói tudo em `build/`, criado com No_COW, e recusa correr se esse diretório estiver em btrfs sem `+C`.)
 3. ~~Rever a lista de pacotes da imagem Plasma~~ (feito: `D77_IMMUTABLE` no `mkd77.sh`, com `distrobox` do repositório d77).
 4. ~~Primeira ISO Plasma a arrancar em QEMU~~ (feito a 29/09/2026: UEFI e BIOS até ao Plasma, SquashFS plana como base do overlay, Flathub, Discover e o Firefox instalado pelo serviço de primeiro arranque).
+5. ~~Módulo dracut `d77-immutable` a arrancar um slot em QEMU~~ (feito a 29/09/2026: UEFI, layout, persistência, `/usr` só de leitura, entrada de fábrica, Firefox no primeiro arranque do sistema instalado).

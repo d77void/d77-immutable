@@ -12,8 +12,9 @@ MARKER=/var/lib/d77void/firstboot-flatpak.done
 APPS="org.mozilla.firefox"
 
 # Idle forever when there is nothing left to do: already done, or a live
-# session, where the install would only fill RAM and vanish at shutdown.
-if [ -e "$MARKER" ] || grep -q 'root=live:' /proc/cmdline; then
+# session or factory (d77.pristine) boot, where /var is in RAM and the
+# install would only fill it and vanish at shutdown.
+if [ -e "$MARKER" ] || grep -qE 'root=live:|d77\.pristine' /proc/cmdline; then
 	exec pause
 fi
 
