@@ -33,8 +33,10 @@ GRUB (tema d77, grubenv)
 - **Instalador: Calamares** (público-alvo inclui iniciantes), com o branding `d77void` que já existe em `common/calamares/`.
 - **Zero pacotes XBPS no sistema instalado.** O XBPS só é usado no build para montar a rootfs.
 - **Apps extra:** Flatpak (GUI) e distrobox (CLI/desenvolvimento), ambos sem systemd.
-  O `distrobox` **não existe nos repositórios do Void** (o `podman` existe): tem de ser vendorizado no build
-  (são scripts de shell do upstream, com versão fixa).
+  O `distrobox` **não existe nos repositórios do Void** (o `podman` existe): empacotado no repositório d77
+  (`d77void-pkgs` / `srcpkgs-d77`, 1.8.2.5).
+  Pendente (futuro): o podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador;
+  o Calamares (ou o `d77-install-slot`) tem de as criar quando cria o utilizador.
 - **Atualizações:** imagem inteira para o slot inativo, `d77-update` + grubenv + serviço runit de boot-ok.
 - **Kernel, módulos e initramfs vêm sempre com o slot.** Nada de hold de `linux*`.
 
@@ -147,5 +149,5 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 1. Commit de poda: ficar só com `plasma`, `common/` e o necessário ao build.
 2. `generate_squashfs()` a comprimir a rootfs diretamente + verificação do `chattr +C`.
-3. ~~Rever a lista de pacotes da imagem Plasma~~ (feito: `D77_IMMUTABLE` no `mkd77.sh`). Falta vendorizar o `distrobox`.
+3. ~~Rever a lista de pacotes da imagem Plasma~~ (feito: `D77_IMMUTABLE` no `mkd77.sh`, com `distrobox` do repositório d77).
 4. Primeira ISO Plasma a arrancar em QEMU.

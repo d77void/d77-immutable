@@ -586,7 +586,7 @@ build_variant() {
 			# Nothing can be added to the installed system with xbps, so the
 			# image carries the full desktop; extra apps come from Flatpak.
 			# firefox-i18n pulls every Firefox language pack (~0.5 MB each).
-			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates cups cups-browsed curl elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git htop inxi kvantum nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server"
+			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates cups cups-browsed curl distrobox elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git htop inxi kvantum nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server"
 			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE $CALAMARES ark kde-plasma kde-baseapps kmail firefox firefox-i18n gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
 			SERVICES="$SERVICES bluetoothd cupsd cups-browsed dbus NetworkManager polkitd power-profiles-daemon"
 		;;
