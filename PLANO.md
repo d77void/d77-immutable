@@ -35,8 +35,11 @@ GRUB (tema d77, grubenv)
 - **Apps extra:** Flatpak (GUI) e distrobox (CLI/desenvolvimento), ambos sem systemd.
   O `distrobox` **não existe nos repositórios do Void** (o `podman` existe): empacotado no repositório d77
   (`d77void-pkgs` / `srcpkgs-d77`, 1.8.2.5).
-  Pendente (futuro): o podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador;
-  o Calamares (ou o `d77-install-slot`) tem de as criar quando cria o utilizador.
+  O podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador. Provavelmente automático:
+  o `useradd` do `shadow` atribui `100000:65536` a cada utilizador normal quando o `/etc/subuid` existe (vem do
+  `base-files`). Foi assim no Void do host: a entrada do `dani77` foi escrita na instalação, sem nada à mão.
+  A confirmar na ISO: (1) que o Calamares cria o utilizador com `useradd`; (2) o utilizador da sessão live,
+  que não passa pelo Calamares e pode ficar sem entradas (sem elas o distrobox não funciona na live).
   O podman rootless **só funciona com o `crun`**. Sem systemd não há delegação de cgroups ao
   utilizador (`podman info` → `cgroupControllers: []`) e o `runc` falha sempre ao criar o contentor
   ("rootless needs no limits + no cgrouppath when no permission is granted for cgroups"). Visto no Void do host
