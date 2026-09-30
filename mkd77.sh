@@ -279,6 +279,13 @@ include_plasma() {
 	# so flatpak reads it from /etc/flatpak/remotes.d on every system.
 	install -Dm644 ./immutable/flathub.flatpakrepo \
 		"$INCLUDEDIR"/etc/flatpak/remotes.d/flathub.flatpakrepo
+	# distrobox (CLI apps on the read-only system) under runit: crun instead
+	# of runc, and a private PID namespace per box, or boxes can't be created
+	# or stopped rootless. See the comments in each file.
+	install -Dm644 ./immutable/containers/50-d77-runit.conf \
+		"$INCLUDEDIR"/etc/containers/containers.conf.d/50-d77-runit.conf
+	install -Dm644 ./immutable/distrobox/distrobox.conf \
+		"$INCLUDEDIR"/etc/distrobox/distrobox.conf
 	# Installs Firefox (the default browser) from Flathub on the first boot
 	# with network; not an xbps package, so enabled here directly, like
 	# acpi-gpe-guard in _include_base.
@@ -612,7 +619,7 @@ build_variant() {
 			# image carries the full desktop; extra apps come from Flatpak.
 			# Firefox comes from Flathub too: images ship monthly, the browser
 			# can't wait that long for security fixes.
-			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates cups cups-browsed curl discover distrobox elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git github-cli htop inxi jq kvantum nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server"
+			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates crun cups cups-browsed curl discover distrobox elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git github-cli htop inxi jq kvantum nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server"
 			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE $CALAMARES ark kde-plasma kde-baseapps kmail gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
 			SERVICES="$SERVICES bluetoothd cupsd cups-browsed dbus NetworkManager polkitd power-profiles-daemon"
 		;;

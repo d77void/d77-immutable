@@ -37,18 +37,18 @@ GRUB (tema d77, grubenv)
   (`d77void-pkgs` / `srcpkgs-d77`, 1.8.2.5).
   Pendente (futuro): o podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador;
   o Calamares (ou o `d77-install-slot`) tem de as criar quando cria o utilizador.
-  Pendente (futuro): o podman rootless **só funciona com o `crun`**. Sem systemd não há delegação de cgroups ao
+  O podman rootless **só funciona com o `crun`**. Sem systemd não há delegação de cgroups ao
   utilizador (`podman info` → `cgroupControllers: []`) e o `runc` falha sempre ao criar o contentor
   ("rootless needs no limits + no cgrouppath when no permission is granted for cgroups"). Visto no Void do host
-  a 2026-09-30. Para a imagem:
-  - Incluir o `crun` (o `runc` pode ficar de fora).
-  - Fixar em `/etc/containers/containers.conf` (vem na imagem): `[engine]` com `runtime = "crun"` e
-    `cgroup_manager = "cgroupfs"`. O runtime fica gravado em cada contentor quando é criado; um contentor criado
+  a 2026-09-30. Na imagem (feito, `include_plasma` no `mkd77.sh`; falta testar numa ISO):
+  - `crun` no `D77_IMMUTABLE`. O `podman` do Void depende do `runc`, não do `crun`: sem isto a imagem só traz o `runc`.
+  - `/etc/containers/containers.conf.d/50-d77-runit.conf` (`immutable/containers/`): `[engine]` com
+    `runtime = "crun"` e `cgroup_manager = "cgroupfs"`. O runtime fica gravado em cada contentor quando é criado; um contentor criado
     com `runc` fica partido mesmo depois de instalar o `crun` e tem de ser recriado.
   - Criar as boxes com `--unshare-process`. Por omissão o distrobox usa `--pid host`, e sem cgroups o podman não
     consegue matar os processos do contentor: `distrobox stop` falha ("given PID did not die within timeout") e o
     contentor fica encalhado em `Stopping`. Com PID namespace próprio, a morte do init leva o resto.
-    Por omissão para todos: `/etc/distrobox/distrobox.conf` na imagem com `unshare_process=1`. O `distrobox-create`
+    Por omissão para todos: `/etc/distrobox/distrobox.conf` (`immutable/distrobox/`) com `unshare_process=1`. O `distrobox-create`
     (1.8.2.5) faz source desse ficheiro depois do default `unshare_process=0`; é uma variável interna, não
     documentada, por isso confirmar a cada versão nova do distrobox.
   - Os contentores e imagens do utilizador ficam em `~/.local/share/containers` (no `/home` persistente):
