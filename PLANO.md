@@ -37,6 +37,16 @@ GRUB (tema d77, grubenv)
   (`d77void-pkgs` / `srcpkgs-d77`, 1.8.2.5).
   Pendente (futuro): o podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador;
   o Calamares (ou o `d77-install-slot`) tem de as criar quando cria o utilizador.
+  Pendente (futuro): o podman rootless **só funciona com o `crun`**. Sem systemd não há delegação de cgroups ao
+  utilizador (`podman info` → `cgroupControllers: []`) e o `runc` falha sempre ao criar o contentor
+  ("rootless needs no limits + no cgrouppath when no permission is granted for cgroups"). Visto no Void do host
+  a 2026-09-30. Para a imagem:
+  - Incluir o `crun` (o `runc` pode ficar de fora).
+  - Fixar em `/etc/containers/containers.conf` (vem na imagem): `[engine]` com `runtime = "crun"` e
+    `cgroup_manager = "cgroupfs"`. O runtime fica gravado em cada contentor quando é criado; um contentor criado
+    com `runc` fica partido mesmo depois de instalar o `crun` e tem de ser recriado.
+  - Os contentores e imagens do utilizador ficam em `~/.local/share/containers` (no `/home` persistente):
+    sobrevivem às atualizações de slot sem nada extra.
 - **Atualizações:** imagem inteira para o slot inativo, `d77-update` + grubenv + serviço runit de boot-ok; uma imagem por mês (ver secção Atualizações).
 - **Kernel, módulos e initramfs vêm sempre com o slot.** Nada de hold de `linux*`.
 
