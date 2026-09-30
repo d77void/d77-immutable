@@ -45,6 +45,12 @@ GRUB (tema d77, grubenv)
   - Fixar em `/etc/containers/containers.conf` (vem na imagem): `[engine]` com `runtime = "crun"` e
     `cgroup_manager = "cgroupfs"`. O runtime fica gravado em cada contentor quando é criado; um contentor criado
     com `runc` fica partido mesmo depois de instalar o `crun` e tem de ser recriado.
+  - Criar as boxes com `--unshare-process`. Por omissão o distrobox usa `--pid host`, e sem cgroups o podman não
+    consegue matar os processos do contentor: `distrobox stop` falha ("given PID did not die within timeout") e o
+    contentor fica encalhado em `Stopping`. Com PID namespace próprio, a morte do init leva o resto.
+    Por omissão para todos: `/etc/distrobox/distrobox.conf` na imagem com `unshare_process=1`. O `distrobox-create`
+    (1.8.2.5) faz source desse ficheiro depois do default `unshare_process=0`; é uma variável interna, não
+    documentada, por isso confirmar a cada versão nova do distrobox.
   - Os contentores e imagens do utilizador ficam em `~/.local/share/containers` (no `/home` persistente):
     sobrevivem às atualizações de slot sem nada extra.
 - **Atualizações:** imagem inteira para o slot inativo, `d77-update` + grubenv + serviço runit de boot-ok; uma imagem por mês (ver secção Atualizações).
