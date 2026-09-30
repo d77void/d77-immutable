@@ -38,12 +38,16 @@ GRUB (tema d77, grubenv)
   O podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador. Provavelmente automático:
   o `useradd` do `shadow` atribui `100000:65536` a cada utilizador normal quando o `/etc/subuid` existe (vem do
   `base-files`). Foi assim no Void do host: a entrada do `dani77` foi escrita na instalação, sem nada à mão.
-  A confirmar na ISO: (1) que o Calamares cria o utilizador com `useradd`; (2) o utilizador da sessão live,
-  que não passa pelo Calamares e pode ficar sem entradas (sem elas o distrobox não funciona na live).
+  **Confirmado na ISO de 30/09/2026 (QEMU):** o utilizador da sessão live (`anon`, criado pelo `adduser.sh` do `vmklive`)
+  e o do disco de teste (criado com `useradd` no chroot, como o Calamares fará) ficam ambos com `100000:65536` no
+  `/etc/subuid` e `/etc/subgid`. Falta só confirmar que o Calamares usa mesmo o `useradd`.
   O podman rootless **só funciona com o `crun`**. Sem systemd não há delegação de cgroups ao
   utilizador (`podman info` → `cgroupControllers: []`) e o `runc` falha sempre ao criar o contentor
   ("rootless needs no limits + no cgrouppath when no permission is granted for cgroups"). Visto no Void do host
-  a 2026-09-30. Na imagem (feito, `include_plasma` no `mkd77.sh`; falta testar numa ISO):
+  a 2026-09-30. Na imagem (feito, `include_plasma` no `mkd77.sh`; **testado em QEMU a 30/09/2026**: `podman info` com
+  `crun` + `cgroupfs`; box Alpine criada, `distrobox enter` a correr comandos, `podman inspect` → `crun pid=private`;
+  `distrobox stop` → `Exited (137)`, sem ficar em `Stopping`. O SIGTERM não chega ao init da box, e o podman passa ao
+  SIGKILL após 10 s: funciona, mas cada `stop` demora 10 s; encurtar é cosmético):
   - `crun` no `D77_IMMUTABLE`. O `podman` do Void depende do `runc`, não do `crun`: sem isto a imagem só traz o `runc`.
   - `/etc/containers/containers.conf.d/50-d77-runit.conf` (`immutable/containers/`): `[engine]` com
     `runtime = "crun"` e `cgroup_manager = "cgroupfs"`. O runtime fica gravado em cada contentor quando é criado; um contentor criado
