@@ -239,7 +239,8 @@ em `immutable/README.md`.
   Calamares carregou `d77void` e `welcome` num teste offscreen. Com a ISO
   corrigida, Firefox e Calamares foram confirmados na live em hardware real; a
   instalação concluiu e o sistema instalado não contém Firefox nativo nem
-  Calamares. Este percurso foi feito em Legacy BIOS.
+  Calamares. Com rede, `d77-firstboot-flatpak` instalou automaticamente o
+  Firefox Flatpak no sistema instalado. Este percurso foi feito em Legacy BIOS.
 
 ### Atualizações
 
@@ -376,7 +377,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    houver hardware disponível; não repetir este percurso em máquina virtual.
 2. ~~Instalar a ISO com a camada live em hardware real e confirmar a separação~~
    concluído: Firefox e Calamares estão na live; Firefox nativo e Calamares não
-   estão no sistema instalado. O percurso UEFI continua incluído no ponto 1.
+   estão na base instalada; o Firefox Flatpak foi instalado automaticamente no
+   primeiro arranque com rede. O percurso UEFI continua incluído no ponto 1.
 3. Substituir as imagens herdadas do slideshow por conteúdo próprio que descreva
    apenas funções existentes: slots A/B, recuperação, aplicações e idiomas.
 4. Implementar `d77-update`, boot-ok e rollback automático, com manifesto e

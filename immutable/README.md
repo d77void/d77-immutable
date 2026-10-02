@@ -117,7 +117,8 @@ para `/etc/calamares`, preservando integralmente o branding antigo. Um teste
 offscreen confirmou que o Calamares carrega o componente `d77void` e a página
 `welcome`. A ISO corrigida foi depois instalada em hardware real com Legacy
 BIOS: Firefox e Calamares foram confirmados na live, e o sistema instalado não
-contém Firefox nativo nem Calamares. Falta repetir o percurso completo em bare
-metal UEFI.
+contém Firefox nativo nem Calamares. Com rede, o serviço
+`d77-firstboot-flatpak` instalou automaticamente o Firefox Flatpak no primeiro
+arranque. Falta repetir o percurso completo em bare metal UEFI.
 
 O atualizador e o rollback automático continuam a ser passos posteriores.
