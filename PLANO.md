@@ -1,8 +1,8 @@
 # d77-immutable — Plano e decisões
 
-Sessão de planeamento de 28/09/2026, revista a 29/09/2026 (passagem do modelo
-"base protegida + overlay livre" para um imutável a sério). Serve de contexto
-para o Claude Code.
+Documento iniciado na sessão de planeamento de 28/09/2026 e revisto a
+02/10/2026 depois da integração do Calamares e do primeiro build limpo. Regista
+as decisões, o que foi realmente testado e o trabalho que ainda falta.
 
 ## Meta
 
@@ -35,8 +35,8 @@ GRUB (tema d77, grubenv)
 - **Apps extra:** Flatpak (GUI) e distrobox (CLI/desenvolvimento), ambos sem systemd.
   O `distrobox` **não existe nos repositórios do Void** (o `podman` existe): empacotado no repositório d77
   (`d77void-pkgs` / `srcpkgs-d77`, 1.8.2.5).
-  O podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador. Provavelmente automático:
-  o `useradd` do `shadow` atribui `100000:65536` a cada utilizador normal quando o `/etc/subuid` existe (vem do
+  O podman rootless precisa de `/etc/subuid` e `/etc/subgid` para cada utilizador.
+  O `useradd` do `shadow` atribui `100000:65536` a cada utilizador normal quando o `/etc/subuid` existe (vem do
   `base-files`). Foi assim no Void do host: a entrada do `dani77` foi escrita na instalação, sem nada à mão.
   **Confirmado na ISO de 30/09/2026 (QEMU):** o utilizador da sessão live (`anon`, criado pelo `adduser.sh` do `vmklive`)
   e o do disco de teste (criado com `useradd` no chroot, como o Calamares fará) ficam ambos com `100000:65536` no
@@ -104,8 +104,9 @@ e compõe a raiz a partir de `/slots/<slot>/root.sqfs`:
 
 ### O que vai na imagem
 
-Ponto de partida: pacotes da variante `plasma` no `mkd77.sh` (`D77_GNOME` + `kde5`,
-`kde5-baseapps`, `kmail`, `ark`, `yakuake`, browser) e depois:
+Ponto de partida: variante `plasma` no `mkd77.sh`, com a lista própria
+`D77_IMMUTABLE` e `kde-plasma`, `kde-baseapps`, `kmail`, `ark`, `gwenview`,
+`haruna`, `okular`, `spectacle` e `yakuake`:
 
 - **Sai:** `octoxbps` e tudo o que só serve para gerir pacotes.
 - **Entra (mínimo):** bluetooth (`bluez` + serviço `bluetoothd`; o `bluedevil` do Plasma trata da UI),
@@ -170,6 +171,32 @@ vazio antes de o modelo de utilizadores carregar; a propriedade passou a seguir
 o utilizador visível e o login no Plasma foi confirmado. Detalhes e procedimento
 em `immutable/README.md`.
 
+### Build limpo de referência (02/10/2026)
+
+- Fonte: `main` no commit `41f27ff2` (`feat: integrate Calamares with immutable slots`).
+- Comando: `sudo ./mkd77.sh -d 20261002 -r https://sourceforge.net/projects/d77void/files/d77void-repo -b plasma -- -T d77void`.
+- Resultado: `d77void-live-x86_64-20261002-plasma.iso`, 3 185 098 752 bytes;
+  SHA-256 `cfc77fdb24c6943a47b5bd77977c5893aa6a204ca3bf9267d53409633a3c5862`.
+- Conteúdo confirmado diretamente no SquashFS: 503 locales, Calamares 3.4.3,
+  kernel 6.18.54, meta-pacote `kde-plasma` 6.7.4, `d77-calamares`, sequência
+  própria do instalador e módulo dracut `d77-immutable`. Não restam referências
+  ao octoXBPS no branding do Calamares.
+- Tamanhos: SquashFS 2,7 GiB, initrd da live 235 MiB e initramfs do slot 96 MiB.
+- A estrutura da ISO foi validada com `file` e `xorriso`: ISO híbrida bootável,
+  El Torito/ISOLINUX para PC-BIOS, MBR isohybrid, GPT e partição EFI anexada.
+  A rootfs contém módulos GRUB `i386-pc` e `x86_64-efi`.
+- Esta validação da ISO nova é estrutural. Os testes completos de instalação e
+  arranque descritos acima foram feitos com a imagem de ensaio de 02/10, já com
+  a mesma integração e os mesmos 503 locales. Falta repetir o percurso completo
+  a partir desta ISO limpa.
+- Os discos temporários desses testes (`install.raw`, `bios-install.raw` e
+  `image-work.raw`) foram apagados depois da validação. O `build/slotdisk.raw`,
+  anterior a estes testes, foi preservado.
+- A ISO foi gravada com `dd` na pen Kingston DT microDuo de 14,7 GB (`/dev/sda`).
+  O SHA-256 relido da pen sobre os 3 185 098 752 bytes da ISO coincide exatamente
+  com o ficheiro original. Isto valida a gravação; o arranque em hardware desta
+  ISO ainda pertence ao passo seguinte.
+
 ### Atualizações
 
 Referências: o **Fedora Atomic** (OSTree, a migrar para bootc) descarrega só os ficheiros que mudaram, com composições quase diárias;
@@ -186,7 +213,7 @@ o **SteamOS** é o mais parecido connosco: imagens inteiras em slots A/B (RAUC),
 - **Depois de janeiro:** downloads com deltas. O casync no SourceForge é complicado (milhares de blocos pequenos);
   alternativa mais simples: publicar um delta entre versões seguidas com `zstd --patch-from`. Medir o ganho numa SquashFS real antes de decidir.
 
-### Camada só da ISO (novembro, com o Calamares)
+### Camada só da ISO (próximo passo de implementação)
 
 A ISO live e o sistema instalado usam a mesma `root.sqfs`, por isso o Calamares não pode desinstalar nada dela.
 O que só faz sentido na sessão live vai numa segunda SquashFS, montada por cima da base só na ISO:
@@ -202,6 +229,10 @@ Instalado:  [root.sqfs: o sistema] + Firefox Flatpak no 1.º arranque
 - **Build:** o `mklive.sh` instala `firefox` e `calamares` num upper à parte por cima da rootfs e comprime só esse upper.
 - **Ganhos:** browser na sessão live; Calamares fora do sistema instalado; o slot só leva o que o sistema precisa.
 - **Custo:** ~100 MB a mais na ISO (Firefox sem línguas ~293 MB instalado) e mais uma peça no arranque para testar.
+
+Na ISO de referência de 02/10 esta camada ainda não existe: o Calamares continua
+dentro da rootfs comum e, por isso, também fica no slot instalado. A arquitetura
+acima está decidida, mas falta implementá-la e validá-la em UEFI e BIOS.
 
 ### d77-welcome
 
@@ -220,17 +251,17 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 2. ~~**`/var/db/xbps` no `/var` persistente**~~ → resolvido: bind só de leitura da imagem por cima do `/var`.
 3. **Initramfs do slot:** era de 202 MB, metade dela o firmware GSP da NVIDIA que o `nouveau` puxa. Agora sem o `nouveau`
    (as NVIDIA dos portáteis são quase sempre a segunda GPU; carrega da imagem logo a seguir, com o `efifb` a segurar o ecrã):
-   **96 MB**. O `amdgpu` fica (máquinas só AMD, como o Acer com Barcelo, precisam dele cedo); sem ele seriam 62 MB.
+   **96 MiB**, confirmado de novo na ISO de 02/10. O `amdgpu` fica (máquinas só AMD, como o Acer com Barcelo, precisam dele cedo); sem ele seriam 62 MB.
    Falta testar no T480s por causa do limite do GRUB em coreboot/Libreboot.
-4. **Tamanho das imagens:** a última ISO Plasma do d77void tinha ~3 GB, portanto contar com imagens nessa ordem.
+4. **Tamanho das imagens:** a ISO imutável de 02/10 tem 3,0 GiB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
    e o disco precisa de espaço para dois slots (~6 GB) + `/state` + `/home`. Deltas ficam fora do âmbito.
 5. **sshd desativado por omissão:** fica instalado, mas uma imagem para iniciantes (e a ISO live) não deve expor ssh.
-7. **Menu do GRUB sem contagem visível:** o tema d77 não mostra a contagem dos 5 s, por isso o menu passa despercebido.
-8. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
+6. **Menu do GRUB sem contagem visível:** o tema d77 não mostra a contagem dos 5 s, por isso o menu passa despercebido.
+7. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
    Confirmado a 02/10: o Calamares 3.4.3 evita este caminho, usando `usermod -p` com o hash. O helper de teste continua a usar `chpasswd --crypt-method SHA512`.
-6. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
+8. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
 
 ## O que se aproveita do d77void
 
@@ -242,13 +273,13 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 - **Plymouth no initramfs:** é branding, mas pesa no initramfs e no limite do GRUB no T480s com coreboot. Medir antes de decidir.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
-- ~~**Calamares no sistema instalado**~~ → decidido: **camada só da ISO** (ver secção abaixo), planeada para novembro.
+- **Camada exclusiva da live:** arquitetura decidida; implementação e testes pendentes. Até lá, o Calamares também fica no sistema instalado.
 - **Encriptação (LUKS):** fora da Technology Preview.
 - **Assinatura das imagens:** para a Technology Preview basta um checksum; a assinatura a sério fica para depois.
 
 ## Máquinas
 
-- **Acer:** máquina principal de desenvolvimento, onde corre o Claude Code. **Não usar para testes destrutivos.** Está em btrfs: o diretório de build precisa de `chattr +C` **antes** de ser populado (a flag só vale para ficheiros novos; já partiu ISOs antes, por CoW com o dracut). O build deve abortar se estiver em btrfs sem `+C`.
+- **Acer:** máquina principal de desenvolvimento. **Não usar para testes destrutivos.** Está em btrfs: o diretório de build precisa de `chattr +C` **antes** de ser populado (a flag só vale para ficheiros novos; já partiu ISOs antes, por CoW com o dracut). O build deve abortar se estiver em btrfs sem `+C`.
 - **Toshiba Z930:** testes destrutivos.
 - **T480s:** uso diário a partir de dezembro, quando o rollback for fiável; teste do initramfs genérico.
 - **Legion** (NVIDIA + Intel, Legacy e UEFI): continua com o 66-d77, mas entra nos testes pela pen USB (`mkslotdisk.sh --usb`),
@@ -282,18 +313,22 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 ## Calendário
 
-- **Outubro:** ~~poda, SquashFS plana + verificação do `+C`, imagem Plasma com branding, módulo dracut `d77-immutable` a arrancar um slot em QEMU~~ (feito a 29/09/2026).
-- **Novembro:** camada só da ISO (Firefox + Calamares), ISO live + Calamares a instalar numa VM (slots, `/state`, ESP, GRUB + tema), overlay de `/etc`, `/var` persistente, Flatpak/distrobox.
-- **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes a partir coisas de propósito.
+- **Outubro:** poda, SquashFS plana, verificação do `+C`, imagem Plasma com branding e módulo dracut `d77-immutable` concluídos a 29/09. Integração do Calamares concluída e testada em VM em UEFI e Legacy BIOS a 02/10; primeiro build limpo concluído no mesmo dia. Falta o teste integral da ISO limpa e a camada exclusiva da live.
+- **Novembro:** camada só da ISO (Firefox + Calamares), fechar o slideshow e testes em hardware real. A instalação por slots, `/state`, ESP/BIOS, GRUB com tema, overlays persistentes e Flatpak/distrobox já foi antecipada e validada em VM.
+- **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes partindo coisas de propósito.
 - **Até 6 de janeiro:** uso diário, só correções, documentação mínima.
 
-## Próximos passos (primeira sessão)
+## Próximos passos
 
-1. Commit de poda: ficar só com `plasma`, `common/` e o necessário ao build.
-2. ~~`generate_squashfs()` a comprimir a rootfs diretamente~~ (feito: SquashFS plana, sem `rootfs.img`; o dracut 112 monta-a como base do overlay e o Calamares continua a copiar de `/run/rootfsbase`). (A verificação do `chattr +C` está feita: o `mkd77.sh` constrói tudo em `build/`, criado com No_COW, e recusa correr se esse diretório estiver em btrfs sem `+C`.)
-3. ~~Rever a lista de pacotes da imagem Plasma~~ (feito: `D77_IMMUTABLE` no `mkd77.sh`, com `distrobox` do repositório d77).
-4. ~~Primeira ISO Plasma a arrancar em QEMU~~ (feito a 29/09/2026: UEFI e BIOS até ao Plasma, SquashFS plana como base do overlay, Flathub, Discover e o Firefox instalado pelo serviço de primeiro arranque).
-5. ~~Módulo dracut `d77-immutable` a arrancar um slot em QEMU~~ (feito a 29/09/2026: UEFI, layout, persistência, `/usr` só de leitura, entrada de fábrica, Firefox no primeiro arranque do sistema instalado).
-6. ~~Primeiro teste em hardware real~~ (feito a 29/09/2026, pen USB no Acer com Barcelo, sem tocar no disco interno): GRUB, plymouth,
-   SDDM e Plasma com tema, `amdgpu` no initramfs, wifi, arranque em ~1 min a partir de USB 2.0, Firefox instalado sozinho no
-   primeiro arranque (depois de corrigido o timeout) e som (depois de tirar do skel o pipewire duplicado, corrigido também no d77void).
+1. Arrancar a ISO limpa de 02/10 a partir da pen Kingston e fazer smoke tests
+   live em UEFI e Legacy BIOS; depois repetir uma instalação integral em VM a
+   partir deste artefacto exato.
+2. Implementar a camada exclusiva da live para retirar Calamares da instalação
+   e disponibilizar um browser na sessão live; validar o overlay nos dois modos
+   de firmware.
+3. Substituir as imagens herdadas do slideshow por conteúdo próprio que descreva
+   apenas funções existentes: slots A/B, recuperação, aplicações e idiomas.
+4. Implementar `d77-update`, boot-ok e rollback automático, com manifesto e
+   checksum publicados no SourceForge.
+5. Testar em hardware real pela ordem definida: Z930, Legion e T480s; medir o
+   initramfs no T480s/coreboot antes de decidir sobre Plymouth.
