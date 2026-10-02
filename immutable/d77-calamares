@@ -6,10 +6,13 @@ set -euo pipefail
 die() { echo "d77-calamares: $*" >&2; exit 1; }
 
 image_path() {
-	local source image
-	source=$(findmnt -nro SOURCE --mountpoint /run/rootfsbase) ||
-		die "cannot find the live SquashFS at /run/rootfsbase"
-	[ "$(findmnt -nro FSTYPE --mountpoint /run/rootfsbase)" = squashfs ] ||
+	local source image base=/run/rootfsbase
+	# With a live-only package layer, /run/rootfsbase is the composed live
+	# lower and /run/d77-base is the original SquashFS copied into the slot.
+	mountpoint -q /run/d77-base && base=/run/d77-base
+	source=$(findmnt -nro SOURCE --mountpoint "$base") ||
+		die "cannot find the installable SquashFS at $base"
+	[ "$(findmnt -nro FSTYPE --mountpoint "$base")" = squashfs ] ||
 		die "the live base is not a SquashFS"
 	image=$(losetup -n -O BACK-FILE "$source")
 	[ -f "$image" ] || die "cannot find the backing image for $source"

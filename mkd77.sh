@@ -88,10 +88,11 @@ else
 fi
 
 INCLUDEDIR=$(mktemp -d)
+LIVE_INCLUDEDIR=$(mktemp -d)
 trap "cleanup" INT TERM
 
 cleanup() {
-	rm -rf "$INCLUDEDIR"
+	rm -rf "$INCLUDEDIR" "$LIVE_INCLUDEDIR"
 }
 
 include_installer() {
@@ -182,7 +183,7 @@ _include_base() {
 	mkdir -p "$INCLUDEDIR"/usr/share/void-artwork
 	mkdir -p "$INCLUDEDIR"/etc/udev/rules.d
 	cp -r ./common/d77-grub-theme "$INCLUDEDIR"/boot/grub/themes/
-	if [ -z "$NC" ]; then
+	if [ -z "$NC" ] && [ -z "$LIVE_CALAMARES" ]; then
 		cp -r ./common/calamares "$INCLUDEDIR"/etc/
 	fi
 	cp -r ./common/.bash_it "$INCLUDEDIR"/etc/skel/
@@ -307,10 +308,15 @@ include_plasma() {
 	mkdir -p "$INCLUDEDIR"/usr/lib/dracut/modules.d
 	cp -r ./immutable/dracut/90d77-immutable "$INCLUDEDIR"/usr/lib/dracut/modules.d/
 	install -Dm755 ./immutable/d77-install-slot "$INCLUDEDIR"/usr/bin/d77-install-slot
-	install -Dm755 ./immutable/d77-calamares "$INCLUDEDIR"/usr/bin/d77-calamares
 	if [ -z "$NC" ]; then
-		cp -r ./immutable/calamares/. "$INCLUDEDIR"/etc/calamares/
+		cp -r ./common/calamares "$LIVE_INCLUDEDIR"/etc/
+		cp -r ./immutable/calamares/. "$LIVE_INCLUDEDIR"/etc/calamares/
+		install -Dm755 ./immutable/d77-calamares "$LIVE_INCLUDEDIR"/usr/bin/d77-calamares
 	fi
+	# The installed system uses the Flatpak desktop id. Make that same id open
+	# the native Firefox package which exists only in the live session.
+	mkdir -p "$LIVE_INCLUDEDIR"/usr/share/applications
+	ln -sf firefox.desktop "$LIVE_INCLUDEDIR"/usr/share/applications/org.mozilla.firefox.desktop
 }
 
 include_poly() {
@@ -365,6 +371,8 @@ build_variant() {
 	variant="$1"
 	shift
 	IMG=d77void-live-${ARCH}-${DATE}-${variant}.iso
+	LIVE_CALAMARES=
+	LIVE_PKGS=
 
 	# el-cheapo installer is unsupported on arm because arm doesn't install a kernel by default
 	# and to work around that would add too much complexity to it
@@ -624,7 +632,12 @@ build_variant() {
 			# Firefox comes from Flathub too: images ship monthly, the browser
 			# can't wait that long for security fixes.
 			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates crun cups cups-browsed curl discover distrobox elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git github-cli htop inxi jq kvantum nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server"
-			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE $CALAMARES ark kde-plasma kde-baseapps kmail gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
+			LIVE_PKGS="firefox"
+			if [ -z "$NC" ]; then
+				LIVE_CALAMARES=yes
+				LIVE_PKGS="$LIVE_PKGS calamares rsync"
+			fi
+			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE grub ark kde-plasma kde-baseapps kmail gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
 			SERVICES="$SERVICES bluetoothd cupsd cups-browsed dbus NetworkManager polkitd power-profiles-daemon"
 		;;
 		pwm)
@@ -772,7 +785,10 @@ EOF
 		setup_pipewire
 	fi
 
-	ROOTDIR="$BUILD_ROOT" ./mklive.sh -a "$TARGET_ARCH" -o "$IMG" -p "$PKGS" -S "$SERVICES" -I "$INCLUDEDIR" \
+	LIVE_ARGS=()
+	[ -n "$LIVE_PKGS" ] && LIVE_ARGS=(-q "$LIVE_PKGS" -J "$LIVE_INCLUDEDIR")
+	ROOTDIR="$BUILD_ROOT" ./mklive.sh -a "$TARGET_ARCH" -o "$IMG" -p "$PKGS" \
+		"${LIVE_ARGS[@]}" -S "$SERVICES" -I "$INCLUDEDIR" \
 		-c "$BUILD_ROOT/xbps-cachedir-$TARGET_ARCH" -H "$BUILD_ROOT/xbps-cachedir-host" \
 		${KERNEL_PKG:+-v $KERNEL_PKG} ${REPO} "$@"
 

@@ -32,10 +32,12 @@ REQUIRED_PKGS=(base-files libgcc dash coreutils sed tar gawk squashfs-tools xorr
 TARGET_PKGS=(base-files)
 INITRAMFS_PKGS=(binutils xz device-mapper dhclient dracut-network openresolv)
 PACKAGE_LIST=(jq)
+LIVE_PACKAGE_LIST=()
 IGNORE_PKGS=()
 PLATFORMS=()
 readonly PROGNAME="$(basename "$0")"
 declare -a INCLUDE_DIRS=()
+declare -a LIVE_INCLUDE_DIRS=()
 
 die() {
     info_msg "ERROR: $*"
@@ -48,23 +50,33 @@ print_step() {
 }
 
 mount_pseudofs() {
+    local root=${1:-$ROOTFS}
     for f in sys dev proc; do
-        mkdir -p "$ROOTFS"/$f
-        mount --rbind /$f "$ROOTFS"/$f --make-rslave
+        mkdir -p "$root"/$f
+        mount --rbind /$f "$root"/$f --make-rslave
     done
 }
 
 umount_pseudofs() {
+	local root=${1:-$ROOTFS}
 	for f in sys dev proc; do
-		if [ -d "$ROOTFS/$f" ] && ! umount -R -f "$ROOTFS/$f"; then
-			info_msg "ERROR: failed to unmount $ROOTFS/$f/"
+		if [ -d "$root/$f" ] && ! umount -R -f "$root/$f"; then
+			info_msg "ERROR: failed to unmount $root/$f/"
 			return 1
 		fi
 	done
 }
 
+cleanup_live_layer_mounts() {
+    if [ -n "${LIVE_ROOT:-}" ]; then
+        umount_pseudofs "$LIVE_ROOT" >/dev/null 2>&1 || :
+        mountpoint -q "$LIVE_ROOT" && umount "$LIVE_ROOT" || :
+    fi
+}
+
 error_out() {
 	trap - INT TERM 0
+    cleanup_live_layer_mounts
     umount_pseudofs || exit "${1:-0}"
     [ -d "$BUILDDIR" ] && [ -z "$KEEP_BUILDDIR" ] && rm -rf --one-file-system "$BUILDDIR"
     exit "${1:-0}"
@@ -94,6 +106,8 @@ usage() {
 	 -p "<pkg> ..."     Install additional packages in the ISO image
 	 -g "<pkg> ..."     Ignore packages when building the ISO image
 	 -I <includedir>    Include directory structure under given path in the ROOTFS
+	 -J <includedir>    Include directory structure only in the live layer
+	 -q "<pkg> ..."     Install packages only in the live layer
 	 -S "<service> ..." Enable services in the ISO image
 	 -e <shell>         Default shell of the root user (must be absolute path).
 	                    Set the live.shell kernel argument to change the default shell of anon.
@@ -119,6 +133,8 @@ copy_void_keys() {
 copy_dracut_files() {
     mkdir -p "$1"/usr/lib/dracut/modules.d/01vmklive
     cp dracut/vmklive/* "$1"/usr/lib/dracut/modules.d/01vmklive/
+    mkdir -p "$1"/usr/lib/dracut/modules.d/02d77-live-layer
+    cp dracut/live-layer/* "$1"/usr/lib/dracut/modules.d/02d77-live-layer/
 }
 
 copy_autoinstaller_files() {
@@ -221,8 +237,11 @@ generate_initramfs() {
     copy_autoinstaller_files "$ROOTFS"
     chroot "$ROOTFS" env -i PATH="/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin" \
         /usr/bin/dracut -N --"${INITRAMFS_COMPRESSION}" \
-        --add-drivers "ahci" --force-add "vmklive autoinstaller" --omit systemd "/boot/initrd" $KERNELVERSION
+        --add-drivers "ahci" --force-add "vmklive autoinstaller d77-live-layer" --omit systemd "/boot/initrd" $KERNELVERSION
     [ $? -ne 0 ] && die "Failed to generate the initramfs"
+    # This module is only for the ISO initramfs. Installed slots never see the
+    # live-only SquashFS and must not acquire a dependency on dmsquash-live.
+    rm -rf "$ROOTFS"/usr/lib/dracut/modules.d/02d77-live-layer
 
     # Installed systems boot their slot with a generic initramfs that composes
     # the root from the image (immutable/dracut/90d77-immutable). It replaces
@@ -450,7 +469,7 @@ EOF
     rm -rf "$GRUB_EFI_TMPDIR"
 }
 
-generate_squashfs() {
+prepare_immutable_locales() {
     # Installed slots cannot regenerate /usr/lib/locale. Prepare all UTF-8
     # locales in the image; Calamares only writes the user's /etc settings.
     if [ -d "$ROOTFS/usr/lib/dracut/modules.d/90d77-immutable" ] &&
@@ -459,6 +478,45 @@ generate_squashfs() {
         chroot "$ROOTFS" env -i PATH=/usr/bin:/usr/sbin:/bin:/sbin \
             xbps-reconfigure -f glibc-locales || die "Failed to prepare immutable locales"
     fi
+}
+
+generate_live_layer() {
+    local includedir
+
+    LIVE_UPPER="$BUILDDIR/live-layer/upper"
+    LIVE_WORK="$BUILDDIR/live-layer/work"
+    LIVE_ROOT="$BUILDDIR/live-layer/root"
+    mkdir -p "$LIVE_UPPER" "$LIVE_WORK" "$LIVE_ROOT"
+    mount -t overlay overlay \
+        -o "lowerdir=$ROOTFS,upperdir=$LIVE_UPPER,workdir=$LIVE_WORK" "$LIVE_ROOT" ||
+        die "Failed to compose the live-only package layer"
+
+    if [ "${#LIVE_PACKAGE_LIST[@]}" -gt 0 ]; then
+        XBPS_ARCH=$TARGET_ARCH "$XBPS_INSTALL_CMD" -r "$LIVE_ROOT" \
+            ${XBPS_REPOSITORY} -c "$XBPS_CACHEDIR" -yn "${LIVE_PACKAGE_LIST[@]}" ||
+            die "Missing live-only binary packages"
+        mount_pseudofs "$LIVE_ROOT"
+        LANG=C XBPS_TARGET_ARCH=$TARGET_ARCH "$XBPS_INSTALL_CMD" -U -r "$LIVE_ROOT" \
+            ${XBPS_REPOSITORY} -c "$XBPS_CACHEDIR" -y "${LIVE_PACKAGE_LIST[@]}" ||
+            die "Failed to install live-only packages: ${LIVE_PACKAGE_LIST[*]}"
+        umount_pseudofs "$LIVE_ROOT" || die "Failed to unmount the live-only package layer"
+    fi
+
+    for includedir in "${LIVE_INCLUDE_DIRS[@]}"; do
+        info_msg "=> copying live-only include directory '$includedir' ..."
+        find "$includedir" -mindepth 1 -maxdepth 1 -exec cp -rfpPv {} "$LIVE_ROOT"/ \;
+    done
+
+    umount "$LIVE_ROOT" || die "Failed to unmount the composed live-only layer"
+    LIVE_ROOT=
+
+    mkdir -p "$IMAGEDIR/LiveOS"
+    "$VOIDHOSTDIR"/usr/bin/mksquashfs "$LIVE_UPPER" "$IMAGEDIR/LiveOS/live-layer.sqfs" \
+        -comp "${SQUASHFS_COMPRESSION}" -noappend || die "Failed to generate live-only squashfs image"
+    chmod 444 "$IMAGEDIR/LiveOS/live-layer.sqfs"
+}
+
+generate_squashfs() {
     umount_pseudofs || exit 1
 
     # The rootfs goes into the squashfs as is, with no nested LiveOS/rootfs.img:
@@ -528,7 +586,7 @@ generate_iso_image() {
 #
 # main()
 #
-while getopts "a:b:r:H:c:C:T:Kk:l:i:I:S:e:s:o:p:g:v:P:x:Vh" opt; do
+while getopts "a:b:r:H:c:C:T:Kk:l:i:I:J:S:e:s:o:p:q:g:v:P:x:Vh" opt; do
 	case $opt in
 		a) TARGET_ARCH="$OPTARG";;
 		b) BASE_SYSTEM_PKG="$OPTARG";;
@@ -541,11 +599,13 @@ while getopts "a:b:r:H:c:C:T:Kk:l:i:I:S:e:s:o:p:g:v:P:x:Vh" opt; do
 		l) LOCALE="$OPTARG";;
 		i) INITRAMFS_COMPRESSION="$OPTARG";;
 		I) INCLUDE_DIRS+=("$OPTARG");;
+		J) LIVE_INCLUDE_DIRS+=("$OPTARG");;
 		S) SERVICE_LIST="$SERVICE_LIST $OPTARG";;
 		e) ROOT_SHELL="$OPTARG";;
 		s) SQUASHFS_COMPRESSION="$OPTARG";;
 		o) OUTPUT_FILE="$OPTARG";;
 		p) PACKAGE_LIST+=($OPTARG);;
+		q) LIVE_PACKAGE_LIST+=($OPTARG);;
 		P) PLATFORMS+=($OPTARG) ;;
 		C) BOOT_CMDLINE="$OPTARG";;
 		T) BOOT_TITLE="$OPTARG";;
@@ -630,6 +690,7 @@ CURRENT_STEP=0
 STEP_COUNT=10
 [ "${IMAGE_TYPE}" = hybrid ] && STEP_COUNT=$((STEP_COUNT+1))
 [ "${#INCLUDE_DIRS[@]}" -gt 0 ] && STEP_COUNT=$((STEP_COUNT+1))
+[ "$(( ${#LIVE_PACKAGE_LIST[@]} + ${#LIVE_INCLUDE_DIRS[@]} ))" -gt 0 ] && STEP_COUNT=$((STEP_COUNT+1))
 [ "${#IGNORE_PKGS[@]}" -gt 0 ] && STEP_COUNT=$((STEP_COUNT+1))
 [ -n "$ROOT_SHELL" ] && STEP_COUNT=$((STEP_COUNT+1))
 [ -n "$POSTSETUP_SCRIPT" ] && STEP_COUNT=$((STEP_COUNT+1))
@@ -748,6 +809,12 @@ generate_grub_efi_boot
 
 print_step "Cleaning up rootfs..."
 cleanup_rootfs
+prepare_immutable_locales
+
+if [ "$(( ${#LIVE_PACKAGE_LIST[@]} + ${#LIVE_INCLUDE_DIRS[@]} ))" -gt 0 ]; then
+    print_step "Generating live-only package layer ($SQUASHFS_COMPRESSION)..."
+    generate_live_layer
+fi
 
 print_step "Generating squashfs image ($SQUASHFS_COMPRESSION) from rootfs..."
 generate_squashfs

@@ -1,8 +1,9 @@
 # d77void Immutable: instalação por slots
 
-A variante Plasma sobrepõe `immutable/calamares/` à configuração comum do
-Calamares no build. O branding e as páginas habituais continuam em
-`common/calamares/`. Não há módulos Python específicos do instalador imutável.
+A variante Plasma coloca o Calamares, `d77-calamares`, a configuração comum e
+`immutable/calamares/` numa SquashFS exclusiva da sessão live. A SquashFS base
+que é copiada para o slot não contém o instalador. Não há módulos Python
+específicos do instalador imutável.
 
 ## Sequência
 
@@ -90,5 +91,25 @@ sudo d77-calamares cleanup /tmp/calamares-root-XXXX
 sudo umount -R /tmp/calamares-root-XXXX
 ```
 
-A camada exclusiva da live (Calamares e browser fora da imagem instalada),
-o atualizador e o rollback automático continuam a ser passos posteriores.
+## Camada exclusiva da live
+
+O build aceita pacotes (`mklive.sh -q`) e árvores de ficheiros (`-J`) que só
+entram em `LiveOS/live-layer.sqfs`. O módulo dracut `d77-live-layer` monta essa
+imagem por cima da base, como segundo lower só de leitura, antes de o dracut
+acrescentar o upper temporário da sessão. O `d77-calamares` copia sempre a
+SquashFS original exposta em `/run/d77-base`, nunca a composição live.
+
+Na variante Plasma esta camada contém Firefox nativo, Calamares, `rsync`, a
+configuração e o branding do instalador. A base instalada conserva
+`d77-install-slot`, GRUB para UEFI e BIOS e as 503 locales, mas não contém
+Firefox nativo, Calamares, `rsync` nem `d77-calamares`. O Firefox instalado é o
+Flatpak obtido no primeiro arranque com rede.
+
+Em 02/10/2026, a ISO de teste arrancou até ao login em QEMU com BIOS e UEFI.
+Nos dois modos a composição apresentou Firefox 157.0 e Calamares 3.4.3; o
+preflight do instalador passou. A separação foi também confirmada montando as
+duas SquashFS e inspecionando os initramfs. O modo `rd.live.ram` copiou as duas
+imagens para RAM e conservou a composição. Falta repetir a instalação completa
+desta ISO em hardware real, sobretudo em UEFI.
+
+O atualizador e o rollback automático continuam a ser passos posteriores.
