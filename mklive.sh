@@ -451,6 +451,14 @@ EOF
 }
 
 generate_squashfs() {
+    # Installed slots cannot regenerate /usr/lib/locale. Prepare all UTF-8
+    # locales in the image; Calamares only writes the user's /etc settings.
+    if [ -d "$ROOTFS/usr/lib/dracut/modules.d/90d77-immutable" ] &&
+       [ -f "$ROOTFS/etc/default/libc-locales" ]; then
+        sed -i '/[[:space:]]UTF-8[[:space:]]*$/s/^# *//' "$ROOTFS/etc/default/libc-locales"
+        chroot "$ROOTFS" env -i PATH=/usr/bin:/usr/sbin:/bin:/sbin \
+            xbps-reconfigure -f glibc-locales || die "Failed to prepare immutable locales"
+    fi
     umount_pseudofs || exit 1
 
     # The rootfs goes into the squashfs as is, with no nested LiveOS/rootfs.img:

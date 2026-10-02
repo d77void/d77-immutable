@@ -12,7 +12,7 @@
 # The partition stays mounted at /run/d77/disk after switch_root.
 
 [ -e /tmp/d77.dev ] || return 0
-grep -q " $NEWROOT " /proc/mounts && return 0
+findmnt --mountpoint "$NEWROOT" >/dev/null 2>&1 && return 0
 
 dev=$(cat /tmp/d77.dev)
 slot=$(getarg d77.slot=)
@@ -65,6 +65,16 @@ mount -o remount,bind,ro "$NEWROOT/var/db/xbps"
 mount --bind "$state/root" "$NEWROOT/root"
 mkdir -p "$d77/disk/home"
 mount --bind "$d77/disk/home" "$NEWROOT/home"
+
+# The root overlay is recreated on every boot. Ensure the ESP mount point
+# exists before runit's mount-all step reads the installed fstab.
+mkdir -p "$NEWROOT/boot/efi"
+
+# BIOS GRUB keeps its configuration and grubenv on the ext4 storage disk.
+# UEFI keeps them on the ESP, mounted by the installed /etc/fstab.
+if [ -d "$d77/disk/boot/grub" ]; then
+    mount --bind "$d77/disk/boot" "$NEWROOT/boot" || die "d77: cannot mount BIOS /boot"
+fi
 
 # The image carries the machine-id generated when it was built; give each
 # system its own, kept in the /var upper from then on.

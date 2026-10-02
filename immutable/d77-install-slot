@@ -2,11 +2,12 @@
 # d77-install-slot: installs d77void Immutable onto already partitioned and
 # mounted filesystems. Calamares calls it; so does immutable/tools/mkslotdisk.sh.
 #
-#   install     --image <root.sqfs> --esp <dir> --target <dir> [--append <args>]
+#   install     --image <root.sqfs> --target <dir> [--append <args>]
+#               --esp <dir> | --bios-disk <whole disk device>
 #       Copies the image to slot A on the d77 partition mounted at --target,
 #       with its kernel and initramfs, creates /state and /home, and installs
-#       GRUB (UEFI) on the ESP mounted at --esp with the d77 theme, a grub.cfg
-#       and a grubenv that selects slot A.
+#       GRUB on the ESP (UEFI), or on --bios-disk with files in /boot on the
+#       d77 partition (BIOS), with the d77 theme and slot A in grubenv.
 #
 #   mount-root  --target <dir> --root <dir>
 #       Composes at --root the same root the d77-immutable dracut module boots
@@ -28,12 +29,13 @@ usage() {
 	exit 1
 }
 
-IMAGE= ESP= TARGET= ROOT= APPEND= imgmnt=
+IMAGE= ESP= BIOS_DISK= TARGET= ROOT= APPEND= imgmnt=
 parse_args() {
 	while [ $# -gt 0 ]; do
 		case "$1" in
 			--image) IMAGE=$2; shift 2 ;;
 			--esp) ESP=$2; shift 2 ;;
+			--bios-disk) BIOS_DISK=$2; shift 2 ;;
 			--target) TARGET=$2; shift 2 ;;
 			--root) ROOT=$2; shift 2 ;;
 			--append) APPEND=$2; shift 2 ;;
@@ -44,10 +46,20 @@ parse_args() {
 
 install_slot() {
 	[ -f "$IMAGE" ] || die "no image at '$IMAGE'"
-	mountpoint -q "$ESP" || die "'$ESP' is not a mounted ESP"
 	mountpoint -q "$TARGET" || die "'$TARGET' is not a mounted d77 partition"
+	if [ -n "$ESP" ]; then
+		mountpoint -q "$ESP" || die "'$ESP' is not a mounted ESP"
+	else
+		[ -b "$BIOS_DISK" ] || die "'$BIOS_DISK' is not a disk device"
+		[ "$(lsblk -dnro TYPE "$BIOS_DISK")" = disk ] || die "BIOS target must be a whole disk"
+		local source parent
+		source=$(findmnt -nro SOURCE --mountpoint "$TARGET")
+		parent=$(lsblk -dnro PKNAME "$source")
+		[ "/dev/$parent" = "$(readlink -f "$BIOS_DISK")" ] ||
+			die "BIOS target must contain the d77 partition"
+	fi
 
-	local uuid kernel kver slot="$TARGET/slots/A"
+	local uuid kernel kver bootdir slot="$TARGET/slots/A"
 	uuid=$(findmnt -no UUID --target "$TARGET")
 	[ -n "$uuid" ] || die "no filesystem UUID for '$TARGET'"
 
@@ -71,14 +83,23 @@ install_slot() {
 	mkdir -p "$TARGET"/state/etc/upper "$TARGET"/state/etc/work \
 		"$TARGET"/state/var/upper "$TARGET"/state/var/work "$TARGET"/home
 
-	echo "Installing GRUB on the ESP..."
-	grub-install --target=x86_64-efi --efi-directory="$ESP" \
-		--boot-directory="$ESP/boot" --removable --no-nvram
-	mkdir -p "$ESP/boot/grub/themes"
-	cp -r "$imgmnt/boot/grub/themes/d77-grub-theme" "$ESP/boot/grub/themes/"
-	grub-editenv "$ESP/boot/grub/grubenv" create
-	grub-editenv "$ESP/boot/grub/grubenv" set d77_slot=A
-	write_grub_cfg "$uuid" > "$ESP/boot/grub/grub.cfg"
+	if [ -n "$ESP" ]; then
+		echo "Installing UEFI GRUB on the ESP..."
+		bootdir="$ESP/boot"
+		grub-install --target=x86_64-efi --efi-directory="$ESP" \
+			--boot-directory="$bootdir" --removable --no-nvram
+	else
+		echo "Installing BIOS GRUB on $BIOS_DISK..."
+		bootdir="$TARGET/boot"
+		# GRUB embeds core.img in the MBR gap, or in a bios_grub partition
+		# on GPT. Never use --force / unreliable filesystem blocklists.
+		grub-install --target=i386-pc --boot-directory="$bootdir" "$BIOS_DISK"
+	fi
+	mkdir -p "$bootdir/grub/themes"
+	cp -r "$imgmnt/boot/grub/themes/d77-grub-theme" "$bootdir/grub/themes/"
+	grub-editenv "$bootdir/grub/grubenv" create
+	grub-editenv "$bootdir/grub/grubenv" set d77_slot=A
+	write_grub_cfg "$uuid" > "$bootdir/grub/grub.cfg"
 
 	sync
 	echo "Installed $kver in slot A on $uuid."
@@ -130,15 +151,22 @@ mount_root() {
 	mkdir -p "$d77/tmp/root/upper" "$d77/tmp/root/work"
 	mount -t overlay d77_root \
 		-o "lowerdir=$d77/base,upperdir=$d77/tmp/root/upper,workdir=$d77/tmp/root/work" "$ROOT"
+	mount --bind "$d77/base/usr" "$ROOT/usr"
+	mount -o remount,bind,ro "$ROOT/usr"
 	for dir in etc var; do
 		mkdir -p "$state/$dir/upper" "$state/$dir/work"
 		mount -t overlay "d77_$dir" \
 			-o "lowerdir=$d77/base/$dir,upperdir=$state/$dir/upper,workdir=$state/$dir/work" "$ROOT/$dir"
 	done
+	mount --bind "$d77/base/var/db/xbps" "$ROOT/var/db/xbps"
+	mount -o remount,bind,ro "$ROOT/var/db/xbps"
 	[ -d "$state/root" ] || cp -a "$d77/base/root" "$state/root"
 	mount --bind "$state/root" "$ROOT/root"
 	mkdir -p "$TARGET/home"
 	mount --bind "$TARGET/home" "$ROOT/home"
+	if [ -d "$TARGET/boot/grub" ]; then
+		mount --bind "$TARGET/boot" "$ROOT/boot"
+	fi
 }
 
 umount_root() {
@@ -155,7 +183,9 @@ cmd=${1:-}
 parse_args "$@"
 case "$cmd" in
 	install)
-		[ -n "$IMAGE" ] && [ -n "$ESP" ] && [ -n "$TARGET" ] || usage
+		[ -n "$IMAGE" ] && [ -n "$TARGET" ] || usage
+		{ [ -n "$ESP" ] && [ -z "$BIOS_DISK" ]; } ||
+			{ [ -z "$ESP" ] && [ -n "$BIOS_DISK" ]; } || usage
 		install_slot ;;
 	mount-root)
 		[ -n "$TARGET" ] && [ -n "$ROOT" ] || usage

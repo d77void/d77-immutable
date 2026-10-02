@@ -8,7 +8,9 @@ Item
     property int selectedIndex: userModel.lastIndex
     property int selectedSessionIndex: sessionModel.lastIndex
     property int scrollRepeat: 0
-    property string currentUserLogin: get_login(0)
+    // userModel is still empty while this component is being constructed.
+    // Bind to the visible item so the login follows the model once it loads.
+    property string currentUserLogin: middleItem.userLogin
     property bool hasLoginShown: true
     property bool manual: bool(config.manual)
 

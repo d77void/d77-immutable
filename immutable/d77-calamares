@@ -1,0 +1,178 @@
+#!/bin/bash
+# Bridge between Calamares' mounted partitions and d77-install-slot.
+# Runs in the live system, never from the target chroot.
+set -euo pipefail
+
+die() { echo "d77-calamares: $*" >&2; exit 1; }
+
+image_path() {
+	local source image
+	source=$(findmnt -nro SOURCE --mountpoint /run/rootfsbase) ||
+		die "cannot find the live SquashFS at /run/rootfsbase"
+	[ "$(findmnt -nro FSTYPE --mountpoint /run/rootfsbase)" = squashfs ] ||
+		die "the live base is not a SquashFS"
+	image=$(losetup -n -O BACK-FILE "$source")
+	[ -f "$image" ] || die "cannot find the backing image for $source"
+	printf '%s\n' "$image"
+}
+
+preflight() {
+	local platform=i386-pc
+	[ -d /sys/firmware/efi ] && platform=x86_64-efi
+	[ -f "/usr/lib/grub/$platform/modinfo.sh" ] || die "GRUB modules for $platform are missing"
+	image_path >/dev/null
+}
+
+set_root() {
+	ROOT=$(realpath -e "${1:?missing Calamares root mount point}")
+	# Calamares creates this directory; never accept / or an arbitrary path.
+	[[ "$ROOT" =~ ^/tmp/calamares-root-[[:alnum:]_-]+$ ]] ||
+		die "unexpected Calamares root mount point: $ROOT"
+	STAGE="$ROOT.d77-calamares"
+}
+
+# Also usable after a failed Calamares job:
+#   sudo d77-calamares cleanup /tmp/calamares-root-XXXX
+# Restore the original mount layout for the regular Calamares umount job.
+restore_mounts() {
+	if mountpoint -q "$STAGE/disk"; then
+		if mountpoint -q "$ROOT"; then
+			umount -R "$ROOT"
+		fi
+		for dir in tmp base; do
+			if mountpoint -q "$ROOT.d77/$dir"; then
+				umount "$ROOT.d77/$dir"
+			fi
+		done
+		if [ -d "$ROOT.d77" ]; then
+			rmdir "$ROOT.d77/base" "$ROOT.d77/tmp" "$ROOT.d77"
+		fi
+		mount --move "$STAGE/disk" "$ROOT"
+	fi
+	if mountpoint -q "$STAGE/esp"; then
+		mount --move "$STAGE/esp" "$ROOT/boot/efi"
+	fi
+	if [ -d "$STAGE" ]; then
+		rmdir "$STAGE/disk" "$STAGE/esp" "$STAGE"
+	fi
+}
+
+prepare() {
+	preflight
+	mountpoint -q "$ROOT" || die "target root is not mounted"
+	[ "$(findmnt -nro FSTYPE --mountpoint "$ROOT")" = ext4 ] || die "target must be ext4"
+	local target image uuid available needed bios_disk= source parent
+	local -a boot_args
+	if [ -d /sys/firmware/efi ]; then
+		mountpoint -q "$ROOT/boot/efi" || die "EFI system partition is not mounted"
+		[ "$(findmnt -nro FSTYPE --mountpoint "$ROOT/boot/efi")" = vfat ] || die "ESP must be FAT"
+		boot_args=(--esp "$STAGE/esp")
+	else
+		source=$(findmnt -nro SOURCE --mountpoint "$ROOT")
+		parent=$(lsblk -dnro PKNAME "$source")
+		[ -n "$parent" ] || die "cannot identify the BIOS installation disk"
+		bios_disk="/dev/$parent"
+		[ "$(lsblk -dnro TYPE "$bios_disk")" = disk ] || die "BIOS target is not a whole disk"
+		boot_args=(--bios-disk "$bios_disk")
+	fi
+	while IFS= read -r target; do
+		case "$target" in
+			"$ROOT"|"$ROOT/boot/efi") ;;
+			*) die "unsupported extra target mount: $target" ;;
+		esac
+	done < <(findmnt -rnR -o TARGET --mountpoint "$ROOT")
+	[ ! -e "$ROOT/slots" ] && [ ! -e "$ROOT/state" ] && [ ! -e "$ROOT/home" ] ||
+		die "target contains an existing installation; choose a freshly formatted root"
+	[ ! -e "$STAGE" ] && [ ! -e "$ROOT.d77" ] || die "previous staging mounts need cleanup"
+	image=$(image_path)
+	available=$(df -B1 --output=avail "$ROOT" | tail -1)
+	needed=$(( $(stat -c %s "$image") * 2 + 2147483648 ))
+	[ "$available" -ge "$needed" ] || die "not enough room for two slots and persistent state"
+
+	mkdir -p "$STAGE/disk" "$STAGE/esp"
+	trap 'status=$?; trap - EXIT; if [ "$status" -ne 0 ]; then restore_mounts; fi; exit "$status"' EXIT
+	mount --make-rprivate "$ROOT"
+	if [ -z "$bios_disk" ]; then
+		mount --move "$ROOT/boot/efi" "$STAGE/esp"
+	fi
+	mount --move "$ROOT" "$STAGE/disk"
+	d77-install-slot install --image "$image" "${boot_args[@]}" --target "$STAGE/disk"
+	d77-install-slot mount-root --target "$STAGE/disk" --root "$ROOT"
+	mkdir -p "$ROOT/boot/efi" "$ROOT/proc" "$ROOT/sys" "$ROOT/dev" "$ROOT/run"
+	if [ -z "$bios_disk" ]; then
+		mount --bind "$STAGE/esp" "$ROOT/boot/efi"
+	fi
+	mount -t proc proc "$ROOT/proc"
+	mount --rbind /sys "$ROOT/sys"
+	mount --make-rslave "$ROOT/sys"
+	mount --rbind /dev "$ROOT/dev"
+	mount --make-rslave "$ROOT/dev"
+	mount -t tmpfs -o mode=0755 tmpfs "$ROOT/run"
+	mkdir -p "$ROOT/run/udev"
+	mount --bind /run/udev "$ROOT/run/udev"
+
+	# The initramfs composes /, /etc, /var and /home. An ordinary fstab root
+	# entry would mount the storage partition over that composed root.
+	printf '# Root and persistent state are mounted by d77-immutable.\n' > "$ROOT/etc/fstab"
+	if [ -z "$bios_disk" ]; then
+		uuid=$(findmnt -nro UUID --mountpoint "$STAGE/esp")
+		[ -n "$uuid" ] || die "ESP has no UUID"
+		printf 'UUID=%s /boot/efi vfat defaults,umask=0077 0 2\n' "$uuid" >> "$ROOT/etc/fstab"
+	fi
+	trap - EXIT
+}
+
+locales() {
+	mountpoint -q "$STAGE/disk" && mountpoint -q "$ROOT/etc" || die "slot root is not composed"
+	local setting key value available
+	available=$(chroot "$ROOT" locale -a | tr '[:upper:]' '[:lower:]' | tr -d '-')
+	# Validate everything before replacing either configuration file.
+	[ "$#" -eq 10 ] || die "expected LANG and nine locale categories"
+	for setting in "$@"; do
+		key=${setting%%=*}; value=${setting#*=}
+		case "$key" in
+			LANG|LC_NUMERIC|LC_TIME|LC_MONETARY|LC_PAPER|LC_NAME|LC_ADDRESS|LC_TELEPHONE|LC_MEASUREMENT|LC_IDENTIFICATION) ;;
+			*) die "unexpected locale category: $key" ;;
+		esac
+		[[ "$value" =~ ^[[:alnum:]_.@-]+$ ]] || die "invalid locale: $value"
+		grep -Fqx -- "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d '-')" <<< "$available" ||
+			die "locale $value is absent from the image; rebuild with immutable locale support"
+	done
+	printf '%s\n' "$@" > "$ROOT/etc/locale.conf"
+	mkdir -p "$ROOT/etc/default"
+	cp "$ROOT/etc/locale.conf" "$ROOT/etc/default/locale"
+}
+
+finish() {
+	local user=${1:?missing installed username}
+	mountpoint -q "$STAGE/disk" && mountpoint -q "$ROOT/etc" || die "slot root is not composed"
+	# Never print password hashes. Refuse a successful install with a locked
+	# or empty user password; Calamares 3.4.3 uses usermod -p, not PAM chpasswd.
+	chroot "$ROOT" getent passwd "$user" >/dev/null || die "installed user is missing"
+	awk -F: -v user="$user" '$1 == user && $2 ~ /^\$/ { found=1 } END { exit !found }' "$ROOT/etc/shadow" ||
+		die "installed user has no password hash"
+	for file in subuid subgid; do
+		awk -F: -v user="$user" '$1 == user && $3 >= 65536 { found=1 } END { exit !found }' "$ROOT/etc/$file" ||
+			die "$user has no rootless container range in $file"
+	done
+	# This comes from the SquashFS, never from the live session's /etc.
+	[ ! -e "$ROOT/etc/sudoers.d/99-void-live" ] || die "live sudo permissions leaked into the target"
+	sync
+}
+
+[ "$(id -u)" -eq 0 ] || die "must be run as root"
+cmd=${1:-}; shift || true
+# A failure before mount has no target yet.
+[ "$cmd" = cleanup ] && [ -z "${1:-}" ] && exit 0
+case "$cmd" in
+	preflight) preflight ;;
+	prepare|cleanup|locales|finish)
+		set_root "${1:-}"; shift
+		case "$cmd" in
+			prepare) prepare ;;
+			cleanup) restore_mounts ;;
+			locales) locales "$@" ;;
+			finish) finish "$@" ;;
+		esac ;;
+	*) die "usage: d77-calamares preflight | {prepare,cleanup,locales,finish} ROOT [args...]" ;;
+esac

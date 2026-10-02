@@ -1,0 +1,8 @@
+---
+type: job
+name: d77cleanup
+interface: process
+command: '/usr/bin/d77-calamares cleanup "${ROOT}"'
+timeout: 120
+chroot: false
+emergency: true

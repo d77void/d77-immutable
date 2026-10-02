@@ -40,7 +40,7 @@ GRUB (tema d77, grubenv)
   `base-files`). Foi assim no Void do host: a entrada do `dani77` foi escrita na instalação, sem nada à mão.
   **Confirmado na ISO de 30/09/2026 (QEMU):** o utilizador da sessão live (`anon`, criado pelo `adduser.sh` do `vmklive`)
   e o do disco de teste (criado com `useradd` no chroot, como o Calamares fará) ficam ambos com `100000:65536` no
-  `/etc/subuid` e `/etc/subgid`. Falta só confirmar que o Calamares usa mesmo o `useradd`.
+  `/etc/subuid` e `/etc/subgid`. **Confirmado no código do Calamares 3.4.3 a 02/10/2026:** usa `useradd -m -U`; a password é gravada com `usermod -p`, sem `chpasswd`.
   O podman rootless **só funciona com o `crun`**. Sem systemd não há delegação de cgroups ao
   utilizador (`podman info` → `cgroupControllers: []`) e o `runc` falha sempre ao criar o contentor
   ("rootless needs no limits + no cgrouppath when no permission is granted for cgroups"). Visto no Void do host
@@ -66,7 +66,8 @@ GRUB (tema d77, grubenv)
 ### Layout em disco
 
 ```
-ESP        → GRUB + tema d77 + grubenv
+ESP (UEFI) → GRUB + tema d77 + grubenv
+BIOS       → GRUB no disco; /boot na partição d77 guarda tema + grubenv
 d77 (ext4) → /slots/A/{root.sqfs,vmlinuz,initramfs}
              /slots/B/...
              /state/etc   (upper + work do overlay de /etc)
@@ -96,7 +97,7 @@ e compõe a raiz a partir de `/slots/<slot>/root.sqfs`:
   `sudoers.d`, …) copiadas do estado, para se conseguir entrar e corrigir. As alterações voltam no arranque normal seguinte.
 - `machine-id`: a imagem traz o do build; o módulo gera um por sistema na primeira vez e fica no `/var` persistente.
 - O initramfs do slot é gerado no build (`mklive.sh`, `generate_initramfs`) e vai na imagem como `/boot/initramfs-<kver>.img`.
-- `immutable/d77-install-slot`: `install` (slot A + `/state` + GRUB na ESP com tema, `grub.cfg` e `grubenv`),
+- `immutable/d77-install-slot`: `install` (slot A + `/state` + GRUB na ESP em UEFI ou no disco em BIOS, com tema, `grub.cfg` e `grubenv`),
   `mount-root`/`umount-root` (a mesma raiz composta, para o Calamares criar o utilizador).
 - `immutable/tools/mkslotdisk.sh`: disco de teste em `build/` a partir de uma ISO (utilizador `anon`/`voidlinux`, como na live), ou numa pen USB
   com `--usb /dev/sdX` para testar hardware real sem tocar no disco interno (recusa discos não amovíveis ou montados).
@@ -132,24 +133,42 @@ Entra na imagem no build, através das funções `include_*`, como hoje:
 
 - Skel (`plasma/skel`, `common/config`, temas, ícones, `.bashrc`, ...) → `/etc/skel` da imagem.
 - SDDM (`slice`, `anon.face.icon`, `sddm.conf.d`), wallpapers, pixmaps, `void-artwork` → imagem.
-- **GRUB:** hoje vai para `/boot/grub/themes` na rootfs; com slots o GRUB vive na ESP. O instalador copia o tema para a ESP e o `d77-update` atualiza-o.
+- **GRUB:** o tema vem em `/boot/grub/themes` na rootfs; com slots o GRUB vive na ESP em UEFI, ou no `/boot` persistente da partição d77 em BIOS. O instalador copia o tema para a ESP e o `d77-update` atualiza-o.
 - **Plymouth:** ver decisões em aberto.
 - Branding em `/etc` (`sddm.conf.d`, `dconf`, `plymouthd.conf`): se o utilizador alterar um destes ficheiros, a cópia dele tapa a da base. O `d77-etc-diff` apanha esses casos.
+- **Slideshow do Calamares:** o slide do octoXBPS foi retirado a 02/10/2026. Antes da ISO final, substituir as imagens herdadas por conteúdo que descreva apenas funções reais do imutável (slots A/B, recuperação, aplicações e escolha de língua).
 
 ### Instalador (Calamares)
 
 As páginas que o utilizador vê ficam iguais (welcome, locale, keyboard, partition, users, summary, finished).
 Muda a sequência `exec` em `settings.conf`:
 
-- **Mantêm-se:** `partition`, `mount`, `machineid`, `locale`, `keyboard`, `localecfg`, `users`, `hwclock`, `networkcfg`.
+- **Mantêm-se:** `partition`, `mount`, `machineid`, `locale`, `keyboard`, `users`, `displaymanager`, `hwclock`, `networkcfg`.
+  O `localecfg` do pacote Void chama XBPS: é substituído por um passo shell que grava os locales escolhidos.
+  Todos os locales UTF-8 são gerados no build, preservando a escolha de língua e formatos no Calamares.
   Escrevem no `/etc`, que no sistema instalado é o upper em `/state/etc`, por isso a raiz final
   (SquashFS + overlay) tem de estar montada no `rootMountPoint` antes de correrem.
 - **`unpackfs` → `shellprocess`** a chamar `d77-install-slot`: copia `root.sqfs`/`vmlinuz`/`initramfs` para `/slots/A` e cria `/state`.
-- **`grubcfg` + `bootloader` → passo próprio:** GRUB na ESP com tema d77, grubenv e entradas dos slots.
+- **`grubcfg` + `bootloader` → passo próprio:** GRUB na ESP em UEFI; GRUB no disco e `/boot` persistente em Legacy BIOS. Ambos com tema d77, grubenv e arranque por slots.
+- **UEFI e Legacy BIOS são requisitos**, não variantes diferentes da imagem. O particionamento automático usa GPT + ESP em UEFI e MBR em BIOS.
+- O `fstab` tradicional e `services-runit` saem da sequência: o initramfs monta o estado, e os serviços já vêm configurados na imagem.
 - **Saem:** `dracut` (o initramfs vem com a imagem), `packages` (zero XBPS), `luks*` (fora da Technology Preview).
 
-A lógica fica em shell (`d77-install-slot`) e não em módulos Python do Calamares: testa-se sem
+A lógica fica em shell (`d77-calamares` + `d77-install-slot`) e não em módulos Python do Calamares: testa-se sem
 reconstruir a ISO, serve de instalador de linha de comando de recurso e o `d77-update` reutiliza-a.
+
+**Integração validada em QEMU a 02/10/2026:** configuração própria em
+`immutable/calamares/`, com `d77cleanup` como job de emergência (interface
+`process`, sem Python). O teste de falha por locale ausente confirmou a limpeza
+completa; uma imagem de ensaio com 503 locales concluiu instalações em UEFI
+(GPT + ESP) e Legacy BIOS (MBR), arrancou ambas sem a ISO e validou idioma
+alemão, password do utilizador, `/usr` e pkgdb só de leitura e persistência de
+`/etc` e `/home` após reiniciar. O primeiro boot UEFI revelou que `/boot/efi`
+tinha de ser recriado no overlay; o hook do initramfs foi corrigido e o teste
+passou. O login gráfico revelou ainda que o tema SDDM `slice` guardava um nome
+vazio antes de o modelo de utilizadores carregar; a propriedade passou a seguir
+o utilizador visível e o login no Plasma foi confirmado. Detalhes e procedimento
+em `immutable/README.md`.
 
 ### Atualizações
 
@@ -210,7 +229,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 5. **sshd desativado por omissão:** fica instalado, mas uma imagem para iniciantes (e a ISO live) não deve expor ssh.
 7. **Menu do GRUB sem contagem visível:** o tema d77 não mostra a contagem dos 5 s, por isso o menu passa despercebido.
 8. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
-   O Calamares tem de o evitar (o `passwd` normal funciona no sistema instalado).
+   Confirmado a 02/10: o Calamares 3.4.3 evita este caminho, usando `usermod -p` com o hash. O helper de teste continua a usar `chpasswd --crypt-method SHA512`.
 6. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
 
 ## O que se aproveita do d77void
@@ -233,8 +252,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **Toshiba Z930:** testes destrutivos.
 - **T480s:** uso diário a partir de dezembro, quando o rollback for fiável; teste do initramfs genérico.
 - **Legion** (NVIDIA + Intel, Legacy e UEFI): continua com o 66-d77, mas entra nos testes pela pen USB (`mkslotdisk.sh --usb`),
-  sem tocar na instalação. Testa o `nouveau` fora do initramfs (ecrã pela Intel) e o arranque Legacy/BIOS, que o
-  `d77-install-slot` ainda não suporta (só instala GRUB UEFI).
+  sem tocar na instalação. Testa o `nouveau` fora do initramfs (ecrã pela Intel) e o arranque Legacy/BIOS, agora incluído e validado em VM na integração do instalador.
 - **MacBook Pro 13" 2011** (MacBookPro8,1, só Intel HD 3000, EFI 64 bits da Apple): as ISOs do d77void deixam-no **cinzento,
   sem chegar ao menu da tecla Option** (a do devXd77, só MBR/syslinux, chega lá). Suspeita: o layout híbrido do `mklive.sh`
   (`-isohybrid-gpt-basdat -isohybrid-apm-hfsplus`: MBR + GPT + APM, com o `xorriso` a reportar a GPT como *overlapping*).
