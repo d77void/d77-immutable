@@ -320,9 +320,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 ## Próximos passos
 
-1. Arrancar a ISO limpa de 02/10 a partir da pen Kingston e fazer smoke tests
-   live em UEFI e Legacy BIOS; depois repetir uma instalação integral em VM a
-   partir deste artefacto exato.
+1. Teste pelo Daniel em bare metal com a ISO limpa de 02/10 gravada na pen
+   Kingston: arrancar a live e fazer uma instalação integral a partir deste
+   artefacto exato. Validar UEFI e Legacy BIOS conforme o hardware disponível;
+   não repetir este percurso em máquina virtual.
 2. Implementar a camada exclusiva da live para retirar Calamares da instalação
    e disponibilizar um browser na sessão live; validar o overlay nos dois modos
    de firmware.
