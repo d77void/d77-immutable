@@ -229,16 +229,17 @@ em `immutable/README.md`.
   composição final como overlay; Firefox e Calamares executaram, e
   `d77-calamares preflight` passou nos dois firmwares. A opção `rd.live.ram`
   também foi validada: base e camada foram copiadas para RAM e a composição
-  manteve os dois pacotes. A instalação completa desta imagem fica para o teste
-  em hardware real.
+  manteve os dois pacotes.
 - A ISO foi gravada em `/dev/sda` e o SHA-256 relido da pen coincidiu com o
   ficheiro. No primeiro arranque em hardware real, o Firefox nativo foi
   confirmado na sessão live. Esse teste expôs um erro de destino ao copiar a
   configuração live: o branding, QML e módulos comuns tinham ficado diretamente
   em `/etc`, impedindo o Calamares de abrir. O build foi corrigido para conservar
   todo o branding antigo em `/etc/calamares`, sem alterar o seu conteúdo; o
-  Calamares carregou `d77void` e `welcome` num teste offscreen. Continua por
-  validar a instalação desta imagem e a ausência do Calamares no sistema instalado.
+  Calamares carregou `d77void` e `welcome` num teste offscreen. Com a ISO
+  corrigida, Firefox e Calamares foram confirmados na live em hardware real; a
+  instalação concluiu e o sistema instalado não contém Firefox nativo nem
+  Calamares. Este percurso foi feito em Legacy BIOS.
 
 ### Atualizações
 
@@ -277,8 +278,9 @@ Instalado:  [root.sqfs: o sistema] + Firefox Flatpak no 1.º arranque
 - **Custo:** ~100 MB a mais na ISO (Firefox sem línguas ~293 MB instalado) e mais uma peça no arranque para testar.
 
 Na ISO de referência de 02/10 esta camada ainda não existia. Foi implementada e
-validada numa nova ISO de teste no mesmo dia; falta a instalação completa dessa
-imagem em hardware real.
+validada numa nova ISO de teste no mesmo dia, incluindo a instalação em hardware
+real e a confirmação de que os dois pacotes exclusivos da live não passam para
+o sistema instalado.
 
 ### d77-welcome
 
@@ -320,8 +322,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **Plymouth no initramfs:** é branding, mas pesa no initramfs e no limite do GRUB no T480s com coreboot. Medir antes de decidir.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
-  arranque BIOS/UEFI em QEMU e com Firefox presente na live em hardware real;
-  falta instalar esta imagem e confirmar a base instalada.
+  arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
+  Firefox e Calamares aparecem na live e ficam fora da base instalada.
 - **Encriptação (LUKS):** fora da Technology Preview.
 - **Assinatura das imagens:** para a Technology Preview basta um checksum; a assinatura a sério fica para depois.
 
@@ -361,7 +363,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 ## Calendário
 
-- **Outubro:** poda, SquashFS plana, verificação do `+C`, imagem Plasma com branding e módulo dracut `d77-immutable` concluídos a 29/09. Integração do Calamares concluída e testada em VM em UEFI e Legacy BIOS a 02/10; primeiro build limpo concluído no mesmo dia e depois instalado com sucesso em bare metal Legacy BIOS. A camada exclusiva da live com Firefox + Calamares também ficou implementada, arrancou em BIOS/UEFI em QEMU e apresentou o Firefox na live em hardware real. Falta instalar esta nova ISO em hardware real, sobretudo em UEFI.
+- **Outubro:** poda, SquashFS plana, verificação do `+C`, imagem Plasma com branding e módulo dracut `d77-immutable` concluídos a 29/09. Integração do Calamares concluída e testada em VM em UEFI e Legacy BIOS a 02/10; primeiro build limpo concluído no mesmo dia e depois instalado com sucesso em bare metal Legacy BIOS. A camada exclusiva da live com Firefox + Calamares também ficou implementada, arrancou em BIOS/UEFI em QEMU e foi instalada em hardware real: ambos aparecem na live e ficam fora da base instalada. Falta repetir o percurso completo em bare metal UEFI.
 - **Novembro:** fechar o slideshow e testes em hardware real. A instalação por slots, `/state`, ESP/BIOS, GRUB com tema, overlays persistentes e Flatpak/distrobox já foi antecipada e validada em VM.
 - **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes partindo coisas de propósito.
 - **Até 6 de janeiro:** uso diário, só correções, documentação mínima.
@@ -372,9 +374,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    arranque, instalação, persistência de Flatpaks, Distrobox, Steam e integração
    de aplicações do contentor no Plasma validados. Falta repetir em UEFI quando
    houver hardware disponível; não repetir este percurso em máquina virtual.
-2. Instalar a ISO com a camada live em hardware real; o Firefox já foi
-   confirmado na sessão live. Confirmar que o Calamares desaparece do sistema
-   instalado e repetir o percurso completo em UEFI.
+2. ~~Instalar a ISO com a camada live em hardware real e confirmar a separação~~
+   concluído: Firefox e Calamares estão na live; Firefox nativo e Calamares não
+   estão no sistema instalado. O percurso UEFI continua incluído no ponto 1.
 3. Substituir as imagens herdadas do slideshow por conteúdo próprio que descreva
    apenas funções existentes: slots A/B, recuperação, aplicações e idiomas.
 4. Implementar `d77-update`, boot-ok e rollback automático, com manifesto e

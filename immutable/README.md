@@ -115,7 +115,9 @@ hardware real. Esse arranque detetou que a primeira cópia da camada deixava o
 branding e os módulos comuns diretamente em `/etc`; o destino foi corrigido
 para `/etc/calamares`, preservando integralmente o branding antigo. Um teste
 offscreen confirmou que o Calamares carrega o componente `d77void` e a página
-`welcome`. Falta repetir a instalação completa desta ISO, confirmar que o
-Calamares não passa para o sistema instalado e testar esse percurso em UEFI.
+`welcome`. A ISO corrigida foi depois instalada em hardware real com Legacy
+BIOS: Firefox e Calamares foram confirmados na live, e o sistema instalado não
+contém Firefox nativo nem Calamares. Falta repetir o percurso completo em bare
+metal UEFI.
 
 O atualizador e o rollback automático continuam a ser passos posteriores.
