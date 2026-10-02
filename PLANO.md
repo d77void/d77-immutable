@@ -195,7 +195,18 @@ em `immutable/README.md`.
 - A ISO foi gravada com `dd` na pen Kingston DT microDuo de 14,7 GB (`/dev/sda`).
   O SHA-256 relido da pen sobre os 3 185 098 752 bytes da ISO coincide exatamente
   com o ficheiro original. Isto valida a gravação; o arranque em hardware desta
-  ISO ainda pertence ao passo seguinte.
+  ISO foi depois validado em bare metal.
+- **Bare metal, Legacy BIOS:** instalação completa concluída sem falhas e sistema
+  instalado a arrancar corretamente. A persistência dos Flatpaks funciona;
+  Distrobox foi instalado e usado com sucesso; Steam arranca e funciona; Geany
+  instalado dentro de uma distrobox foi exportado para o menu do Plasma e abre
+  normalmente. Falta repetir a validação desta ISO em UEFI.
+- **Limites confirmados nesta build:** a live não contém Firefox. Não há pacote,
+  binário ou payload Flatpak na imagem e o serviço `d77-firstboot-flatpak`
+  suspende-se deliberadamente quando encontra `root=live:`. O Calamares 3.4.3 e
+  `d77-calamares` estão na rootfs comum e, por isso, continuam presentes no
+  sistema instalado. Ambos os pontos serão resolvidos pela camada exclusiva da
+  live descrita abaixo.
 
 ### Atualizações
 
@@ -313,17 +324,17 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 ## Calendário
 
-- **Outubro:** poda, SquashFS plana, verificação do `+C`, imagem Plasma com branding e módulo dracut `d77-immutable` concluídos a 29/09. Integração do Calamares concluída e testada em VM em UEFI e Legacy BIOS a 02/10; primeiro build limpo concluído no mesmo dia. Falta o teste integral da ISO limpa e a camada exclusiva da live.
+- **Outubro:** poda, SquashFS plana, verificação do `+C`, imagem Plasma com branding e módulo dracut `d77-immutable` concluídos a 29/09. Integração do Calamares concluída e testada em VM em UEFI e Legacy BIOS a 02/10; primeiro build limpo concluído no mesmo dia e depois instalado com sucesso em bare metal Legacy BIOS. Falta validar esta ISO em bare metal UEFI e implementar a camada exclusiva da live.
 - **Novembro:** camada só da ISO (Firefox + Calamares), fechar o slideshow e testes em hardware real. A instalação por slots, `/state`, ESP/BIOS, GRUB com tema, overlays persistentes e Flatpak/distrobox já foi antecipada e validada em VM.
 - **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes partindo coisas de propósito.
 - **Até 6 de janeiro:** uso diário, só correções, documentação mínima.
 
 ## Próximos passos
 
-1. Teste pelo Daniel em bare metal com a ISO limpa de 02/10 gravada na pen
-   Kingston: arrancar a live e fazer uma instalação integral a partir deste
-   artefacto exato. Validar UEFI e Legacy BIOS conforme o hardware disponível;
-   não repetir este percurso em máquina virtual.
+1. ~~Instalação em bare metal Legacy BIOS com a ISO limpa de 02/10~~ concluída:
+   arranque, instalação, persistência de Flatpaks, Distrobox, Steam e integração
+   de aplicações do contentor no Plasma validados. Falta repetir em UEFI quando
+   houver hardware disponível; não repetir este percurso em máquina virtual.
 2. Implementar a camada exclusiva da live para retirar Calamares da instalação
    e disponibilizar um browser na sessão live; validar o overlay nos dois modos
    de firmware.
