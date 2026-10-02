@@ -109,7 +109,13 @@ Em 02/10/2026, a ISO de teste arrancou até ao login em QEMU com BIOS e UEFI.
 Nos dois modos a composição apresentou Firefox 157.0 e Calamares 3.4.3; o
 preflight do instalador passou. A separação foi também confirmada montando as
 duas SquashFS e inspecionando os initramfs. O modo `rd.live.ram` copiou as duas
-imagens para RAM e conservou a composição. Falta repetir a instalação completa
-desta ISO em hardware real, sobretudo em UEFI.
+imagens para RAM e conservou a composição. Depois de gravar a ISO numa pen com
+checksum verificado, o Firefox nativo foi também confirmado na sessão live em
+hardware real. Esse arranque detetou que a primeira cópia da camada deixava o
+branding e os módulos comuns diretamente em `/etc`; o destino foi corrigido
+para `/etc/calamares`, preservando integralmente o branding antigo. Um teste
+offscreen confirmou que o Calamares carrega o componente `d77void` e a página
+`welcome`. Falta repetir a instalação completa desta ISO, confirmar que o
+Calamares não passa para o sistema instalado e testar esse percurso em UEFI.
 
 O atualizador e o rollback automático continuam a ser passos posteriores.

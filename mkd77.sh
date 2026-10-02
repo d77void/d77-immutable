@@ -309,7 +309,8 @@ include_plasma() {
 	cp -r ./immutable/dracut/90d77-immutable "$INCLUDEDIR"/usr/lib/dracut/modules.d/
 	install -Dm755 ./immutable/d77-install-slot "$INCLUDEDIR"/usr/bin/d77-install-slot
 	if [ -z "$NC" ]; then
-		cp -r ./common/calamares "$LIVE_INCLUDEDIR"/etc/
+		mkdir -p "$LIVE_INCLUDEDIR"/etc/calamares
+		cp -r ./common/calamares/. "$LIVE_INCLUDEDIR"/etc/calamares/
 		cp -r ./immutable/calamares/. "$LIVE_INCLUDEDIR"/etc/calamares/
 		install -Dm755 ./immutable/d77-calamares "$LIVE_INCLUDEDIR"/usr/bin/d77-calamares
 	fi
