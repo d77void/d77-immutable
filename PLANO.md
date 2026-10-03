@@ -1,8 +1,9 @@
 # d77-immutable — Plano e decisões
 
 Documento iniciado na sessão de planeamento de 28/09/2026 e revisto a
-02/10/2026 depois da integração do Calamares e do primeiro build limpo. Regista
-as decisões, o que foi realmente testado e o trabalho que ainda falta.
+03/10/2026 depois da integração do Calamares, dos testes em hardware real e da
+renovação do branding e da identidade do sistema. Regista as decisões, o que
+foi realmente testado e o trabalho que ainda falta.
 
 ## Meta
 
@@ -258,13 +259,60 @@ o **SteamOS** é o mais parecido connosco: imagens inteiras em slots A/B (RAUC),
 
 - **Cadência:** uma imagem por mês, mais versões extra quando houver uma falha de segurança grave no kernel ou na base.
   O Void é rolling, por isso a cadência é nossa; cada imagem são ~3 GB a construir, enviar e descarregar.
-- **Publicação (tu):** build local → `root.sqfs` + `vmlinuz` + `initramfs` + manifesto (versão, sha256, assinatura) → SourceForge.
-- **Cliente (`d77-update`):** verifica periodicamente se há versão nova → descarrega para o slot inativo → verifica a assinatura
+- **Publicação (tu):** build local → `root.sqfs` + `vmlinuz` + `initramfs` + manifesto (versão e SHA-256) → SourceForge.
+- **Cliente (`d77-update`):** verifica periodicamente se há versão nova → descarrega para o slot inativo → verifica os checksums
   → marca boot-once no grubenv → notificação no Plasma ("Atualização pronta, reinicia").
 - **Arranque:** o serviço de boot-ok confirma que o sistema chegou ao SDDM; sem confirmação, o GRUB volta sozinho ao slot anterior.
 - **Apps:** o Flatpak atualiza-se à parte, a qualquer momento, sem esperar pela imagem; o notificador do Discover avisa.
 - **Depois de janeiro:** downloads com deltas. O casync no SourceForge é complicado (milhares de blocos pequenos);
   alternativa mais simples: publicar um delta entre versões seguidas com `zstd --patch-from`. Medir o ganho numa SquashFS real antes de decidir.
+
+#### Manifesto de atualização (decisão fechada)
+
+O formato será **JSON**, com `schema: 1`, lido e validado pelo `d77-update` com
+`jq` (já incluído na imagem). A versão segue `AAAAMMDD.N`, em que `N` permite
+republicar uma imagem no mesmo dia sem reutilizar a versão anterior. O primeiro
+formato é:
+
+```json
+{
+  "schema": 1,
+  "version": "20261003.1",
+  "published": "2026-10-03T18:00:00Z",
+  "arch": "x86_64",
+  "variant": "plasma",
+  "files": {
+    "root": {
+      "name": "root.sqfs",
+      "size": 2837069824,
+      "sha256": "<64 caracteres hexadecimais>"
+    },
+    "kernel": {
+      "name": "vmlinuz",
+      "size": 12345678,
+      "sha256": "<64 caracteres hexadecimais>"
+    },
+    "initramfs": {
+      "name": "initramfs",
+      "size": 100663296,
+      "sha256": "<64 caracteres hexadecimais>"
+    }
+  }
+}
+```
+
+Os nomes são simples e relativos ao diretório da versão no SourceForge; o
+manifesto não pode indicar URLs ou caminhos arbitrários. Todos os campos acima
+são obrigatórios. O cliente recusa um `schema` desconhecido, outra arquitetura
+ou variante, nomes fora da lista esperada, tamanhos que não sejam inteiros
+positivos e SHA-256 que não tenham exatamente 64 caracteres hexadecimais.
+
+Cada slot conserva uma cópia do seu manifesto em
+`/slots/<A|B>/manifest.json`. Os três artefactos são descarregados com o sufixo
+`.new`, verificados pelo tamanho e SHA-256 e só depois renomeados no slot
+inativo. O manifesto é o último ficheiro a ser renomeado, tornando o slot
+elegível para arranque. Na Technology Preview o manifesto não é assinado; a
+assinatura poderá ser acrescentada sem mudar os artefactos nem o `schema: 1`.
 
 ### Camada só da ISO
 
@@ -390,7 +438,12 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 3. ~~Substituir as imagens herdadas do slideshow por conteúdo próprio~~
    concluído: seis slides próprios apresentam apenas funções existentes e o
    branding usa agora o logótipo D77 em vez do ícone genérico do Calamares.
-4. Implementar `d77-update`, boot-ok e rollback automático, com manifesto e
-   checksum publicados no SourceForge.
+4. Implementar `d77-update`, boot-ok e rollback automático, por esta ordem:
+   ~~definir o formato do manifesto~~; definir o estado A/B no `grubenv`;
+   acrescentar ao GRUB o arranque único e o fallback; instalar atomicamente a
+   imagem, kernel e initramfs no slot inativo depois de validar os SHA-256;
+   criar o serviço runit de boot-ok; e testar em VM tanto a confirmação como
+   uma falha de arranque. A publicação real destes artefactos será feita no
+   SourceForge.
 5. Testar em hardware real pela ordem definida: Z930, Legion e T480s; medir o
    initramfs no T480s/coreboot antes de decidir sobre Plymouth.
