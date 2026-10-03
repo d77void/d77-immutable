@@ -178,6 +178,7 @@ _include_base() {
 	mkdir -p "$INCLUDEDIR"/usr/bin
 	mkdir -p "$INCLUDEDIR"/usr/lib
 	mkdir -p "$INCLUDEDIR"/usr/share/applications
+	mkdir -p "$INCLUDEDIR"/usr/share/icons/hicolor/512x512/apps
 	mkdir -p "$INCLUDEDIR"/usr/share/pixmaps
 	mkdir -p "$INCLUDEDIR"/usr/share/polkit-1/rules.d
 	mkdir -p "$INCLUDEDIR"/usr/share/void-artwork
@@ -195,8 +196,12 @@ _include_base() {
 	cp ./common/.gtkrc-2.0 "$INCLUDEDIR"/etc/skel/
 	cp ./common/.bashrc "$INCLUDEDIR"/etc/skel/
 	cp ./common/.Xresources "$INCLUDEDIR"/etc/skel/
+	# Keep base-files' /usr/lib/os-release intact; /etc takes precedence.
+	cp ./common/os-release "$INCLUDEDIR"/usr/lib/d77void-os-release
+	ln -sfn ../usr/lib/d77void-os-release "$INCLUDEDIR"/etc/os-release
 	cp ./common/50-udisks.rules "$INCLUDEDIR"/usr/share/polkit-1/rules.d/
 	cp ./common/90-udisks-ignore-loop.rules "$INCLUDEDIR"/etc/udev/rules.d/
+	cp ./assets/logo.png "$INCLUDEDIR"/usr/share/icons/hicolor/512x512/apps/d77void.png
 	cp ./common/d77void.png "$INCLUDEDIR"/usr/share/pixmaps/
 	cp ./common/splash.png "$INCLUDEDIR"/usr/share/void-artwork/
 	cp -r ./common/gtksourceview-4 "$INCLUDEDIR"/etc/skel/.local/share/

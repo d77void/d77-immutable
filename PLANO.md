@@ -138,6 +138,9 @@ Entra na imagem no build, através das funções `include_*`, como hoje:
 - **GRUB:** o tema vem em `/boot/grub/themes` na rootfs; com slots o GRUB vive na ESP em UEFI, ou no `/boot` persistente da partição d77 em BIOS. O instalador copia o tema para a ESP e o `d77-update` atualiza-o.
 - **Plymouth:** ver decisões em aberto.
 - Branding em `/etc` (`sddm.conf.d`, `dconf`, `plymouthd.conf`): se o utilizador alterar um destes ficheiros, a cópia dele tapa a da base. O `d77-etc-diff` apanha esses casos.
+- **Identidade do sistema:** todas as variantes usam `d77void GNU/Linux` em
+  `/etc/os-release`, com `ID=d77void`, `ID_LIKE=void`, o endereço do projeto e
+  `LOGO=d77void`. O ícone D77 é instalado no tema hicolor e em pixmaps.
 - **Slideshow do Calamares:** substituído a 03/10/2026 por seis imagens próprias
   sobre o d77void, sistema imutável, Plasma, Flatpak, Distrobox e conclusão da
   instalação. Saíram todas as imagens e textos herdados, incluindo o material

@@ -1,5 +1,10 @@
 # d77void Immutable: instalação por slots
 
+Todas as variantes identificam o sistema como `d77void GNU/Linux` através de
+`/etc/os-release`, mantendo `ID_LIKE=void` para declarar a base Void Linux. O
+ficheiro aponta para o site do projeto e usa o ícone `d77void` instalado na
+imagem.
+
 A variante Plasma coloca o Calamares, `d77-calamares`, a configuração comum e
 `immutable/calamares/` numa SquashFS exclusiva da sessão live. A SquashFS base
 que é copiada para o slot não contém o instalador. Não há módulos Python
