@@ -138,7 +138,12 @@ Entra na imagem no build, através das funções `include_*`, como hoje:
 - **GRUB:** o tema vem em `/boot/grub/themes` na rootfs; com slots o GRUB vive na ESP em UEFI, ou no `/boot` persistente da partição d77 em BIOS. O instalador copia o tema para a ESP e o `d77-update` atualiza-o.
 - **Plymouth:** ver decisões em aberto.
 - Branding em `/etc` (`sddm.conf.d`, `dconf`, `plymouthd.conf`): se o utilizador alterar um destes ficheiros, a cópia dele tapa a da base. O `d77-etc-diff` apanha esses casos.
-- **Slideshow do Calamares:** o slide do octoXBPS foi retirado a 02/10/2026. Antes da ISO final, substituir as imagens herdadas por conteúdo que descreva apenas funções reais do imutável (slots A/B, recuperação, aplicações e escolha de língua).
+- **Slideshow do Calamares:** substituído a 03/10/2026 por seis imagens próprias
+  sobre o d77void, sistema imutável, Plasma, Flatpak, Distrobox e conclusão da
+  instalação. Saíram todas as imagens e textos herdados, incluindo o material
+  do octoXBPS. O ícone e os logótipos genéricos do Calamares foram substituídos
+  pelo logótipo D77. O QML foi validado no Calamares 3.4.3 e renderizado a
+  800×520 sem cortes.
 
 ### Instalador (Calamares)
 
@@ -365,7 +370,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 ## Calendário
 
 - **Outubro:** poda, SquashFS plana, verificação do `+C`, imagem Plasma com branding e módulo dracut `d77-immutable` concluídos a 29/09. Integração do Calamares concluída e testada em VM em UEFI e Legacy BIOS a 02/10; primeiro build limpo concluído no mesmo dia e depois instalado com sucesso em bare metal Legacy BIOS. A camada exclusiva da live com Firefox + Calamares também ficou implementada, arrancou em BIOS/UEFI em QEMU e foi instalada em hardware real: ambos aparecem na live e ficam fora da base instalada. Falta repetir o percurso completo em bare metal UEFI.
-- **Novembro:** fechar o slideshow e testes em hardware real. A instalação por slots, `/state`, ESP/BIOS, GRUB com tema, overlays persistentes e Flatpak/distrobox já foi antecipada e validada em VM.
+- **Novembro:** testes em hardware real. O slideshow ficou fechado a 03/10. A instalação por slots, `/state`, ESP/BIOS, GRUB com tema, overlays persistentes e Flatpak/distrobox já foi antecipada e validada em VM.
 - **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes partindo coisas de propósito.
 - **Até 6 de janeiro:** uso diário, só correções, documentação mínima.
 
@@ -379,8 +384,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    concluído: Firefox e Calamares estão na live; Firefox nativo e Calamares não
    estão na base instalada; o Firefox Flatpak foi instalado automaticamente no
    primeiro arranque com rede. O percurso UEFI continua incluído no ponto 1.
-3. Substituir as imagens herdadas do slideshow por conteúdo próprio que descreva
-   apenas funções existentes: slots A/B, recuperação, aplicações e idiomas.
+3. ~~Substituir as imagens herdadas do slideshow por conteúdo próprio~~
+   concluído: seis slides próprios apresentam apenas funções existentes e o
+   branding usa agora o logótipo D77 em vez do ícone genérico do Calamares.
 4. Implementar `d77-update`, boot-ok e rollback automático, com manifesto e
    checksum publicados no SourceForge.
 5. Testar em hardware real pela ordem definida: Z930, Legion e T480s; medir o

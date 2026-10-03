@@ -121,4 +121,12 @@ contém Firefox nativo nem Calamares. Com rede, o serviço
 `d77-firstboot-flatpak` instalou automaticamente o Firefox Flatpak no primeiro
 arranque. Falta repetir o percurso completo em bare metal UEFI.
 
+Em 03/10/2026, o slideshow herdado foi substituído por seis imagens próprias
+sobre o d77void, o sistema imutável, Plasma, Flatpak, Distrobox e o fim da
+instalação. Os antigos recursos e textos do slideshow foram removidos. O
+`productIcon`, `productLogo` e `productWelcome` usam agora o logótipo D77, e a
+janela proposta passou para 1000×650 para melhorar a legibilidade. O Calamares
+limita-a automaticamente ao espaço disponível. O QML carregou sem erros no
+Calamares 3.4.3 e os seis slides foram renderizados a 800×520 sem cortes.
+
 O atualizador e o rollback automático continuam a ser passos posteriores.
