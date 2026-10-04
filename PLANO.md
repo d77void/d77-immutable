@@ -476,7 +476,16 @@ do Plasma e Plymouth no initramfs.
 **Ordem de trabalho:**
 
 1. Outubro, lado do build: `IMAGE_VERSION`, contas estáveis, manifesto
-   simplificado, chave `minisign`, `mkupdate.sh`.
+   simplificado, chave `minisign`, `mkupdate.sh`. **Código feito a
+   04/10/2026:** `mkd77.sh -R`, `immutable/build.sh`, `mklive.sh -A` com
+   `immutable/accounts.sh` e `immutable/tools/mkupdate.sh`. Testado fora de um
+   build real: o `mkupdate.sh` com uma ISO de ensaio (extração, manifesto,
+   assinaturas, `rsync` para uma pasta local e todas as recusas); as contas
+   com o xbps compilado a partir do código e o `useradd` real (o `base-files`
+   fica como `.new-<versão>`, as contas existentes mantêm o número, as novas
+   recebem o seguinte e a verificação falha quando um número muda). Falta:
+   criar a chave `minisign` (só na máquina de build, ver
+   `immutable/keys/README.md`) e confirmar tudo num build real do Plasma.
 2. Novembro, lado da máquina: limpezas no initramfs, `grub.cfg` novo, boot-ok,
    `d77-update` e notificação.
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com

@@ -3,6 +3,7 @@
 set -eu
 
 . ./lib.sh
+. ./immutable/build.sh
 
 PROGNAME=$(basename "$0")
 ARCH=$(uname -m)
@@ -10,6 +11,7 @@ IMAGES="awesome base bspwm cosmic dwm fluxbox gnome herbstluftwm hyprland i3wm j
 TRIPLET=
 REPO=
 DATE=$(date -u +%Y%m%d)
+RELEASE=
 MUSL=
 NC=
 
@@ -29,6 +31,8 @@ usage() {
 	               spitfire, sway, wasp, wayfire, wmd77 or xfce.
 	               May be specified multiple times to build multiple variants.
 	 -d <date>     Override the datestamp on the generated image (YYYYMMDD format)
+	 -R <release>  Release recorded in the image for updates (AAAAMMDD.N);
+	               defaults to <date>.0, a build that is never published
 	 -t <arch-date-variant>
 	               Equivalent to setting -a, -b, and -d
 	 -r <repo>     Use this XBPS repository. May be specified multiple times
@@ -54,11 +58,12 @@ done
 set -- "${_args[@]+"${_args[@]}"}"
 unset _args _arg
 
-while getopts "a:b:d:t:hr:V" opt; do
+while getopts "a:b:d:R:t:hr:V" opt; do
 case $opt in
 	a) ARCH="$OPTARG";;
 	b) IMAGES="$OPTARG";;
 	d) DATE="$OPTARG";;
+	R) RELEASE="$OPTARG";;
 	r) REPO="-r $OPTARG $REPO";;
 	t) TRIPLET="$OPTARG";;
 	V) version; exit 0;;
@@ -772,6 +777,7 @@ EOF
 	fi
 
 	_include_identity
+	d77_image_identity "$variant"
 	[ "$BOX" = yes ]     && include_box
 	[ "$COMMON" = yes ]  && include_common
 	[ "$GREETD" = yes ]  && include_greetd
@@ -804,6 +810,8 @@ EOF
 
 	LIVE_ARGS=()
 	[ -n "$LIVE_PKGS" ] && LIVE_ARGS=(-q "$LIVE_PKGS" -J "$LIVE_INCLUDEDIR")
+	ACCOUNTS=$(d77_accounts_dir "$TARGET_ARCH" "$variant")
+	[ -n "$ACCOUNTS" ] && LIVE_ARGS+=(-A "$ACCOUNTS")
 	ROOTDIR="$BUILD_ROOT" ./mklive.sh -a "$TARGET_ARCH" -o "$IMG" -p "$PKGS" \
 		"${LIVE_ARGS[@]}" -S "$SERVICES" -I "$INCLUDEDIR" \
 		-c "$BUILD_ROOT/xbps-cachedir-$TARGET_ARCH" -H "$BUILD_ROOT/xbps-cachedir-host" \

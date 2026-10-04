@@ -138,3 +138,28 @@ limita-a automaticamente ao espaço disponível. O QML carregou sem erros no
 Calamares 3.4.3 e os seis slides foram renderizados a 800×520 sem cortes.
 
 O atualizador e o rollback automático continuam a ser passos posteriores.
+
+## Publicar uma atualização
+
+Cada versão tem o formato `AAAAMMDD.N` e fica gravada na própria imagem
+(`IMAGE_VERSION` e `IMAGE_ID` em `/etc/os-release`). Uma build sem `-R` fica
+com `N=0` e nunca pode ser publicada.
+
+1. Uma única vez, criar a chave de assinatura (ver `immutable/keys/README.md`).
+2. Construir a imagem com a versão: `sudo ./mkd77.sh -b plasma -R 20261103.1`.
+   Se existir `immutable/accounts/x86_64/plasma/`, o build mantém os UIDs/GIDs
+   da versão anterior e falha se algum mudar (ver
+   `immutable/accounts/README.md`).
+3. Gerar a atualização a partir da ISO:
+   `immutable/tools/mkupdate.sh -k ~/.minisign/d77void-update.key d77void-live-x86_64-*-plasma.iso`.
+   Escreve em `release-updates/x86_64/plasma/` a `root.sqfs`, o
+   `manifest.json` e o `latest.json`, ambos assinados, e atualiza
+   `immutable/accounts/x86_64/plasma/`. Recusa versões `N=0`, versões já
+   publicadas e versões que não sejam mais recentes do que o `latest.json`.
+4. Fazer commit de `immutable/accounts/`.
+5. Enviar com `-u`, por exemplo
+   `-u utilizador@frs.sourceforge.net:/home/frs/project/d77void/immutable`.
+   O `rsync` envia primeiro a pasta da versão e só no fim o `latest.json`.
+
+A máquina de build precisa de `xorriso`, `squashfs-tools`, `minisign` e,
+para `-u`, `rsync`.

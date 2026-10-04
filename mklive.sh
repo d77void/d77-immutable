@@ -27,6 +27,7 @@
 umask 022
 
 . ./lib.sh
+. ./immutable/accounts.sh
 
 REQUIRED_PKGS=(base-files libgcc dash coreutils sed tar gawk squashfs-tools xorriso)
 TARGET_PKGS=(base-files)
@@ -106,6 +107,8 @@ usage() {
 	 -p "<pkg> ..."     Install additional packages in the ISO image
 	 -g "<pkg> ..."     Ignore packages when building the ISO image
 	 -I <includedir>    Include directory structure under given path in the ROOTFS
+	 -A <dir>           Build on the passwd and group in <dir>, keeping their
+	                    system UIDs/GIDs (see immutable/accounts.sh)
 	 -J <includedir>    Include directory structure only in the live layer
 	 -q "<pkg> ..."     Install packages only in the live layer
 	 -S "<service> ..." Enable services in the ISO image
@@ -172,9 +175,13 @@ install_packages() {
 
     mount_pseudofs
 
+    [ -n "$ACCOUNTS_DIR" ] && accounts_seed "$ROOTFS" "$ACCOUNTS_DIR"
+
     LANG=C XBPS_TARGET_ARCH=$TARGET_ARCH "${XBPS_INSTALL_CMD}" -U -r "$ROOTFS" \
         ${XBPS_REPOSITORY} -c "$XBPS_CACHEDIR" -y "${PACKAGE_LIST[@]}" "${INITRAMFS_PKGS[@]}"
     [ $? -ne 0 ] && die "Failed to install ${PACKAGE_LIST[*]} ${INITRAMFS_PKGS[*]}"
+
+    [ -n "$ACCOUNTS_DIR" ] && accounts_merge_new "$ROOTFS"
 
     xbps-reconfigure -r "$ROOTFS" -f base-files >/dev/null 2>&1
     chroot "$ROOTFS" env -i xbps-reconfigure -f base-files
@@ -191,6 +198,8 @@ install_packages() {
     fi
 
     chroot "$ROOTFS" env -i xbps-reconfigure -a
+
+    [ -n "$ACCOUNTS_DIR" ] && accounts_check "$ROOTFS" "$ACCOUNTS_DIR"
 
     if XBPS_ARCH=$BASE_ARCH "$XBPS_QUERY_CMD" -r "$ROOTFS" dash >/dev/null 2>&1; then
         # bash configures alphabetically before dash,
@@ -586,9 +595,10 @@ generate_iso_image() {
 #
 # main()
 #
-while getopts "a:b:r:H:c:C:T:Kk:l:i:I:J:S:e:s:o:p:q:g:v:P:x:Vh" opt; do
+while getopts "a:A:b:r:H:c:C:T:Kk:l:i:I:J:S:e:s:o:p:q:g:v:P:x:Vh" opt; do
 	case $opt in
 		a) TARGET_ARCH="$OPTARG";;
+		A) ACCOUNTS_DIR="$OPTARG";;
 		b) BASE_SYSTEM_PKG="$OPTARG";;
 		r) XBPS_REPOSITORY="--repository=$OPTARG $XBPS_REPOSITORY";;
 		c) XBPS_CACHEDIR="$OPTARG";;

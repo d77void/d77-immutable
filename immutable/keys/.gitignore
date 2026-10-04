@@ -1,0 +1,2 @@
+# Never commit a minisign secret key.
+*.key
