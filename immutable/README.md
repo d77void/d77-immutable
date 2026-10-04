@@ -163,3 +163,8 @@ com `N=0` e nunca pode ser publicada.
 
 A máquina de build precisa de `xorriso`, `squashfs-tools`, `minisign` e,
 para `-u`, `rsync`.
+
+Para confirmar o que um build pôs na ISO (versão, kernel, contas):
+`immutable/tools/check-update-build.sh <iso> [<versão>] [immutable/accounts/x86_64/plasma]`.
+O procedimento completo de validação numa máquina real está em
+`immutable/tools/VALIDAR-PASSO1.md`.

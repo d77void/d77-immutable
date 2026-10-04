@@ -485,7 +485,9 @@ do Plasma e Plymouth no initramfs.
    fica como `.new-<versão>`, as contas existentes mantêm o número, as novas
    recebem o seguinte e a verificação falha quando um número muda). Falta:
    criar a chave `minisign` (só na máquina de build, ver
-   `immutable/keys/README.md`) e confirmar tudo num build real do Plasma.
+   `immutable/keys/README.md`) e confirmar tudo num build real do Plasma,
+   seguindo `immutable/tools/VALIDAR-PASSO1.md` (verificação automática com
+   `immutable/tools/check-update-build.sh`).
 2. Novembro, lado da máquina: limpezas no initramfs, `grub.cfg` novo, boot-ok,
    `d77-update` e notificação.
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com
