@@ -468,10 +468,15 @@ pequenos. Sem servidor, deltas nem contadores até à Technology Preview.
     `root.sqfs`, lê a versão do `os-release` dela, gera e assina o manifesto e
     o `latest.json`, atualiza `immutable/accounts/` e, opcionalmente, envia
     por `rsync` pela ordem imagem → manifesto → `latest.json`.
+12. **Retenção no SourceForge:** ficam publicadas só as últimas 3 versões de
+    cada canal. O cliente só descarrega a versão mais recente; o rollback usa
+    o outro slot, já no disco. Apagar versões antigas não afeta nenhuma
+    instalação e limita o espaço ocupado, com ou sem camadas. A limpeza fica
+    a cargo do `mkupdate.sh`, depois de o `latest.json` novo estar enviado.
 
 **Fica para depois de janeiro:** deltas, ostree, contador no GRUB, junção a
 três vias do `/etc`, os três passos do health-checker, outras variantes além
-do Plasma e Plymouth no initramfs.
+do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
 
 **Ordem de trabalho:**
 
@@ -487,13 +492,67 @@ do Plasma e Plymouth no initramfs.
    criar a chave `minisign` (só na máquina de build, ver
    `immutable/keys/README.md`) e confirmar tudo num build real do Plasma,
    seguindo `immutable/tools/VALIDAR-PASSO1.md` (verificação automática com
-   `immutable/tools/check-update-build.sh`).
+   `immutable/tools/check-update-build.sh`). Acrescentado a 04/10/2026:
+   retenção das últimas 3 versões no `mkupdate.sh` (decisão 12), por fazer.
 2. Novembro, lado da máquina: limpezas no initramfs, `grub.cfg` novo, boot-ok,
    `d77-update` e notificação.
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com
    initramfs estragado volta sozinho ao anterior; corte de energia a meio do
    download; assinatura errada recusada; UID alterado faz falhar o build),
    depois Z930 e T480s e a primeira publicação real.
+
+#### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
+
+Com dois desktops (Plasma e Niri com DMS), imagens inteiras obrigam a
+construir e publicar todos os meses duas imagens quase iguais (cerca de 2,7 GiB
+cada no caso do Plasma), quase metade em duplicado no SourceForge. A
+alternativa é uma base imutável partilhada com uma camada imutável por desktop.
+
+**O mecanismo já existe.** A camada exclusiva da live (`live-layer.sqfs`) é
+montada pelo dracut como segundo lower só de leitura por cima da `root.sqfs`, e
+o build gera-a instalando pacotes num overlay sobre a rootfs. Foi validada em
+QEMU e em hardware real. O `systemd-sysext` (usado pelo Flatcar) segue a mesma
+ideia: extensões montadas por cima do `/usr` que declaram para que versão do
+sistema foram feitas e só são aceites se coincidir.
+
+**Limites no Void (rolling):**
+
+- **Bibliotecas:** os desktops ligam-se a centenas de bibliotecas da base (Qt,
+  mesa, ICU, ffmpeg, openssl, pipewire) que mudam de soname com frequência. Uma
+  camada construída sobre uma base pode deixar de funcionar sobre a seguinte.
+- **Ficheiros inteiros que tapam a base:** ao instalar o desktop por cima da
+  base, ficam na camada cópias inteiras de `ld.so.cache`, caches de MIME,
+  ícones, fontes e esquemas do GLib, `passwd`, `group` e a base de dados do
+  XBPS. Com uma base nova, essas cópias antigas tapam as novas, e não podem ser
+  regeneradas no arranque porque o `/usr` é só de leitura.
+
+Por isso base e camadas são sempre **construídas e validadas em par**, no
+mesmo build e a partir do mesmo estado dos repositórios. Uma camada que fique
+meses sem mudar só seria possível congelando a base.
+
+**Desenho:**
+
+- Um build produz `base.sqfs` e uma camada por desktop (`plasma.sqfs`,
+  `niri-dms.sqfs`). Tudo o que os desktops partilham (Qt6, mesa, pipewire,
+  NetworkManager, Flatpak, locales) vai para a base.
+- Um `schema: 2` do manifesto lista a base e a camada; cada camada declara a
+  versão da base para que foi feita e o cliente recusa combinações que não
+  coincidam. O slot A/B, o GRUB e o boot-ok mantêm-se.
+- O cliente descarrega só a base e a camada do seu desktop, e não descarrega
+  ficheiros com o mesmo SHA-256 que já tem. Na prática a camada muda quase
+  sempre que a base muda: o download de cada utilizador fica parecido com uma
+  imagem inteira.
+- Uma só ISO com a base e as camadas; o Calamares pergunta que desktop
+  instalar.
+
+**Ganhos:** espaço no SourceForge (a base é publicada uma vez por versão e
+cada desktop acrescenta só a sua camada), tempo de build e uma só base para
+testar. Os tamanhos reais medem-se separando a imagem atual num build.
+
+**Plano:** a Technology Preview sai só com o Plasma em imagem inteira
+(`schema: 1`). Depois de janeiro, o Niri com DMS entra logo como camada, sem
+nunca existir como imagem inteira duplicada, e o Plasma passa para camada no
+mesmo passo.
 
 #### Referências: Flatcar e Xenia (04/10/2026)
 
