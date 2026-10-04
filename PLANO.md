@@ -267,7 +267,7 @@ o **SteamOS** é o mais parecido connosco: imagens inteiras em slots A/B (RAUC),
 - **Depois de janeiro:** downloads com deltas. O casync no SourceForge é complicado (milhares de blocos pequenos);
   alternativa mais simples: publicar um delta entre versões seguidas com `zstd --patch-from`. Medir o ganho numa SquashFS real antes de decidir.
 
-#### Manifesto de atualização (decisão fechada)
+#### Manifesto de atualização (decisão fechada, revista a 04/10/2026)
 
 O formato será **JSON**, com `schema: 1`, lido e validado pelo `d77-update` com
 `jq` (já incluído na imagem). A versão segue `AAAAMMDD.N`, em que `N` permite
@@ -286,16 +286,6 @@ formato é:
       "name": "root.sqfs",
       "size": 2837069824,
       "sha256": "<64 caracteres hexadecimais>"
-    },
-    "kernel": {
-      "name": "vmlinuz",
-      "size": 12345678,
-      "sha256": "<64 caracteres hexadecimais>"
-    },
-    "initramfs": {
-      "name": "initramfs",
-      "size": 100663296,
-      "sha256": "<64 caracteres hexadecimais>"
     }
   }
 }
@@ -307,18 +297,27 @@ são obrigatórios. O cliente recusa um `schema` desconhecido, outra arquitetura
 ou variante, nomes fora da lista esperada, tamanhos que não sejam inteiros
 positivos e SHA-256 que não tenham exatamente 64 caracteres hexadecimais.
 
-Cada slot conserva uma cópia do seu manifesto em
-`/slots/<A|B>/manifest.json`. Os três artefactos são descarregados com o sufixo
-`.new`, verificados pelo tamanho e SHA-256 e só depois renomeados no slot
-inativo. O manifesto é o último ficheiro a ser renomeado, tornando o slot
-elegível para arranque. Na Technology Preview o manifesto não é assinado; a
-assinatura poderá ser acrescentada sem mudar os artefactos nem o `schema: 1`.
+Revisão de 04/10/2026, antes de qualquer publicação: o manifesto descreve um
+só ficheiro, a `root.sqfs`. O kernel e o initramfs já vêm dentro dela, em
+`/boot`, e o `d77-update` extrai-os depois de verificar a imagem, como faz o
+`d77-install-slot`. Isto poupa cerca de 110 MB por atualização.
 
-#### Publicação, descoberta e rollback (proposta por fechar, 04/10/2026)
+Cada slot conserva uma cópia do seu manifesto em
+`/slots/<A|B>/manifest.json`. A imagem é descarregada com o sufixo `.new`,
+verificada pelo tamanho e SHA-256 e só depois renomeada no slot inativo. O
+manifesto é o último ficheiro a ser escrito, tornando o slot elegível para
+arranque. O manifesto e o `latest.json` são assinados com `minisign` desde a
+primeira publicação: o SourceForge serve os ficheiros por mirrors de terceiros,
+e um SHA-256 num manifesto sem assinatura não protege contra um mirror
+adulterado. A chave pública vai na imagem; a privada nunca sai da máquina de
+build.
+
+#### Publicação, descoberta e rollback (decidido a 04/10/2026)
 
 O manifesto descreve uma versão, mas ainda faltam as peças que ligam o build ao
-sistema instalado. Esta proposta regista o percurso completo; cada ponto da
-lista "Por decidir" tem de ser fechado antes de escrever o `d77-update`.
+sistema instalado. Esta secção regista o percurso completo. As decisões finais
+estão em "Decisões fechadas" no fim da secção e prevalecem sobre o texto da
+proposta quando diferem.
 
 ```
 build (tu)                       SourceForge                        sistema instalado
@@ -427,19 +426,63 @@ desenvolvimento 2.11). O rollback automático do NixOS só existe com systemd-bo
 `systemd-bless-boot`), tal como no MicroOS com systemd-boot; depende do systemd
 e não serve com runit.
 
-**Por decidir:**
+**Decisões fechadas (04/10/2026):**
 
-1. O caminho e o formato do `latest.json`.
-2. Onde fica a versão em uso: `IMAGE_VERSION` no `os-release`, manifesto no
-   slot, ou as duas (proposta: as duas).
-3. Descarregar `vmlinuz` e `initramfs` à parte, como prevê o `schema: 1`, ou
-   extraí-los da `root.sqfs` depois de a verificar, como faz o instalador. A
-   segunda opção poupa cerca de 110 MB por atualização e tira dois campos ao
-   manifesto.
-4. Os nomes das variáveis do `grubenv` acima.
-5. ~~O problema conhecido n.º 1: utilizadores e grupos de sistema novos ficam
-   escondidos pelo `passwd`/`group` do `/state`~~ → decidido a 04/10/2026:
-   junção no módulo dracut a cada arranque (ver problema conhecido n.º 1).
+Princípio: cada peça faz uma só coisa e as peças comunicam por ficheiros
+pequenos. Sem servidor, deltas nem contadores até à Technology Preview.
+
+1. **Um ficheiro por versão.** O manifesto descreve só a `root.sqfs`; o
+   kernel e o initramfs são extraídos dela depois de verificada.
+2. **Versão dentro da imagem.** O `mkd77.sh` recebe a versão (`-R AAAAMMDD.N`)
+   e grava `IMAGE_VERSION` e `IMAGE_ID` no `os-release`. Sem `-R`, a versão é
+   `<data>.0`; `N=0` fica reservado a builds não publicados e o `mkupdate.sh`
+   recusa-os. O manifesto no slot é só um registo.
+3. **Configuração do cliente** em `/usr/share/d77/update.conf`, com
+   sobreposição em `/etc/d77/update.conf`: `URL`, `CHANNEL` (por exemplo
+   `x86_64/plasma`) e `POLICY` (`stage`, `check` ou `disabled`; por omissão
+   `stage`).
+4. **Disposição no SourceForge:** `<URL>/<CHANNEL>/latest.json` e
+   `<URL>/<CHANNEL>/<versão>/{root.sqfs,manifest.json}`, cada JSON com a sua
+   assinatura `.minisig`. O `latest.json` tem `schema`, `version`, `arch` e
+   `variant`.
+5. **Assinatura `minisign`** do manifesto e do `latest.json` desde a primeira
+   publicação; chave pública na imagem.
+6. **GRUB:** tentativa única com `d77_slot`, `d77_try` e `d77_trying`; entrada
+   "versão anterior"; o cliente nunca escreve no slot em uso; sem contador.
+7. **Boot-ok:** serviço runit que espera pelo SDDM, corre os scripts de
+   `/usr/lib/d77/check/required.d` (e os de `/etc/d77/check/required.d`) e
+   confirma o slot. Um slot confirmado que falhe não provoca nada automático
+   na Technology Preview; resolve-se com a entrada "versão anterior".
+8. **Initramfs:** a cada arranque, o `d77-mount-root.sh` junta as contas de
+   sistema em falta (por nome) e apaga do upper de `/etc` os ficheiros iguais
+   aos da imagem, com `/etc/.d77-no-dedup` para desligar.
+9. **UIDs estáveis:** depois de cada publicação, o `passwd` e o `group` da
+   imagem ficam no repo em `immutable/accounts/<CHANNEL>/`. O build seguinte
+   coloca-os na rootfs antes de instalar os pacotes e falha se uma conta
+   existente mudar de UID ou GID. O `shadow` e o `gshadow` não são guardados:
+   o `base-files` gera-os com `pwconv`/`grpconv`.
+10. **Notificação:** o `d77-update` escreve `/run/d77/update-ready`; um script
+    de arranque automático da sessão Plasma mostra a notificação. A
+    verificação periódica é um serviço runit com intervalo de 6 horas.
+11. **Publicação:** `immutable/tools/mkupdate.sh` recebe a ISO, extrai a
+    `root.sqfs`, lê a versão do `os-release` dela, gera e assina o manifesto e
+    o `latest.json`, atualiza `immutable/accounts/` e, opcionalmente, envia
+    por `rsync` pela ordem imagem → manifesto → `latest.json`.
+
+**Fica para depois de janeiro:** deltas, ostree, contador no GRUB, junção a
+três vias do `/etc`, os três passos do health-checker, outras variantes além
+do Plasma e Plymouth no initramfs.
+
+**Ordem de trabalho:**
+
+1. Outubro, lado do build: `IMAGE_VERSION`, contas estáveis, manifesto
+   simplificado, chave `minisign`, `mkupdate.sh`.
+2. Novembro, lado da máquina: limpezas no initramfs, `grub.cfg` novo, boot-ok,
+   `d77-update` e notificação.
+3. Dezembro, testes de falha em VM (atualização correta; slot novo com
+   initramfs estragado volta sozinho ao anterior; corte de energia a meio do
+   download; assinatura errada recusada; UID alterado faz falhar o build),
+   depois Z930 e T480s e a primeira publicação real.
 
 #### Referências: Flatcar e Xenia (04/10/2026)
 
@@ -724,13 +767,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 3. ~~Substituir as imagens herdadas do slideshow por conteúdo próprio~~
    concluído: seis slides próprios apresentam apenas funções existentes e o
    branding usa agora o logótipo D77 em vez do ícone genérico do Calamares.
-4. Implementar `d77-update`, boot-ok e rollback automático, por esta ordem:
-   ~~definir o formato do manifesto~~; fechar a proposta de publicação,
-   descoberta e rollback (secção Atualizações); definir o estado A/B no `grubenv`;
-   acrescentar ao GRUB o arranque único e o fallback; instalar atomicamente a
-   imagem, kernel e initramfs no slot inativo depois de validar os SHA-256;
-   criar o serviço runit de boot-ok; e testar em VM tanto a confirmação como
-   uma falha de arranque. A publicação real destes artefactos será feita no
-   SourceForge.
+4. Implementar as atualizações segundo as "Decisões fechadas" da secção
+   Atualizações (~~definir o formato do manifesto~~; ~~fechar a proposta de
+   publicação, descoberta e rollback~~): lado do build em outubro, lado da
+   máquina em novembro, testes de falha em VM em dezembro. A publicação real
+   será feita no SourceForge.
 5. Testar em hardware real pela ordem definida: Z930, Legion e T480s; medir o
    initramfs no T480s/coreboot antes de decidir sobre Plymouth.
