@@ -417,9 +417,9 @@ atualiza o tema.
    segunda opção poupa cerca de 110 MB por atualização e tira dois campos ao
    manifesto.
 4. Os nomes das variáveis do `grubenv` acima.
-5. O problema conhecido n.º 1: utilizadores e grupos de sistema novos ficam
-   escondidos pelo `passwd`/`group` do `/state`. Tem de ser resolvido no
-   primeiro arranque de um slot novo, antes do boot-ok.
+5. ~~O problema conhecido n.º 1: utilizadores e grupos de sistema novos ficam
+   escondidos pelo `passwd`/`group` do `/state`~~ → decidido a 04/10/2026:
+   junção no módulo dracut a cada arranque (ver problema conhecido n.º 1).
 
 ### Camada só da ISO
 
@@ -458,7 +458,20 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 1. **`/etc` persistente por cima de uma base nova:** o overlay faz o merge dos diretórios, mas
    ao nível do ficheiro a cópia do utilizador ganha sempre. Casos críticos:
-   - `passwd`/`group`/`shadow`/`gshadow`: se a imagem nova trouxer utilizadores/grupos de sistema novos, ficam escondidos. O `d77-update` (ou o módulo dracut) tem de acrescentar ao upper as entradas de sistema que faltam.
+   - `passwd`/`group`/`shadow`/`gshadow`: se a imagem nova trouxer utilizadores/grupos de sistema novos, ficam escondidos.
+     **Decidido a 04/10/2026:** o `d77-mount-root.sh` junta as contas a cada arranque, logo depois de montar o
+     overlay do `/etc` e antes do runit. Compara `$d77/base/etc/<ficheiro>` com `$NEWROOT/etc/<ficheiro>`
+     e acrescenta ao fim cada entrada da imagem cujo **nome** ainda não exista; nunca altera nem apaga entradas.
+     Se o UID/GID já estiver ocupado por outra conta, não acrescenta e regista um aviso. Só atua quando o
+     ficheiro está no upper; sem upper, já se vê o da imagem.
+     - Não depende do `d77-update`: cobre também slots instalados à mão ou com o `mkslotdisk.sh`.
+     - Num rollback, as contas extra ficam sem pacote mas não fazem mal.
+     - **Rejeitado: `passwd` como symlink para outro sítio.** O problema é juntar duas origens num só
+       ficheiro, não o sítio onde ele está. Além disso, o shadow-utils (`lib/commonio.c`) e o `pam_unix`
+       escrevem num temporário e fazem `rename()` por cima do caminho, por isso a primeira mudança de
+       password trocava o symlink por um ficheiro normal.
+     - Fora do âmbito: meter o utilizador humano num grupo novo que a imagem passe a exigir. Trata-se
+       caso a caso no mesmo passo, se acontecer.
    - Configs alteradas pelo utilizador que a base muda depois: para a Technology Preview basta `d77-etc-diff`; o merge a 3 vias fica para depois.
 2. ~~**`/var/db/xbps` no `/var` persistente**~~ → resolvido: bind só de leitura da imagem por cima do `/var`.
 3. **Initramfs do slot:** era de 202 MB, metade dela o firmware GSP da NVIDIA que o `nouveau` puxa. Agora sem o `nouveau`
