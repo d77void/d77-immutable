@@ -5,82 +5,83 @@
 <h1 align="center">d77void Immutable</h1>
 
 <p align="center">
-  Void Linux imutável, com runit e sem systemd.
+  An immutable Void Linux, with runit and without systemd.
 </p>
 
 ---
 
 > [!WARNING]
-> **Em desenvolvimento.** O objetivo é uma Technology Preview a 6 de janeiro
-> de 2027. Já instala e arranca em hardware real, mas as atualizações
-> automáticas ainda não estão prontas. Não usar como sistema principal.
+> **Work in progress.** The goal is a Technology Preview on 6 January 2027.
+> It already installs and boots on real hardware, but automatic updates are not
+> ready yet. Do not use it as your main system.
 
 > [!NOTE]
-> Este projeto **não é afiliado nem apoiado pelo projeto Void Linux** nem
-> pelos seus mantenedores.
+> This project is **not affiliated with or endorsed by the Void Linux project**
+> or its maintainers.
 
-## O que é
+## What it is
 
-O d77void Immutable é uma variante do [d77void](https://github.com/d77void/d77void)
-em que o sistema é uma imagem só de leitura, trocada inteira em cada
-atualização, com a versão anterior sempre disponível para voltar atrás.
-"Imutável" significa aqui o mesmo que no Fedora Silverblue: `/etc`, `/var` e
-`/home` continuam graváveis; o resto do sistema não muda enquanto está a correr.
+d77void Immutable is a variant of [d77void](https://github.com/d77void/d77void)
+where the system is a read-only image, replaced as a whole on every update,
+with the previous version always available to go back to. "Immutable" means
+the same as on Fedora Silverblue: `/etc`, `/var` and `/home` stay writable;
+the rest of the system does not change while it runs.
 
-- **Base:** Void Linux (glibc, x86_64) com runit. Sem systemd.
-- **Desktop:** KDE Plasma (a única variante da Technology Preview).
-- **Instalador:** Calamares, com o branding do d77void.
-- **Aplicações:** Flatpak (Discover e Flathub) para aplicações gráficas;
-  Distrobox com Podman para ferramentas de linha de comando e desenvolvimento.
-  O Firefox vem do Flathub e é instalado no primeiro arranque com rede.
-- **Sem gestor de pacotes no sistema instalado:** o XBPS só é usado para
-  construir a imagem. `xbps-install` no sistema instalado falha de propósito.
+- **Base:** Void Linux (glibc, x86_64) with runit. No systemd.
+- **Desktop:** KDE Plasma (the only variant in the Technology Preview).
+- **Installer:** Calamares, with the d77void branding.
+- **Applications:** Flatpak (Discover and Flathub) for graphical apps;
+  Distrobox with Podman for command-line and development tools. Firefox comes
+  from Flathub and is installed on the first boot with a network connection.
+- **No package manager on the installed system:** XBPS is only used to build
+  the image. `xbps-install` fails on purpose on an installed system.
 
-## Como funciona
+## How it works
 
 ```
-GRUB (tema d77)
-├── d77void                     → slot ativo (A ou B)
-├── versão anterior (planeado)  → o outro slot
-└── factory /etc                → arranque com /etc e /var de fábrica
+GRUB (d77 theme)
+├── d77void                     → active slot (A or B)
+├── previous version (planned)  → the other slot
+└── factory /etc                → boot with factory /etc and /var
 
-partição d77 (ext4)
+d77 partition (ext4)
 ├── slots/A/root.sqfs, vmlinuz, initramfs
 ├── slots/B/...
-├── state/etc, state/var, state/root   (persistentes)
+├── state/etc, state/var, state/root   (persistent)
 └── home
 ```
 
-- Cada slot tem uma imagem SquashFS completa do sistema, com o kernel e o
-  initramfs. A ISO live usa exatamente a mesma imagem que vai para o disco.
-- No arranque, o initramfs monta a imagem do slot e compõe a raiz: `/usr` só de
-  leitura, `/etc` e `/var` com as alterações do utilizador guardadas em
-  `/state`, `/home` persistente.
-- Uma atualização vai sempre para o slot que não está em uso. Se a versão nova
-  não arrancar até ao ecrã de login, o sistema volta sozinho à anterior. Esta
-  parte está a ser implementada (ver `PLANO.md`, secção Atualizações).
+- Each slot holds a complete SquashFS image of the system, with its kernel and
+  initramfs. The live ISO uses exactly the same image that goes to the disk.
+- At boot, the initramfs mounts the slot's image and composes the root: `/usr`
+  read-only, `/etc` and `/var` with the user's changes kept in `/state`, and a
+  persistent `/home`.
+- An update always goes to the slot that is not in use. If the new version does
+  not reach the login screen, the system goes back to the previous one on its
+  own. This part is being implemented (see `PLANO.md`, Atualizações section,
+  in Portuguese).
 
-## Diferenças em relação ao d77void
+## Differences from d77void
 
 | | d77void | d77void Immutable |
 |---|---|---|
-| Sistema | instalação Void normal | imagem só de leitura em slots A/B |
-| Variantes | dezenas de WM e DE | só Plasma (para já) |
-| Instalar software | `xbps-install` | Flatpak e Distrobox |
-| Atualizações | `xbps-install -Su` | imagem inteira, com rollback (em curso) |
-| libc | glibc e musl | glibc |
+| System | regular Void installation | read-only image in A/B slots |
+| Variants | dozens of WMs and DEs | Plasma only (for now) |
+| Installing software | `xbps-install` | Flatpak and Distrobox |
+| Updates | `xbps-install -Su` | whole image, with rollback (in progress) |
+| libc | glibc and musl | glibc |
 
-## Documentação
+## Documentation
 
-- [`INSTALL.md`](INSTALL.md): construir a ISO, instalar e usar.
-- [`immutable/README.md`](immutable/README.md): detalhes técnicos da
-  instalação por slots, da camada da live e da publicação de atualizações.
-- [`PLANO.md`](PLANO.md): plano, decisões tomadas, testes feitos e trabalho
-  em falta.
+- [`INSTALL.md`](INSTALL.md): building the ISO, installing and using it.
+- [`immutable/README.md`](immutable/README.md) (Portuguese): technical details
+  of the slot installation, the live-only layer and update publishing.
+- [`PLANO.md`](PLANO.md) (Portuguese): plan, decisions taken, tests done and
+  remaining work.
 
-## Repositório
+## Repository
 
-Fork do `d77void/d77void`, que por sua vez deriva do
-[void-mklive](https://github.com/void-linux/void-mklive). O código específico
-do sistema imutável está em `immutable/`; os restantes ficheiros vêm do
-d77void e são alterados o mínimo possível.
+A fork of `d77void/d77void`, itself derived from
+[void-mklive](https://github.com/void-linux/void-mklive). The code specific to
+the immutable system lives in `immutable/`; the other files come from d77void
+and are changed as little as possible.

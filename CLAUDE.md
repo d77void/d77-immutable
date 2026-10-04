@@ -17,8 +17,11 @@ se possa confirmar sem ler código.
 
 ## Regras
 
-- **Língua:** responder e escrever documentação em português europeu. Comentários
-  no código e mensagens de commit em inglês, como no resto do repositório.
+- **Língua:** responder ao Daniel e escrever a documentação interna
+  (`PLANO.md`, `immutable/README.md`, runbooks) em português europeu. A
+  documentação pública, que fica visível quando o repositório passar a público
+  (`README.md`, `INSTALL.md`), é em inglês. Comentários no código e mensagens
+  de commit em inglês, como no resto do repositório.
 - **Ler primeiro o `PLANO.md`.** É a memória do projeto: decisões fechadas, o
   porquê de cada uma, alternativas rejeitadas, problemas conhecidos e a ordem de
   trabalho. As "Decisões fechadas" da secção Atualizações prevalecem sobre o

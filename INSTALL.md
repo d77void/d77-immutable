@@ -1,21 +1,20 @@
-# d77void Immutable: construir, instalar e usar
+# d77void Immutable: build, install and use
 
 > [!WARNING]
-> Projeto em desenvolvimento, a caminho de uma Technology Preview em janeiro de
-> 2027. As atualizações automáticas ainda não estão prontas.
+> Work in progress, heading for a Technology Preview in January 2027.
+> Automatic updates are not ready yet.
 
-## Construir a ISO
+## Building the ISO
 
-### Requisitos
+### Requirements
 
-- Uma máquina Void Linux x86_64 (glibc) com acesso a `sudo`.
-- Pelo menos 20 GB livres no disco onde está o clone; cada build demora
-  bastante.
-- O repositório de pacotes do d77void, que fornece o Calamares e o Distrobox
-  (este último não existe nos repositórios do Void). O comando de build abaixo
-  já o inclui com `-r`.
+- A Void Linux x86_64 (glibc) machine with `sudo` access.
+- At least 20 GB free on the disk holding the clone; each build takes a while.
+- The d77void package repository, which provides Calamares and Distrobox (the
+  latter is not in the Void repositories). The build command below already
+  adds it with `-r`.
 
-### Obter o código
+### Getting the code
 
 ```sh
 git clone https://github.com/dani-77/d77-immutable
@@ -23,106 +22,106 @@ cd d77-immutable
 git submodule update --init --checkout
 ```
 
-### Construir
+### Building
 
 ```sh
-sudo ./mkd77.sh -R AAAAMMDD.N \
+sudo ./mkd77.sh -R YYYYMMDD.N \
 	-r https://sourceforge.net/projects/d77void/files/d77void-repo \
 	-b plasma -- -T d77void
 ```
 
-- `-b plasma` é a única variante imutável.
-- `-R AAAAMMDD.N` é a versão gravada na imagem (por exemplo `20261103.1`). Sem
-  `-R`, a versão fica `<data>.0`: serve para testes e nunca pode ser publicada
-  como atualização.
-- O script `./d77` é um atalho para o `mkd77.sh`, com as mesmas opções.
+- `-b plasma` is the only immutable variant.
+- `-R YYYYMMDD.N` is the version recorded in the image (for example
+  `20261103.1`). Without `-R` the version is `<date>.0`: fine for testing, but
+  it can never be published as an update.
+- `./d77` is a shortcut to `mkd77.sh`, with the same options.
 
-O resultado é `d77void-live-x86_64-<data>-plasma.iso`, com cerca de 3 GB. Para
-confirmar o que ficou na imagem (versão, kernel, contas de sistema):
+The result is `d77void-live-x86_64-<date>-plasma.iso`, about 3 GB. To check
+what went into the image (version, kernel, system accounts):
 
 ```sh
-immutable/tools/check-update-build.sh d77void-live-x86_64-<data>-plasma.iso
+immutable/tools/check-update-build.sh d77void-live-x86_64-<date>-plasma.iso
 ```
 
-Cada linha responde `PASS` ou `FAIL`.
+Each line reads `PASS` or `FAIL`.
 
-## Instalar
+## Installing
 
-### Requisitos da máquina
+### Machine requirements
 
-- x86_64, em UEFI ou Legacy BIOS.
-- Pelo menos 4 GB de RAM.
-- Um disco de pelo menos 24 GB, que é **apagado por inteiro**. São precisos
-  dois slots com cerca de 3 GB cada, mais o espaço do utilizador.
+- x86_64, UEFI or Legacy BIOS.
+- At least 4 GB of RAM.
+- A disk of at least 24 GB, which is **wiped entirely**. Two slots of about
+  3 GB each are needed, plus room for the user's data.
 
-### Passos
+### Steps
 
-1. Gravar a ISO numa pen USB (por exemplo `sudo dd if=<iso> of=/dev/sdX bs=4M
-   status=progress`, confirmando antes qual é o dispositivo certo).
-2. Arrancar a máquina pela pen. A sessão live abre o Plasma com o utilizador
+1. Write the ISO to a USB stick (for example `sudo dd if=<iso> of=/dev/sdX
+   bs=4M status=progress`, after making sure which device is the right one).
+2. Boot the machine from the stick. The live session opens Plasma as user
    `anon` (password `voidlinux`).
-3. Abrir o instalador e seguir os passos: língua, fuso horário, teclado,
-   disco e utilizador.
-4. Reiniciar sem a pen.
+3. Open the installer and follow the steps: language, time zone, keyboard,
+   disk and user.
+4. Reboot without the stick.
 
-O instalador cria automaticamente as partições: GPT com uma partição EFI em
-UEFI, MBR em Legacy BIOS. Para instalar em Legacy BIOS num disco GPT, o disco
-tem de ter já uma partição `bios_grub`. Para já não há opção de encriptação,
-LVM, swap nem partições adicionais. A instalação não precisa de rede.
+The installer creates the partitions automatically: GPT with an EFI partition
+on UEFI, MBR on Legacy BIOS. Installing on Legacy BIOS to a GPT disk requires
+an existing `bios_grub` partition. Encryption, LVM, swap and additional
+partitions are not offered yet. The installation does not need a network
+connection.
 
-## Depois de instalar
+## After installing
 
-- **Primeiro arranque com rede:** o Firefox é instalado sozinho a partir do
-  Flathub.
-- **Aplicações gráficas:** pelo Discover ou com `flatpak install flathub <app>`.
-  Atualizam-se a qualquer momento, sem esperar por uma imagem nova.
-- **Ferramentas de linha de comando e desenvolvimento:** dentro de um
-  contentor Distrobox, por exemplo:
+- **First boot with a network connection:** Firefox is installed automatically
+  from Flathub.
+- **Graphical applications:** through Discover or with
+  `flatpak install flathub <app>`. They update at any time, without waiting
+  for a new image.
+- **Command-line and development tools:** inside a Distrobox container, for
+  example:
 
   ```sh
   distrobox create -n void -i ghcr.io/void-linux/void-glibc-full
   distrobox enter void
   ```
 
-  Os contentores ficam em `~/.local/share/containers` e sobrevivem às
-  atualizações do sistema.
-- **`xbps-install` não funciona** no sistema instalado: `/usr` é só de leitura.
-  O que faz falta no sistema entra numa imagem nova.
-- **Configuração em `/etc`:** as alterações são guardadas e mantêm-se entre
-  arranques e atualizações.
+  Containers live in `~/.local/share/containers` and survive system updates.
+- **`xbps-install` does not work** on the installed system: `/usr` is
+  read-only. Anything missing from the system goes into a new image.
+- **Configuration in `/etc`:** changes are kept across reboots and updates.
 
-### Recuperar
+### Recovery
 
-O menu do GRUB tem uma entrada **factory /etc** que arranca com o `/etc` e o
-`/var` de fábrica, mantendo as contas de utilizador. Serve para entrar e
-corrigir uma configuração estragada; as alterações não são guardadas e o
-arranque normal seguinte volta ao estado anterior.
+The GRUB menu has a **factory /etc** entry that boots with the factory `/etc`
+and `/var` while keeping the user accounts. Use it to log in and fix a broken
+configuration; changes made there are not kept, and the next normal boot
+returns to the previous state.
 
-## Atualizações
+## Updates
 
-Ainda não disponíveis. Quando estiverem prontas, o sistema descarrega a imagem
-nova para o slot que não está em uso, verifica a assinatura, avisa no Plasma
-que é preciso reiniciar e, se a versão nova não chegar ao ecrã de login, volta
-sozinho à anterior. O desenho completo está no `PLANO.md`, secção
-Atualizações; a publicação de imagens está documentada em
-[`immutable/README.md`](immutable/README.md).
+Not available yet. Once ready, the system downloads the new image to the slot
+that is not in use, checks its signature, tells you in Plasma that a reboot is
+needed and, if the new version does not reach the login screen, goes back to
+the previous one on its own. The full design is in `PLANO.md`, Atualizações
+section; publishing images is documented in
+[`immutable/README.md`](immutable/README.md) (both in Portuguese).
 
-## Testar sem instalar num disco real
+## Testing without installing to a real disk
 
-Para desenvolvimento, `immutable/tools/mkslotdisk.sh` instala a partir de uma
-ISO num ficheiro de disco em `build/` (para arrancar em QEMU) ou numa pen USB
-(para testar hardware real sem tocar no disco interno):
+For development, `immutable/tools/mkslotdisk.sh` installs from an ISO onto a
+disk image file in `build/` (to boot in QEMU) or onto a USB stick (to test real
+hardware without touching the internal disk):
 
 ```sh
-sudo immutable/tools/mkslotdisk.sh d77void-live-x86_64-<data>-plasma.iso
-sudo immutable/tools/mkslotdisk.sh --usb /dev/sdX d77void-live-x86_64-<data>-plasma.iso
+sudo immutable/tools/mkslotdisk.sh d77void-live-x86_64-<date>-plasma.iso
+sudo immutable/tools/mkslotdisk.sh --usb /dev/sdX d77void-live-x86_64-<date>-plasma.iso
 ```
 
-O utilizador de teste é `anon` / `voidlinux`, como na sessão live.
+The test user is `anon` / `voidlinux`, as in the live session.
 
-## Créditos
+## Credits
 
-- [void-mklive](https://github.com/void-linux/void-mklive), a base dos scripts
-  de build.
+- [void-mklive](https://github.com/void-linux/void-mklive), the base of the
+  build scripts.
 - [Nizarjh: blackhole-vl](https://github.com/Event-Horizon-VL/blackhole-vl):
-  inspiração para o README original do d77void.
+  inspiration for the original d77void README.
