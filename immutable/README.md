@@ -4,6 +4,9 @@ Todas as variantes identificam o sistema como `d77void GNU/Linux` através de
 `/etc/os-release`, mantendo `ID_LIKE=void` para declarar a base Void Linux. O
 ficheiro aponta para o site do projeto e usa o ícone `d77void` instalado na
 imagem.
+Uma regra `noextract` do XBPS impede que uma atualização do `base-files`
+reponha a ligação simbólica do Void; o `xbps-pkgdb -a` assinala-a como
+modificada, o que é esperado.
 
 A variante Plasma coloca o Calamares, `d77-calamares`, a configuração comum e
 `immutable/calamares/` numa SquashFS exclusiva da sessão live. A SquashFS base
