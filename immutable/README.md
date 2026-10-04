@@ -160,6 +160,9 @@ com `N=0` e nunca pode ser publicada.
 5. Enviar com `-u`, por exemplo
    `-u utilizador@frs.sourceforge.net:/home/frs/project/d77void/immutable`.
    O `rsync` envia primeiro a pasta da versão e só no fim o `latest.json`.
+   Depois disso, apaga do servidor e de `release-updates/` as versões além das
+   3 mais recentes (`-n` muda o número; `-n 0` mantém todas). Ficheiros que não
+   sejam pastas de versão nunca são apagados.
 
 A máquina de build precisa de `xorriso`, `squashfs-tools`, `minisign` e,
 para `-u`, `rsync`.

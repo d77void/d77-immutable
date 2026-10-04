@@ -493,7 +493,12 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `immutable/keys/README.md`) e confirmar tudo num build real do Plasma,
    seguindo `immutable/tools/VALIDAR-PASSO1.md` (verificação automática com
    `immutable/tools/check-update-build.sh`). Acrescentado a 04/10/2026:
-   retenção das últimas 3 versões no `mkupdate.sh` (decisão 12), por fazer.
+   retenção das últimas 3 versões no `mkupdate.sh` (decisão 12), feita e
+   testada com uma pasta local como destino do `rsync` (versões antigas
+   apagadas no destino e em `release-updates/`, ficheiros que não são versões
+   preservados, `-n 0` mantém todas). O teste apanhou e corrigiu um erro: um
+   `latest.json` novo com o mesmo tamanho e a mesma hora do anterior não era
+   enviado pelo `rsync`, que agora compara o conteúdo (`--checksum`).
 2. Novembro, lado da máquina: limpezas no initramfs, `grub.cfg` novo, boot-ok,
    `d77-update` e notificação.
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com

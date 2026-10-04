@@ -153,6 +153,12 @@ Objetivo: confirmar se o `rsync --mkpath` funciona no SourceForge (exige
 rsync 3.2.3 ou mais recente nos dois lados). Se falhar por causa do
 `--mkpath`, registar o erro; a correção é criar a pasta antes por `sftp`.
 
+Confirmar também a retenção, que usa `rsync --list-only` e `--delete` com um
+filtro por versão: publicar para a mesma pasta de teste quatro versões
+seguidas (`$D.3` a `$D.6`, construídas ou reaproveitando a `$ISO2` com
+`-R` diferente) e verificar com `rsync --list-only` que ficam só as 3 mais
+recentes, o `latest.json` e a sua assinatura.
+
 ## Registar o resultado
 
 No fim, acrescentar ao `PLANO.md`, a seguir a "Build com camada exclusiva da

@@ -1,7 +1,8 @@
 #!/bin/bash
 # mkupdate.sh: turns a d77void Immutable ISO into a signed update.
 #
-#   mkupdate.sh -k <minisign secret key> [-a <arch>] [-o <dir>] [-u <rsync dest>] <iso>
+#   mkupdate.sh -k <minisign secret key> [-a <arch>] [-o <dir>] [-u <rsync dest>]
+#               [-n <versions to keep>] <iso>
 #
 # The ISO's LiveOS/squashfs.img is the slot's root.sqfs. Its version and
 # variant come from IMAGE_VERSION and IMAGE_ID in the image's os-release
@@ -16,6 +17,9 @@
 # for the next build to keep the same system UIDs/GIDs; commit them.
 # With -u, uploads with rsync in a safe order: the version directory first,
 # latest.json last, so clients never see a version whose files are missing.
+# Then keeps only the newest -n versions (default 3, 0 keeps all) of the
+# channel, on the server and in <dir>: clients only download the newest one,
+# and a rollback uses the other slot, already on disk.
 
 set -eu
 
@@ -25,7 +29,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,19s/^# \{0,1\}//p' "$0"
+	sed -n '2,24s/^# \{0,1\}//p' "$0"
 	exit 1
 }
 
@@ -35,18 +39,26 @@ newer() {
 	[ "$d1" -gt "$d2" ] || { [ "$d1" -eq "$d2" ] && [ "$n1" -gt "$n2" ]; }
 }
 
+# Version names among the lines of stdin that are older than the newest
+# $KEEP, oldest first. Never prints $VERSION, the one being published.
+to_prune() {
+	grep -E '^[0-9]{8}\.(0|[1-9][0-9]*)$' | sort -t. -k1,1n -k2,2n |
+		head -n -"$KEEP" | grep -vxF "$VERSION" || true
+}
+
 # Value of KEY in an os-release file, without quotes; the file is not sourced.
 osrel() {
 	sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" "$2" | tail -n 1
 }
 
-KEY= ARCH=x86_64 OUT=./release-updates DEST=
-while getopts "k:a:o:u:h" opt; do
+KEY= ARCH=x86_64 OUT=./release-updates DEST= KEEP=3
+while getopts "k:a:o:u:n:h" opt; do
 	case $opt in
 		k) KEY=$OPTARG ;;
 		a) ARCH=$OPTARG ;;
 		o) OUT=$OPTARG ;;
 		u) DEST=$OPTARG ;;
+		n) KEEP=$OPTARG ;;
 		*) usage ;;
 	esac
 done
@@ -56,6 +68,7 @@ ISO=$1
 [ -f "$ISO" ] || die "no ISO at '$ISO'"
 [ -f "$KEY" ] || die "no minisign secret key at '$KEY'"
 [[ $ARCH =~ ^[a-z0-9_-]+$ ]] || die "invalid architecture '$ARCH'"
+[[ $KEEP =~ ^[0-9]+$ ]] || die "invalid number of versions to keep '$KEEP'"
 for tool in xorriso unsquashfs sha256sum minisign; do
 	command -v "$tool" >/dev/null || die "$tool is required"
 done
@@ -148,7 +161,29 @@ install -Dm644 "$WORK/x/etc/group" "$REPO/immutable/accounts/$CHANNEL/group"
 if [ -n "$DEST" ]; then
 	echo "Uploading to $DEST/$CHANNEL..."
 	rsync -av --mkpath "$DIR" "$DEST/$CHANNEL/"
-	rsync -av "$OUT/$CHANNEL/latest.json" "$OUT/$CHANNEL/latest.json.minisig" "$DEST/$CHANNEL/"
+	# --checksum: a new latest.json often has the same size as the old one,
+	# and rsync's size+mtime check would then skip it.
+	rsync -av --checksum "$OUT/$CHANNEL/latest.json" "$OUT/$CHANNEL/latest.json.minisig" \
+		"$DEST/$CHANNEL/"
+
+	if [ "$KEEP" -gt 0 ]; then
+		# Only after latest.json points at the new version. An empty source
+		# with --delete and a single include removes just that directory.
+		mkdir "$WORK/empty"
+		rsync --list-only "$DEST/$CHANNEL/" | awk '{ print $NF }' | to_prune |
+			while read -r old; do
+				echo "Removing $CHANNEL $old from $DEST..."
+				rsync -r --delete --include="/$old/***" --exclude='*' \
+					"$WORK/empty/" "$DEST/$CHANNEL/"
+			done
+	fi
+fi
+
+if [ "$KEEP" -gt 0 ]; then
+	ls -1 "$OUT/$CHANNEL" | to_prune | while read -r old; do
+		echo "Removing $CHANNEL $old from $OUT..."
+		rm -rf "${OUT:?}/$CHANNEL/$old"
+	done
 fi
 
 cat <<-EOF
