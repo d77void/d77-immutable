@@ -421,6 +421,68 @@ atualiza o tema.
    escondidos pelo `passwd`/`group` do `/state`~~ → decidido a 04/10/2026:
    junção no módulo dracut a cada arranque (ver problema conhecido n.º 1).
 
+#### Referências: Flatcar e Xenia (04/10/2026)
+
+Estudo do código-fonte dos dois projetos, para comparar com a proposta acima.
+
+**Flatcar Container Linux** (o mais próximo da proposta):
+
+- **Versão e destino:** a versão vem na imagem (`/usr/share/flatcar/release`);
+  o servidor e o canal também (`/usr/share/flatcar/update.conf`, `SERVER=` e
+  `GROUP=`), com sobreposição em `/etc/flatcar/update.conf`. `SERVER=disabled`
+  desliga os downloads, mas os arranques continuam a ser confirmados. Usam um
+  servidor Omaha (Nebraska); para o SourceForge basta o `latest.json` estático.
+- **Rollback:** atributos GPT por partição (`priority`, `tries`, `successful`).
+  Depois do download, a partição nova fica com `priority=2 tries=1`; o GRUB
+  baixa `tries` ao arrancar; o `update-engine` marca `successful=1` ao fim de
+  cerca de 2 minutos de funcionamento. É o modelo `d77_try`/`d77_trying` em
+  atributos GPT em vez do `grubenv`.
+- **Contas:** as contas de sistema ficam na imagem e são lidas pelo módulo NSS
+  `usrfiles` (`passwd: files usrfiles`). Como há programas que leem o
+  `/etc/group` diretamente, o `flatcar-tmpfiles` acrescenta ao `/etc` algumas
+  contas e grupos da imagem (`root`, `core`, `docker`, `sudo`, `wheel`,
+  `shadow`) que ainda não existam, comparando pelo nome. É a junção decidida no
+  problema conhecido n.º 1. O módulo NSS não serve aqui: não está empacotado no
+  Void e não funciona com musl.
+- **`/etc`:** o mesmo overlay que o nosso, com `/usr/share/flatcar/etc` por
+  baixo. A cada arranque apagam do upper os ficheiros iguais aos da imagem,
+  para que um ficheiro regravado sem alterações não tape as atualizações
+  seguintes; `/etc/.no-dup-update` desliga isto. As diferenças veem-se com
+  `git diff --no-index /usr/share/flatcar/etc /etc`.
+
+**Xenia Linux** (sobretudo exemplos do que evitar):
+
+- Uma só imagem `root.img` e uma cópia `root.img.bak`, sem slots nem rollback
+  automático: para voltar atrás edita-se a entrada do GRUB à mão.
+- O `foxupdate` lê um `Manifest.toml` com variantes, ramos e nomes de ficheiro,
+  mas compara a data de modificação do `root.img` local com o `Last-Modified`
+  do HTTP e não verifica checksums. Confirma a versão explícita e o SHA-256 do
+  nosso manifesto.
+- O GRUB carrega o kernel e o initramfs de dentro do `root.img` com
+  `loopback`, sem cópias à parte. Por testar com squashfs nas nossas máquinas
+  e no limite do GRUB em coreboot.
+- A atualização reinstala o GRUB a partir da imagem nova num chroot
+  (`grub-install` e `grub-mkconfig`), por isso o próprio bootloader também é
+  atualizado.
+- Têm um `post_update.sh` para migrações, mas o utilizador corre-o à mão
+  depois de reiniciar; não serve para iniciantes.
+
+**Consequências para a proposta:**
+
+1. `latest.json`: mantém-se. Servidor e canal em `/usr/share/d77/update.conf`,
+   com sobreposição em `/etc` e a opção `disabled`, como no Flatcar.
+2. Versão em uso: dentro da imagem, como no Flatcar; a data do ficheiro, como
+   no Xenia, não serve.
+3. Kernel e initramfs: o Xenia reforça a extração a partir da `root.sqfs`, ou
+   o `loopback` direto, por testar.
+4. `grubenv`: o modelo do Flatcar valida o desenho; um contador `tries` em vez
+   de uma só tentativa é opcional.
+5. Contas: confirmado pelo Flatcar.
+6. Novo: o `d77-mount-root.sh` passa a apagar do upper de `/etc` os ficheiros
+   iguais aos da imagem, com um ficheiro para desligar, como o Flatcar. O
+   `d77-update` deve também atualizar os binários do GRUB, não só o tema e o
+   `grub.cfg`, como o Xenia.
+
 ### Camada só da ISO
 
 A ISO live e o sistema instalado usam a mesma `root.sqfs`, por isso o Calamares não pode desinstalar nada dela.
@@ -473,6 +535,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      - Fora do âmbito: meter o utilizador humano num grupo novo que a imagem passe a exigir. Trata-se
        caso a caso no mesmo passo, se acontecer.
    - Configs alteradas pelo utilizador que a base muda depois: para a Technology Preview basta `d77-etc-diff`; o merge a 3 vias fica para depois.
+     Proposta de 04/10/2026, como no Flatcar: apagar do upper, a cada arranque, os ficheiros iguais aos da imagem (ver Referências: Flatcar e Xenia).
 2. ~~**`/var/db/xbps` no `/var` persistente**~~ → resolvido: bind só de leitura da imagem por cima do `/var`.
 3. **Initramfs do slot:** era de 202 MB, metade dela o firmware GSP da NVIDIA que o `nouveau` puxa. Agora sem o `nouveau`
    (as NVIDIA dos portáteis são quase sempre a segunda GPU; carrega da imagem logo a seguir, com o `efifb` a segurar o ecrã):
