@@ -483,6 +483,81 @@ Estudo do código-fonte dos dois projetos, para comparar com a proposta acima.
    `d77-update` deve também atualizar os binários do GRUB, não só o tema e o
    `grub.cfg`, como o Xenia.
 
+#### Referências: Fedora Silverblue e openSUSE MicroOS (04/10/2026)
+
+Estudo do código e da documentação do ostree, rpm-ostree, greenboot,
+transactional-update e health-checker. Nenhum dos dois atualiza com imagens
+inteiras, mas cada um resolve bem parte das nossas dificuldades.
+
+**Fedora Silverblue (ostree):**
+
+- **Publicação:** o repositório ostree são ficheiros estáticos por HTTP. O
+  ficheiro `refs/heads/<ramo>` tem o checksum da versão atual, com um `summary`
+  assinado; o cliente compara e descarrega só os ficheiros que mudaram, ou um
+  delta estático entre versões. É o modelo do `latest.json`. O `ostree` existe
+  no Void (2026.4).
+- **Atualização automática:** `AutomaticUpdatePolicy=` no `rpm-ostreed.conf`,
+  com `none`, `check` (só verifica), `stage` (descarrega e prepara o próximo
+  arranque) e `apply` (também reinicia).
+- **`/etc`:** junção a três no deploy. Os ficheiros não alterados seguem os
+  novos valores da imagem; os alterados ficam como o utilizador os deixou. O
+  nosso overlay, com a limpeza de ficheiros iguais do Flatcar, é equivalente.
+  `ostree admin config-diff` corresponde ao `d77-etc-diff`. Como o ostree copia
+  o `/etc` no deploy, precisa de repetir a junção ao desligar (*staged
+  deployments*); o nosso `/etc` é partilhado entre slots e não precisa disso.
+- **Contas:** contas de sistema em `/usr/lib/passwd`, lidas pelo `nss-altfiles`
+  (não serve no Void nem com musl). No build, o `preserve-passwd` reutiliza o
+  `passwd` da versão anterior para manter UIDs/GIDs entre builds, e o
+  `check-passwd` faz o build falhar se uma conta mudar. Ver o problema
+  conhecido n.º 9.
+- **Rollback automático (greenboot, não vem ligado no Silverblue):** antes do
+  reinício, `boot_counter=3` e `boot_success=0` no grubenv. O GRUB baixa o
+  contador a cada arranque; ao chegar a 0, arranca a entrada anterior e marca
+  `boot_counter=-1`, e o sistema completa o rollback. Se as verificações
+  passarem, `boot_success=1` e o contador é apagado. As verificações são
+  scripts em `check/required.d` (falha o arranque) e `check/wanted.d` (só
+  avisa), com `green.d` e `red.d` para depois do resultado. O script do GRUB
+  usa o módulo `increment`, encontrado no GRUB do Fedora (`rhboot/grub2`); não
+  foi possível confirmar se existe no GRUB 2.12 do Void.
+
+**openSUSE MicroOS e SLE Micro (transactional-update):**
+
+- **Atualização:** sem imagens. Cria um snapshot btrfs da raiz, corre o
+  `zypper dup` lá dentro e marca-o para o próximo arranque; a versão nova vem
+  dos metadados dos repositórios, com um timer diário.
+- **`/etc` e contas:** o `/etc` faz parte de cada snapshot (subvolume btrfs
+  desde a versão 5.0; antes um overlay). Como os pacotes são instalados numa
+  cópia do sistema real, as contas novas vão para o `passwd` verdadeiro. As
+  alterações feitas entre o snapshot e o reinício são recuperadas com o
+  `etc.syncpoint` e o serviço `transactional-update-sync-etc-state`. Não se
+  aplica a nós, que não corremos XBPS no cliente.
+- **Rollback (health-checker):** três passos que evitam ciclos de rollback.
+  (1) Snapshot novo que nunca arrancou bem falha uma verificação: volta ao
+  último snapshot bom. (2) Snapshot que já funcionou falha: provavelmente é
+  temporário, reinicia uma vez. (3) Volta a falhar: para os serviços
+  verificados e deixa a máquina ligada para se poder entrar e corrigir. Com
+  GRUB sem BLS, guarda o último snapshot bom em
+  `/var/lib/misc/health-check.state` e usa `health_checker_flag` no grubenv
+  para detetar um arranque que não chegou ao fim.
+
+**Consequências para a proposta:**
+
+1. O ficheiro de ramo do ostree confirma o `latest.json` estático.
+2. `update.conf` com política `none`, `check` ou `stage`; por omissão `stage`
+   com notificação no Plasma.
+3. `/etc`: com a limpeza de ficheiros iguais ficamos equivalentes ao ostree;
+   não é preciso *staging*.
+4. Contas: a junção por nome mantém-se e acrescenta-se a estabilidade dos UIDs
+   no build (problema conhecido n.º 9).
+5. Boot-ok: verificações em scripts, nossas em `/usr/lib/d77/check/` e do
+   utilizador em `/etc`, divididas em `required.d` e `wanted.d`.
+6. Rollback: os três passos do health-checker. Imagem nova falha → slot
+   anterior; slot confirmado falha → reinicia uma vez; depois para e espera.
+7. Contador no GRUB: manter `d77_try`, ou uma cadeia de `if`, enquanto não se
+   confirmar o `increment` no GRUB do Void.
+8. ostree no d77: daria downloads só do que mudou no SourceForge, mas é uma
+   mudança de arquitetura. Hipótese para depois de janeiro.
+
 ### Camada só da ISO
 
 A ISO live e o sistema instalado usam a mesma `root.sqfs`, por isso o Calamares não pode desinstalar nada dela.
@@ -550,6 +625,13 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 7. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
    Confirmado a 02/10: o Calamares 3.4.3 evita este caminho, usando `usermod -p` com o hash. O helper de teste continua a usar `chpasswd --crypt-method SHA512`.
 8. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
+9. **UIDs/GIDs de sistema mudam entre builds:** no `system_accounts` do Void o UID fixo é opcional. Só alguns pacotes o fixam
+   (`dbus:22`, `avahi:23`); `polkitd`, `_flatpak`, `sddm`, `_pipewire`, `colord`, `cups` e `rtkit` recebem o próximo livre,
+   pela ordem de instalação. Como cada imagem é construída do zero, a mesma conta pode mudar de número. A junção por nome
+   mantém a entrada antiga do utilizador, mas os ficheiros da imagem nova pertencem ao número novo e os de `/var` ao antigo.
+   Proposta (como o `preserve-passwd` do rpm-ostree): antes de instalar os pacotes, o `mkd77.sh` põe na rootfs o `passwd`,
+   `group`, `shadow` e `gshadow` da versão publicada anterior, guardados a cada versão; o build falha se o UID ou GID de
+   uma conta existente mudar, como o `check-passwd`.
 
 ## O que se aproveita do d77void
 
