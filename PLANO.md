@@ -314,6 +314,113 @@ inativo. O manifesto é o último ficheiro a ser renomeado, tornando o slot
 elegível para arranque. Na Technology Preview o manifesto não é assinado; a
 assinatura poderá ser acrescentada sem mudar os artefactos nem o `schema: 1`.
 
+#### Publicação, descoberta e rollback (proposta por fechar, 04/10/2026)
+
+O manifesto descreve uma versão, mas ainda faltam as peças que ligam o build ao
+sistema instalado. Esta proposta regista o percurso completo; cada ponto da
+lista "Por decidir" tem de ser fechado antes de escrever o `d77-update`.
+
+```
+build (tu)                       SourceForge                        sistema instalado
+mkd77.sh → ISO                   .../latest.json      ◄── 1. qual é a última versão?
+  LiveOS/squashfs.img ──►        .../20261103.1/
+  = root.sqfs                        root.sqfs        ◄── 2. descarrega para o slot inativo
+mkupdate.sh → manifest.json          vmlinuz              3. verifica tamanho e SHA-256
+                                     initramfs            4. grubenv: arrancar uma vez no novo
+                                     manifest.json        5. boot-ok → o novo passa a ser o normal
+```
+
+**Gerar a atualização.** A `LiveOS/squashfs.img` da ISO já é a `root.sqfs` do
+slot: a live e o sistema instalado usam a mesma imagem, e o `mkslotdisk.sh` e o
+Calamares instalam exatamente esse ficheiro. O kernel e o initramfs estão dentro
+dela, em `/boot`. Um script novo, `immutable/tools/mkupdate.sh`:
+
+1. extrai da ISO a `squashfs.img` como `root.sqfs`;
+2. monta-a e copia `boot/vmlinuz-*` e `boot/initramfs-*.img`, como o
+   `d77-install-slot` já faz;
+3. calcula tamanhos e SHA-256 e escreve o `manifest.json` com `schema: 1`;
+4. produz o diretório da versão, pronto a enviar. O `latest.json` só é
+   atualizado depois de todos os ficheiros da versão estarem no SourceForge.
+
+**Versão em uso.** O sistema instalado tem de saber que versão está a correr.
+Hoje não sabe: o `d77-install-slot` não escreve manifesto no slot A. Proposta:
+
+- o build grava a versão na própria imagem, como `IMAGE_VERSION=AAAAMMDD.N` no
+  `os-release` (o mesmo valor do manifesto, passado ao `mkd77.sh`);
+- o instalador e o `d77-update` deixam o manifesto em
+  `/slots/<A|B>/manifest.json`, como já previsto; a versão do `os-release`
+  serve de referência mesmo quando o manifesto falta.
+
+**Descobrir a versão nova.** Um ponteiro pequeno e de endereço fixo, por
+arquitetura e variante:
+
+```
+https://sourceforge.net/projects/d77void/files/immutable/x86_64/plasma/latest.json
+{"schema": 1, "version": "20261103.1"}
+```
+
+O `d77-update`:
+
+1. descarrega o `latest.json` e compara a versão com a que está a correr; se
+   não for maior, termina. A comparação é numérica, parte a parte
+   (`20261003.10` é maior que `20261003.9`), nunca de texto;
+2. descarrega `<versão>/manifest.json` e valida-o com as regras acima;
+3. confirma que há espaço livre na partição d77 para os três ficheiros;
+4. descarrega para `/run/d77/disk/slots/<inativo>/` com sufixo `.new`, seguindo
+   os redirects dos mirrors, verifica tamanho e SHA-256 e muda os nomes, com o
+   manifesto em último lugar;
+5. marca no `grubenv` o arranque único no slot novo e avisa no Plasma que é
+   preciso reiniciar.
+
+**Arranque único e rollback.** O `grub.cfg` atual só lê `d77_slot`. Proposta de
+variáveis no `grubenv`:
+
+- `d77_slot`: o slot confirmado, que arranca normalmente;
+- `d77_try`: o slot a experimentar no próximo arranque, escrito pelo `d77-update`;
+- `d77_trying`: o slot em experiência, escrito pelo GRUB.
+
+```
+load_env
+if [ -n "$d77_try" ]; then
+	set d77_boot=$d77_try
+	set d77_trying=$d77_try
+	set d77_try=
+	save_env d77_try d77_trying
+else
+	set d77_boot=$d77_slot
+fi
+# linux /slots/$d77_boot/vmlinuz ... d77.slot=$d77_boot
+```
+
+O GRUB apaga `d77_try` antes de arrancar, por isso cada tentativa acontece uma
+só vez. O `save_env` funciona na ESP (FAT) e no `/boot` em ext4 do modo BIOS.
+O serviço runit de boot-ok corre quando o SDDM está ativo:
+
+- se `d77_trying` for o slot em uso (`d77.slot` na linha do kernel), grava
+  `d77_slot=<esse slot>` e limpa `d77_trying`: a atualização fica confirmada;
+- se `d77_trying` indicar o outro slot, o arranque experimental falhou e o GRUB
+  voltou ao anterior; limpa `d77_trying` e avisa que a atualização falhou.
+
+Se o sistema novo bloquear antes do SDDM, o arranque seguinte já não tem
+`d77_try` e usa o `d77_slot` antigo. Os sistemas já instalados têm o `grub.cfg`
+antigo, por isso o `d77-update` tem de o reescrever (reaproveitando
+`write_grub_cfg` do `d77-install-slot`) antes da primeira atualização, tal como
+atualiza o tema.
+
+**Por decidir:**
+
+1. O caminho e o formato do `latest.json`.
+2. Onde fica a versão em uso: `IMAGE_VERSION` no `os-release`, manifesto no
+   slot, ou as duas (proposta: as duas).
+3. Descarregar `vmlinuz` e `initramfs` à parte, como prevê o `schema: 1`, ou
+   extraí-los da `root.sqfs` depois de a verificar, como faz o instalador. A
+   segunda opção poupa cerca de 110 MB por atualização e tira dois campos ao
+   manifesto.
+4. Os nomes das variáveis do `grubenv` acima.
+5. O problema conhecido n.º 1: utilizadores e grupos de sistema novos ficam
+   escondidos pelo `passwd`/`group` do `/state`. Tem de ser resolvido no
+   primeiro arranque de um slot novo, antes do boot-ok.
+
 ### Camada só da ISO
 
 A ISO live e o sistema instalado usam a mesma `root.sqfs`, por isso o Calamares não pode desinstalar nada dela.
@@ -439,7 +546,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    concluído: seis slides próprios apresentam apenas funções existentes e o
    branding usa agora o logótipo D77 em vez do ícone genérico do Calamares.
 4. Implementar `d77-update`, boot-ok e rollback automático, por esta ordem:
-   ~~definir o formato do manifesto~~; definir o estado A/B no `grubenv`;
+   ~~definir o formato do manifesto~~; fechar a proposta de publicação,
+   descoberta e rollback (secção Atualizações); definir o estado A/B no `grubenv`;
    acrescentar ao GRUB o arranque único e o fallback; instalar atomicamente a
    imagem, kernel e initramfs no slot inativo depois de validar os SHA-256;
    criar o serviço runit de boot-ok; e testar em VM tanto a confirmação como
