@@ -20,6 +20,7 @@ imagem read-only, trocada inteira nas atualizações, com rollback para a anteri
 - Remotes: `origin` (este repo) e `d77void` (original, para trazer correções com fetch/merge).
 - Tornar público ou transferir para a organização no lançamento.
 - Regra: código novo em ficheiros novos (`immutable/`); mexer o mínimo nos ficheiros herdados para os merges do `d77void` continuarem limpos.
+- Exceção (04/10/2026): o `README.md` e o `INSTALL.md` foram reescritos para o sistema imutável. Em merges do `d77void`, manter sempre as versões deste repositório.
 
 ## Modelo
 
