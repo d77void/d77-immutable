@@ -407,6 +407,26 @@ antigo, por isso o `d77-update` tem de o reescrever (reaproveitando
 `write_grub_cfg` do `d77-install-slot`) antes da primeira atualização, tal como
 atualiza o tema.
 
+**Entrada para o slot anterior.** O modelo prevê "d77void anterior → o outro
+slot (rollback manual)", mas o `grub.cfg` escrito pelo `d77-install-slot` só tem
+"d77void" e "factory /etc", ambas com `$d77_slot`: depois da primeira
+atualização não haveria forma de arrancar o outro slot à mão. O `write_grub_cfg`
+tem de acrescentar "d77void (versão anterior)": o GRUB calcula o outro slot (A
+↔ B) e só mostra a entrada quando existe `/slots/<outro>/manifest.json`, para
+não apresentar um slot vazio depois da instalação. É o equivalente ao submenu
+"All configurations" do NixOS.
+
+**Só funcionalidades do GRUB oficial.** O bloco `next_entry` do `00_header`
+oficial (usado pelo `grub-reboot`) arranca uma entrada uma vez e apaga a marca
+antes de arrancar, como o `d77_try`. O NixOS usa esse mesmo bloco com GRUB e não
+tem contador nem rollback automático: escolhe-se a geração anterior no submenu.
+O contador do greenboot depende dos comandos `increment`/`decrement`, que são um
+patch do Fedora: não existem no GRUB oficial (verificado num mirror da versão de
+desenvolvimento 2.11). O rollback automático do NixOS só existe com systemd-boot
+(`boot.loader.systemd-boot.bootCounting`, *Automatic Boot Assessment* com
+`systemd-bless-boot`), tal como no MicroOS com systemd-boot; depende do systemd
+e não serve com runit.
+
 **Por decidir:**
 
 1. O caminho e o formato do `latest.json`.
@@ -517,8 +537,8 @@ inteiras, mas cada um resolve bem parte das nossas dificuldades.
   passarem, `boot_success=1` e o contador é apagado. As verificações são
   scripts em `check/required.d` (falha o arranque) e `check/wanted.d` (só
   avisa), com `green.d` e `red.d` para depois do resultado. O script do GRUB
-  usa o módulo `increment`, encontrado no GRUB do Fedora (`rhboot/grub2`); não
-  foi possível confirmar se existe no GRUB 2.12 do Void.
+  usa o módulo `increment`, um patch do GRUB do Fedora (`rhboot/grub2`) que não
+  existe no GRUB oficial.
 
 **openSUSE MicroOS e SLE Micro (transactional-update):**
 
@@ -553,8 +573,9 @@ inteiras, mas cada um resolve bem parte das nossas dificuldades.
    utilizador em `/etc`, divididas em `required.d` e `wanted.d`.
 6. Rollback: os três passos do health-checker. Imagem nova falha → slot
    anterior; slot confirmado falha → reinicia uma vez; depois para e espera.
-7. Contador no GRUB: manter `d77_try`, ou uma cadeia de `if`, enquanto não se
-   confirmar o `increment` no GRUB do Void.
+7. Contador no GRUB: manter `d77_try`. O `increment` é um patch do Fedora e
+   não existe no GRUB oficial (ver "Só funcionalidades do GRUB oficial"); um
+   contador, se for preciso, faz-se com uma cadeia de `if`.
 8. ostree no d77: daria downloads só do que mudou no SourceForge, mas é uma
    mudança de arquitetura. Hipótese para depois de janeiro.
 
