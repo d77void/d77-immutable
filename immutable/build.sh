@@ -23,3 +23,24 @@ d77_accounts_dir() { # <arch> <variant>
 	[ -s "$dir/passwd" ] && [ -s "$dir/group" ] && echo "$dir"
 	return 0
 }
+
+# Installs d77-update with what it reads: the default configuration, with the
+# channel of this image (<arch>/<variant>), and the public key that signs
+# updates. Without the key d77-update refuses every update.
+d77_include_updater() { # <arch> <variant>
+	install -Dm755 ./immutable/d77-update "$INCLUDEDIR"/usr/bin/d77-update
+	install -d "$INCLUDEDIR"/usr/share/d77
+	cat >"$INCLUDEDIR"/usr/share/d77/update.conf <<-CONF
+	# d77-update defaults. Set any key in /etc/d77/update.conf to override it.
+	# POLICY: stage (download and prepare the next boot), check or disabled.
+	URL=https://downloads.sourceforge.net/project/d77void/immutable
+	CHANNEL=$1/$2
+	POLICY=stage
+	CONF
+	if [ -s ./immutable/keys/d77void-update.pub ]; then
+		install -m644 ./immutable/keys/d77void-update.pub "$INCLUDEDIR"/usr/share/d77/
+	else
+		echo "$PROGNAME: WARNING: no immutable/keys/d77void-update.pub," \
+			"d77-update in this image will refuse every update" >&2
+	fi
+}

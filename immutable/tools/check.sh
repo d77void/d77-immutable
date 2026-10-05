@@ -6,7 +6,8 @@
 # Runs shellcheck and a syntax check on every script of the immutable system,
 # then the tests in immutable/tests/. Prints one PASS or FAIL line per check
 # and a summary; exits 1 if anything failed. Takes a few seconds: run it
-# before every commit.
+# before every commit. Needs shellcheck, minisign, jq, curl, xorriso and
+# squashfs-tools (sudo xbps-install shellcheck minisign jq curl xorriso squashfs-tools).
 
 set -u
 cd "$(dirname "$0")/../.." || exit 2

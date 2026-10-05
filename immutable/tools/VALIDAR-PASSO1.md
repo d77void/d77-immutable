@@ -139,6 +139,14 @@ grep IMAGE_ /etc/os-release
 Esperado: `IMAGE_ID="d77void-plasma"` e `IMAGE_VERSION="$D.2"` (com a data
 real). Não é preciso instalar.
 
+Confirmar também que o `d77-update` vem na imagem, com o canal certo:
+
+```sh
+grep CHANNEL /usr/share/d77/update.conf     # CHANNEL=x86_64/plasma
+ls -l /usr/share/d77/d77void-update.pub      # a chave do passo 1
+d77-update check                             # erro de download é normal sem publicação
+```
+
 ## 7. Envio para o SourceForge (opcional, só com autorização)
 
 Só depois de a pessoa autorizar e indicar uma pasta de teste, por exemplo
@@ -152,6 +160,21 @@ immutable/tools/mkupdate.sh -k "$KEY" -o /tmp/upd-test \
 Objetivo: confirmar se o `rsync --mkpath` funciona no SourceForge (exige
 rsync 3.2.3 ou mais recente nos dois lados). Se falhar por causa do
 `--mkpath`, registar o erro; a correção é criar a pasta antes por `sftp`.
+
+Depois do envio, confirmar que o `d77-update` consegue ler a pasta de teste
+pelos mirrors do SourceForge, a partir da sessão live da `$ISO1` (versão mais
+antiga) numa VM com rede:
+
+```sh
+sudo mkdir -p /etc/d77
+echo 'URL=https://downloads.sourceforge.net/project/d77void/immutable-test' |
+	sudo tee /etc/d77/update.conf
+d77-update check      # esperado: available $D.2
+```
+
+Se falhar, registar a mensagem e a saída de
+`curl -sSIL https://downloads.sourceforge.net/project/d77void/immutable-test/x86_64/plasma/latest.json`,
+que mostra os redirecionamentos.
 
 Confirmar também a retenção, que usa `rsync --list-only` e `--delete` com um
 filtro por versão: publicar para a mesma pasta de teste quatro versões

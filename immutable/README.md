@@ -171,3 +171,12 @@ Para confirmar o que um build pôs na ISO (versão, kernel, contas):
 `immutable/tools/check-update-build.sh <iso> [<versão>] [immutable/accounts/x86_64/plasma]`.
 O procedimento completo de validação numa máquina real está em
 `immutable/tools/VALIDAR-PASSO1.md`.
+
+## Verificar se há atualizações
+
+`d77-update check` diz se há uma versão mais recente publicada: escreve
+`available <versão>`, `current <versão>` ou `disabled`. Lê o `URL`, o
+`CHANNEL` e a `POLICY` de `/usr/share/d77/update.conf`, que podem ser
+alterados em `/etc/d77/update.conf`, e só aceita ficheiros assinados com a
+chave de `/usr/share/d77/d77void-update.pub`. Ainda não descarrega nada: o
+download para o slot inativo é o passo seguinte.

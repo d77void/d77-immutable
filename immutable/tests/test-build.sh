@@ -26,4 +26,17 @@ t_eq "seed needs passwd and group" "" "$(d77_accounts_dir x86_64 plasma)"
 echo 'root:x:0:' >immutable/accounts/x86_64/plasma/group
 t_eq "seed found" "$(pwd -P)/immutable/accounts/x86_64/plasma" "$(d77_accounts_dir x86_64 plasma)"
 
+# d77_include_updater puts d77-update, its configuration and the key in the image.
+INCLUDEDIR=$T_TMP/upd
+mkdir -p "$INCLUDEDIR"
+warn=$(cd "$REPO" && d77_include_updater x86_64 plasma 2>&1)
+t_ok "d77-update installed executable" test -x "$INCLUDEDIR/usr/bin/d77-update"
+t_eq "channel of the image" CHANNEL=x86_64/plasma "$(grep '^CHANNEL=' "$INCLUDEDIR/usr/share/d77/update.conf")"
+t_eq "default policy" POLICY=stage "$(grep '^POLICY=' "$INCLUDEDIR/usr/share/d77/update.conf")"
+if [ -s "$REPO/immutable/keys/d77void-update.pub" ]; then
+	t_ok "public key installed" test -s "$INCLUDEDIR/usr/share/d77/d77void-update.pub"
+else
+	t_ok "warns when the public key is missing" grep -q 'no immutable/keys/d77void-update.pub' <<<"$warn"
+fi
+
 t_done

@@ -514,7 +514,22 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `latest.json` novo com o mesmo tamanho e a mesma hora do anterior não era
    enviado pelo `rsync`, que agora compara o conteúdo (`--checksum`).
 2. Novembro, lado da máquina: limpezas no initramfs, `grub.cfg` novo, boot-ok,
-   `d77-update` e notificação.
+   `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
+   (`immutable/d77-update`), instalado na imagem com `/usr/share/d77/update.conf`
+   (canal da imagem, `URL` por omissão
+   `https://downloads.sourceforge.net/project/d77void/immutable`, `POLICY=stage`)
+   e com a chave pública quando existir; o pacote `minisign` entrou na imagem.
+   Descarrega o `latest.json` e a assinatura, verifica a assinatura e o
+   comentário assinado (canal, versão e "latest", para recusar ficheiros
+   assinados para outro canal ou como manifesto), o `schema`, a arquitetura e a
+   variante, e compara com o `IMAGE_VERSION` em uso. Não toca em discos nem no
+   GRUB. Testado em `immutable/tests/test-update.sh` com servidores locais
+   (`file://`), incluindo ponta a ponta contra o que o `mkupdate.sh` publica.
+   Por confirmar no SourceForge real: se o endereço `downloads.sourceforge.net`
+   serve os ficheiros por redirecionamento para mirrors em HTTPS (o `curl` só
+   aceita redirecionamentos HTTPS) e quanto tempo um `latest.json` novo demora a
+   chegar aos mirrors; o passo de download terá de tolerar um `latest.json` que
+   aponte para uma versão ainda não replicada.
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com
    initramfs estragado volta sozinho ao anterior; corte de energia a meio do
    download; assinatura errada recusada; UID alterado faz falhar o build),
