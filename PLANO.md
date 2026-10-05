@@ -567,8 +567,9 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    preservados, `-n 0` mantém todas). O teste apanhou e corrigiu um erro: um
    `latest.json` novo com o mesmo tamanho e a mesma hora do anterior não era
    enviado pelo `rsync`, que agora compara o conteúdo (`--checksum`).
-2. Novembro, lado da máquina: limpezas no initramfs, `grub.cfg` novo, boot-ok,
-   `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
+2. Novembro, lado da máquina: ~~limpezas no initramfs~~ (feitas e testadas em
+   arranque real a 05/10/2026, ver "Problemas conhecidos", 1), `grub.cfg` novo,
+   boot-ok, `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
    (`immutable/d77-update`), instalado na imagem com `/usr/share/d77/update.conf`
    (canal da imagem, `URL` por omissão
    `https://downloads.sourceforge.net/project/d77void/immutable`, `POLICY=stage`)
@@ -699,8 +700,18 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
        password trocava o symlink por um ficheiro normal.
      - Fora do âmbito: meter o utilizador humano num grupo novo que a imagem passe a exigir. Trata-se
        caso a caso no mesmo passo, se acontecer.
+     - **Feito a 05/10/2026** (`9d4c241e`, `d77_merge_accounts` em
+       `immutable/dracut/90d77-immutable/d77-etc-lib.sh`, 22 testes em `immutable/tests/test-etc.sh`).
+       **Testado em arranque real (QEMU, UEFI):** com a conta `chrony` retirada dos quatro ficheiros
+       persistentes, o arranque devolveu-a com o mesmo UID 999 e GID 998 da imagem, também no `shadow`
+       e no `gshadow`, e o login continuou a funcionar.
    - Configs alteradas pelo utilizador que a base muda depois: para a Technology Preview basta `d77-etc-diff`; o merge a 3 vias fica para depois.
      Proposta de 04/10/2026, como no Flatcar: apagar do upper, a cada arranque, os ficheiros iguais aos da imagem (ver `docs/referencias-atualizacoes.md`).
+     **Feito a 05/10/2026** (`d77_etc_dedup`, antes de montar o overlay do `/etc`, porque o upper não pode
+     mudar debaixo de um overlay montado; iguais em conteúdo, permissões e dono; `/etc/.d77-no-dedup`
+     desliga; não corre no arranque de fábrica). **Testado em arranque real:** uma cópia do `sudo.conf`
+     igual à da imagem saiu do upper e o `hostname` alterado ficou. Também saíram as cópias `group-` e
+     `gshadow-` que o `useradd` deixa, por serem iguais às da imagem.
 2. ~~**`/var/db/xbps` no `/var` persistente**~~ → resolvido: bind só de leitura da imagem por cima do `/var`.
 3. **Initramfs do slot:** era de 202 MB, metade dela o firmware GSP da NVIDIA que o `nouveau` puxa. Agora sem o `nouveau`
    (as NVIDIA dos portáteis são quase sempre a segunda GPU; carrega da imagem logo a seguir, com o `efifb` a segurar o ecrã):
