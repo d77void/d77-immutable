@@ -5,17 +5,29 @@
 #   d77-update check     tells whether a newer version is published:
 #                        prints "current <version>", "available <version>"
 #                        or "disabled", and exits 0; any error exits 1.
+#   d77-update stage     as root: downloads a newer version into the inactive
+#                        slot, verifies it and asks GRUB to try it once on the
+#                        next boot. Prints "current <version>", "staged
+#                        <version>", "available <version>" (POLICY=check) or
+#                        "disabled"; any error exits 1.
 #
 # Reads URL, CHANNEL and POLICY from /usr/share/d77/update.conf, each one
 # overridable in /etc/d77/update.conf. Trusts only files signed with the key
-# in /usr/share/d77/d77void-update.pub. Downloading into the inactive slot
-# comes in a later step.
+# in /usr/share/d77/d77void-update.pub. Never writes to the running slot, and
+# only stages while the running slot is the confirmed one (d77_slot): the
+# inactive slot is then the previous version, never a slot still needed to
+# fall back to.
 
 # Overridable by tests.
 : "${D77_CONF_SYS:=/usr/share/d77/update.conf}"
 : "${D77_CONF_ETC:=/etc/d77/update.conf}"
 : "${D77_KEY:=/usr/share/d77/d77void-update.pub}"
 : "${D77_OS_RELEASE:=/etc/os-release}"
+: "${D77_CMDLINE:=/proc/cmdline}"
+: "${D77_DISK:=/run/d77/disk}"
+: "${D77_RUN:=/run/d77}"
+: "${D77_GRUBENVS:=/boot/efi/boot/grub/grubenv /boot/grub/grubenv}"
+: "${D77_SPARE_MB:=256}"   # room kept free on the d77 partition
 
 die() {
 	echo "d77-update: $*" >&2
@@ -23,7 +35,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,13s/^# \{0,1\}//p' "$0"
+	sed -n '2,21s/^# \{0,1\}//p' "$0"
 	exit 1
 }
 
@@ -86,34 +98,211 @@ latest_version() { # <latest.json> <channel>
 	printf '%s\n' "$v"
 }
 
-cmd_check() {
-	local url channel policy current work latest version
+# Checked configuration, as "<url> <channel>"; exits after printing
+# "disabled" when POLICY=disabled.
+settings() {
+	local url channel policy
 	policy=$(conf POLICY)
 	case "${policy:-stage}" in
-		disabled) echo disabled; return 0 ;;
+		disabled) echo disabled; exit 0 ;;
 		check|stage) ;;
 		*) die "unknown POLICY '$policy'" ;;
 	esac
 	url=$(conf URL) channel=$(conf CHANNEL)
 	[ -n "$url" ] || die "no URL configured"
 	[[ $channel =~ ^[a-z0-9_-]+/[a-z0-9-]+$ ]] || die "invalid CHANNEL '$channel'"
+	printf '%s %s\n' "$url" "$channel"
+}
+
+# Latest published version of <channel>, from its signed latest.json,
+# downloaded into <work dir>.
+published_version() { # <url> <channel> <work dir>
+	local latest=$3/latest.json version
+	fetch "$1/$2/latest.json" "$latest"
+	fetch "$1/$2/latest.json.minisig" "$latest.minisig"
+	version=$(jq -r '.version // empty' "$latest" 2>/dev/null)
+	verify "$latest" "d77void $2 $version latest"
+	latest_version "$latest" "$2"
+}
+
+cmd_check() {
+	local cfg url channel current work version
+	cfg=$(settings) || exit 1
+	[ "$cfg" = disabled ] && { echo disabled; return 0; }
+	url=${cfg% *} channel=${cfg#* }
 	current=$(current_version) || exit 1
 
 	work=$(mktemp -d)
 	# shellcheck disable=SC2064 # expand $work now, while it is set
 	trap "rm -rf '$work'" EXIT
-	latest="$work/latest.json"
-	fetch "$url/$channel/latest.json" "$latest"
-	fetch "$url/$channel/latest.json.minisig" "$latest.minisig"
-	version=$(jq -r '.version // empty' "$latest" 2>/dev/null)
-	verify "$latest" "d77void $channel $version latest"
-	version=$(latest_version "$latest" "$channel") || exit 1
+	version=$(published_version "$url" "$channel" "$work") || exit 1
 
 	if newer "$version" "$current"; then
 		echo "available $version"
 	else
 		echo "current $current"
 	fi
+}
+
+# Validates a verified manifest.json of <version> for <channel>: the rules
+# of PLANO.md (Manifesto de atualização), one file named root.sqfs.
+check_manifest() { # <manifest.json> <channel> <version>
+	jq -e --arg a "${2%/*}" --arg v "${2#*/}" --arg ver "$3" '
+		.schema == 1 and .version == $ver and .arch == $a and .variant == $v
+		and (.published | type == "string")
+		and (.files | keys) == ["root"]
+		and .files.root.name == "root.sqfs"
+		and (.files.root.size | type == "number" and . > 0 and . == floor)
+		and (.files.root.sha256 | type == "string" and test("^[0-9a-f]{64}$"))
+	' "$1" >/dev/null 2>&1 || die "manifest.json of $3 is not a valid schema 1 manifest for $2"
+}
+
+# Value of kernel argument $1 (name=value), empty when absent.
+cmdline_arg() {
+	local arg args
+	read -r -a args <"$D77_CMDLINE"
+	for arg in "${args[@]}"; do
+		case $arg in "$1"=*) printf '%s\n' "${arg#*=}"; return ;; esac
+	done
+}
+
+other_slot() { if [ "$1" = A ]; then echo B; else echo A; fi; }
+
+# The grubenv in use: on the ESP in UEFI, in the d77 partition's /boot in BIOS.
+find_grubenv() {
+	local f
+	for f in $D77_GRUBENVS; do
+		[ -f "$f" ] && { printf '%s\n' "$f"; return 0; }
+	done
+	return 1
+}
+
+env_get() { grub-editenv "$2" list | sed -n "s/^$1=//p"; }
+
+# Version recorded in a slot's manifest.json, empty when there is none.
+slot_version() { jq -r '.version // empty' "$1/manifest.json" 2>/dev/null; }
+
+# Free space on the d77 partition, in MiB.
+free_mb() { df -Pm "$D77_DISK" | awk 'NR == 2 { print $4 }'; }
+
+# Downloads a large file, resuming a partial download left by an earlier run.
+# Gives up when the transfer stalls (under 1 KiB/s for 2 minutes), not after
+# a fixed time: an image takes long on a slow line.
+fetch_big() { # <url> <file>
+	curl -fsSL --proto '=https,file' --proto-redir '=https' --retry 3 \
+		--speed-limit 1024 --speed-time 120 -C - -o "$2" "$1" ||
+		die "cannot download $1"
+}
+
+# Opens an image read-only at <dir> and closes it again. Tests replace
+# these two, since mounting needs root.
+open_image() { mount -o loop,ro "$1" "$2"; }   # <root.sqfs> <dir>
+close_image() { umount "$1"; }                  # <dir>
+
+# Copies the kernel and initramfs out of a verified image into <slot dir>
+# (as .new files) and checks that the image is the version it claims to be.
+extract_boot() { # <root.sqfs> <slot dir> <version>
+	local mnt kernels kernel kver ver err=
+	mnt=$(mktemp -d)
+	open_image "$1" "$mnt" || { rmdir "$mnt"; die "cannot open the new image"; }
+	kernels=("$mnt"/boot/vmlinuz-*)
+	kernel=${kernels[0]} kver=${kernel##*/vmlinuz-}
+	ver=$(kv IMAGE_VERSION "$mnt/usr/lib/d77void-os-release")
+	if [ ! -f "$kernel" ] || [ ! -f "$mnt/boot/initramfs-$kver.img" ]; then
+		err="no kernel or initramfs in the new image"
+	elif [ "$ver" != "$3" ]; then
+		err="the new image says it is version '$ver', not $3"
+	elif ! cp "$kernel" "$2/vmlinuz.new" || ! cp "$mnt/boot/initramfs-$kver.img" "$2/initramfs.new"; then
+		err="cannot copy the kernel and initramfs"
+	fi
+	close_image "$mnt"
+	rm -rf "$mnt"
+	[ -z "$err" ] || die "$err"
+}
+
+cmd_stage() {
+	local cfg url channel current work version booted slot env confirmed size sha part
+	cfg=$(settings) || exit 1
+	[ "$cfg" = disabled ] && { echo disabled; return 0; }
+	url=${cfg% *} channel=${cfg#* }
+	current=$(current_version) || exit 1
+
+	booted=$(cmdline_arg d77.slot)
+	[ -n "$booted" ] || die "not an installed system (no d77.slot on the kernel command line)"
+	[ -d "$D77_DISK/slots" ] || die "no d77 partition at $D77_DISK"
+	env=$(find_grubenv) || die "no grubenv found"
+	slot=$D77_DISK/slots/$(other_slot "$booted")
+
+	work=$(mktemp -d)
+	# shellcheck disable=SC2064 # expand $work now, while it is set
+	trap "rm -rf '$work'" EXIT
+	version=$(published_version "$url" "$channel" "$work") || exit 1
+	if ! newer "$version" "$current"; then
+		echo "current $current"
+		return 0
+	fi
+	if [ "$(conf POLICY)" = check ]; then
+		echo "available $version"
+		return 0
+	fi
+
+	# Already staged and waiting for a reboot: nothing to do.
+	if [ "$(env_get d77_try "$env")" = "${slot##*/}" ] && [ "$(slot_version "$slot")" = "$version" ]; then
+		echo "staged $version"
+		return 0
+	fi
+	confirmed=$(env_get d77_slot "$env")
+	[ "$confirmed" = "$booted" ] && [ -z "$(env_get d77_trying "$env")" ] ||
+		die "slot $booted is not confirmed yet (d77_slot=$confirmed): not staging over the slot to fall back to"
+	# An older version staged and not booted yet is replaced: first make sure
+	# GRUB will not try the slot while it is being rewritten.
+	if [ -n "$(env_get d77_try "$env")" ]; then
+		grub-editenv "$env" unset d77_try || die "cannot write $env"
+		sync
+	fi
+
+	fetch "$url/$channel/$version/manifest.json" "$work/manifest.json"
+	fetch "$url/$channel/$version/manifest.json.minisig" "$work/manifest.json.minisig"
+	verify "$work/manifest.json" "d77void $channel $version manifest"
+	check_manifest "$work/manifest.json" "$channel" "$version"
+	size=$(jq -r .files.root.size "$work/manifest.json")
+	sha=$(jq -r .files.root.sha256 "$work/manifest.json")
+
+	# From here on the inactive slot is being replaced: without its manifest
+	# GRUB no longer offers it as the previous version.
+	mkdir -p "$slot"
+	rm -f "$slot/manifest.json" "$slot"/*.new
+	part=$slot/root.sqfs.$version.part
+	find "$slot" -maxdepth 1 -name 'root.sqfs.*.part' ! -name "${part##*/}" -delete
+	local have=0 need
+	[ -f "$part" ] && have=$(stat -c %s "$part")
+	need=$(( (size - have) / 1048576 + 200 + D77_SPARE_MB ))
+	if [ "$(free_mb)" -lt "$need" ]; then
+		rm -f "$slot/root.sqfs" "$slot/vmlinuz" "$slot/initramfs"
+		[ "$(free_mb)" -ge "$need" ] || die "not enough space on the d77 partition (need ${need} MiB)"
+	fi
+
+	fetch_big "$url/$channel/$version/root.sqfs" "$part"
+	[ "$(stat -c %s "$part")" = "$size" ] || { rm -f "$part"; die "root.sqfs of $version has the wrong size"; }
+	[ "$(sha256sum "$part" | cut -d' ' -f1)" = "$sha" ] || { rm -f "$part"; die "root.sqfs of $version does not match its SHA-256"; }
+
+	extract_boot "$part" "$slot" "$version"
+	sync
+	mv "$part" "$slot/root.sqfs"
+	mv "$slot/vmlinuz.new" "$slot/vmlinuz"
+	mv "$slot/initramfs.new" "$slot/initramfs"
+	sync
+	# Last: the manifest makes the slot complete.
+	cp "$work/manifest.json" "$slot/manifest.json.new"
+	sync
+	mv "$slot/manifest.json.new" "$slot/manifest.json"
+	sync
+
+	grub-editenv "$env" set "d77_try=${slot##*/}" || die "cannot write $env"
+	sync
+	mkdir -p "$D77_RUN"
+	echo "$version" >"$D77_RUN/update-ready"
+	echo "staged $version"
 }
 
 # Tests source this file with D77_SOURCED=1 to get only the functions.
@@ -125,5 +314,13 @@ for tool in curl jq minisign; do
 done
 case "${1:-}" in
 	check) cmd_check ;;
+	stage)
+		[ "$(id -u)" -eq 0 ] || die "stage must run as root"
+		command -v grub-editenv >/dev/null || die "grub-editenv is required"
+		mkdir -p "$D77_RUN"
+		exec 9>"$D77_RUN/update.lock"
+		flock -n 9 || die "another d77-update is running"
+		cmd_stage
+		;;
 	*) usage ;;
 esac

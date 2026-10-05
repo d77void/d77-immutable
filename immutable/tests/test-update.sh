@@ -108,4 +108,103 @@ t_ok "root.sqfs uploaded" test -s "$T_TMP/sf/immutable/x86_64/plasma/20261103.1/
 code=$(grep -v '^[[:space:]]*#' "$REPO/immutable/tools/mkupdate.sh")
 t_no "the upload never uses --mkpath" grep -q -- '--mkpath' <<<"$code"
 
+# stage: from what mkupdate.sh published in $T_TMP/pub (20261103.1) into a
+# fake d77 partition, running 20261101.1 from slot A. Mounting needs root, so
+# the image is opened with unsquashfs here.
+# shellcheck disable=SC2317,SC2329 # called by extract_boot in d77-update
+open_image() { rmdir "$2" && unsquashfs -q -d "$2" "$1" >/dev/null; }
+# shellcheck disable=SC2317,SC2329
+close_image() { :; }
+printf 'URL=file://%s/pub\n' "$T_TMP" >"$D77_CONF_ETC"
+D77_DISK=$T_TMP/disk D77_RUN=$T_TMP/run D77_CMDLINE=$T_TMP/cmdline D77_GRUBENVS=$T_TMP/disk/boot/grub/grubenv
+genv=$D77_GRUBENVS
+# fresh_disk: slot A installed and confirmed, slot B empty.
+fresh_disk() {
+	rm -rf "$D77_DISK" "$D77_RUN"
+	mkdir -p "$D77_DISK/slots/A" "$D77_DISK/boot/grub"
+	echo old >"$D77_DISK/slots/A/root.sqfs"
+	grub-editenv "$genv" create; grub-editenv "$genv" set d77_slot=A
+	echo "BOOT_IMAGE=/slots/A/vmlinuz root=d77:UUID=1 d77.slot=A quiet" >"$D77_CMDLINE"
+}
+stage() { cmd_stage 2>&1; }
+genv_list() { grub-editenv "$genv" list | grep -v '=$' | tr '\n' ' '; }
+B=$D77_DISK/slots/B pub=$T_TMP/pub/x86_64/plasma/20261103.1
+
+fresh_disk
+echo 'POLICY=check' >>"$D77_CONF_ETC"
+t_eq "POLICY=check only reports" "available 20261103.1" "$(stage)"
+t_no "and downloads nothing" test -e "$B/root.sqfs"
+printf 'URL=file://%s/pub\n' "$T_TMP" >"$D77_CONF_ETC"
+
+t_eq "stage downloads the new version" "staged 20261103.1" "$(stage)"
+t_ok "image in the inactive slot" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
+t_eq "kernel extracted from the image" k "$(cat "$B/vmlinuz" 2>/dev/null)"
+t_eq "initramfs extracted from the image" i "$(cat "$B/initramfs" 2>/dev/null)"
+t_ok "manifest written to the slot" cmp -s "$pub/manifest.json" "$B/manifest.json"
+t_eq "GRUB asked to try slot B once" "d77_slot=A d77_try=B " "$(genv_list)"
+t_eq "update-ready left for the notification" 20261103.1 "$(cat "$D77_RUN/update-ready" 2>/dev/null)"
+t_eq "no partial files left" "" "$(cd "$B" && ls -- *.part *.new 2>/dev/null)"
+t_eq "the running slot is untouched" old "$(cat "$D77_DISK/slots/A/root.sqfs")"
+touch -d '2000-01-01' "$B/root.sqfs"
+t_eq "a second run sees it is staged" "staged 20261103.1" "$(stage)"
+t_eq "and downloads nothing again" 2000 "$(date -r "$B/root.sqfs" +%Y)"
+
+# Never over the slot to fall back to.
+fresh_disk
+grub-editenv "$genv" set d77_slot=B d77_trying=A
+t_no "refused while the running slot is on trial" stage
+t_no "and the other slot is left alone" test -e "$B/manifest.json"
+
+# A newer version replaces one staged and not booted yet.
+fresh_disk
+mkdir -p "$B"; echo '{"version": "20261102.1"}' >"$B/manifest.json"; grub-editenv "$genv" set d77_try=B
+t_eq "an older staged version is replaced" "staged 20261103.1" "$(stage)"
+t_ok "with the new image" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
+
+# Interrupted download: resumed, then verified.
+fresh_disk
+mkdir -p "$B"; head -c 1000 "$pub/root.sqfs" >"$B/root.sqfs.20261103.1.part"
+echo stale >"$B/root.sqfs.20261020.1.part"
+t_eq "a partial download is resumed" "staged 20261103.1" "$(stage)"
+t_ok "and the result is the published image" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
+t_no "parts of other versions removed" test -e "$B/root.sqfs.20261020.1.part"
+
+# A damaged image on the server is refused and nothing is left to boot.
+fresh_disk
+cp -r "$T_TMP/pub" "$T_TMP/bad"
+printf 'URL=file://%s/bad\n' "$T_TMP" >"$D77_CONF_ETC"
+img=$T_TMP/bad/x86_64/plasma/20261103.1/root.sqfs
+printf '%s' "$(head -c 100 "$img" | tail -c 1 | tr '\000-\377' '\001-\377\000')" |
+	dd of="$img" bs=1 seek=99 conv=notrunc status=none
+t_eq "damaged image keeps its size" "$(stat -c %s "$pub/root.sqfs")" "$(stat -c %s "$img")"
+t_no "damaged image refused" stage
+t_ok "for its SHA-256" grep -q 'does not match its SHA-256' <<<"$(stage)"
+head -c 1000 "$pub/root.sqfs" >"$img"
+t_ok "a truncated image refused for its size" grep -q 'has the wrong size' <<<"$(stage)"
+t_no "no manifest, so the slot is not offered" test -e "$B/manifest.json"
+t_eq "GRUB not asked to try anything" "d77_slot=A " "$(genv_list)"
+t_eq "the damaged download is deleted" "" "$(cd "$B" && ls -- *.part 2>/dev/null)"
+
+# An image whose own os-release names another version is refused.
+fresh_disk
+rm -rf "$T_TMP/bad"; cp -r "$T_TMP/pub" "$T_TMP/bad"
+( D77_SOURCED=1; extract_boot "$pub/root.sqfs" "$T_TMP" 20261199.1 ) 2>"$T_TMP/err"
+t_ok "image claiming another version refused" grep -q "says it is version '20261103.1'" "$T_TMP/err"
+
+# A manifest that breaks the rules is refused even when signed.
+d=$T_TMP/bad/x86_64/plasma/20261103.1
+jq '.files.root.name = "../../etc/passwd"' "$pub/manifest.json" >"$d/manifest.json"
+rm -f "$d/manifest.json.minisig"
+minisign -S -s "$T_TMP/k.key" -m "$d/manifest.json" -t "d77void x86_64/plasma 20261103.1 manifest" >/dev/null
+t_no "signed manifest with another file name refused" stage
+cp "$pub/manifest.json" "$d/manifest.json"; rm -f "$d/manifest.json.minisig"
+minisign -S -s "$T_TMP/k.key" -m "$d/manifest.json" -t "d77void x86_64/plasma 20261102.1 manifest" >/dev/null
+t_no "manifest signed for another version refused" stage
+
+# Not an installed system.
+fresh_disk
+echo "BOOT_IMAGE=/boot/vmlinuz root=live:CDLABEL=x" >"$D77_CMDLINE"
+printf 'URL=file://%s/pub\n' "$T_TMP" >"$D77_CONF_ETC"
+t_no "live session refused" stage
+
 t_done

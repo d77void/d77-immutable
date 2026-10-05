@@ -600,6 +600,32 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    aceita redirecionamentos HTTPS) e quanto tempo um `latest.json` novo demora a
    chegar aos mirrors; o passo de download terá de tolerar um `latest.json` que
    aponte para uma versão ainda não replicada.
+   **`d77-update stage` feito a 05/10/2026** (como root; trancado com `flock`
+   em `/run/d77/update.lock`). Só prepara quando o slot em uso é o confirmado
+   (`d77_slot`) e não há `d77_trying`: o slot inativo é então a versão anterior,
+   nunca o slot para onde se volta. Descarrega e verifica o manifesto assinado
+   (comentário "manifest" e regras do "Manifesto de atualização"), apaga o
+   manifesto do slot inativo (deixa de aparecer como "versão anterior"), liberta
+   a imagem antiga só se faltar espaço (ficam sempre 256 MiB livres), descarrega
+   a `root.sqfs` para `root.sqfs.<versão>.part` com retoma (`curl -C -`, desiste
+   se o débito ficar abaixo de 1 KiB/s durante 2 minutos), verifica tamanho e
+   SHA-256, monta-a só de leitura para tirar o kernel e o initramfs e confirmar
+   que o `IMAGE_VERSION` de dentro é o anunciado, muda os nomes, escreve o
+   manifesto em último lugar, grava `d77_try` e deixa `/run/d77/update-ready`.
+   Uma versão preparada e ainda não arrancada é substituída por outra mais nova;
+   correr outra vez sem novidades não volta a descarregar. 32 testes novos em
+   `immutable/tests/test-update.sh` (imagem estragada, imagem cortada, retoma,
+   manifesto assinado com nome de ficheiro ou versão errados, slot por confirmar,
+   live). **Teste real de ponta a ponta em QEMU (05/10/2026):** numa instalação
+   da `20261005.0`, o `stage` foi buscar ao SourceForge a `20261005.2` publicada
+   (2,8 GB em 11 min 47 s por cabo, cerca de 4 MB/s, pelos redirecionamentos HTTPS
+   para os mirrors); o arranque seguinte foi para o slot B com essa versão; como
+   ela é anterior ao boot-ok, ninguém a confirmou, e o reboot seguinte voltou
+   sozinho ao A, com o boot-ok a registar "slot B failed its trial" e a deixar
+   `/run/d77/update-failed`. Fica por fazer: o serviço runit que corre o `stage`
+   de 6 em 6 horas, a notificação no Plasma e reescrever o `grub.cfg` dos
+   sistemas instalados antes do `grub.cfg` novo (para a Technology Preview não é
+   preciso: todas as instalações já o têm).
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com
    initramfs estragado volta sozinho ao anterior; corte de energia a meio do
    download; assinatura errada recusada; UID alterado faz falhar o build),
