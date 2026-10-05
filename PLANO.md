@@ -664,7 +664,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
    e o disco precisa de espaço para dois slots (~6 GB) + `/state` + `/home`. Deltas ficam fora do âmbito.
 5. **sshd desativado por omissão:** fica instalado, mas uma imagem para iniciantes (e a ISO live) não deve expor ssh.
-6. **Menu do GRUB sem contagem visível:** o tema d77 não mostra a contagem dos 5 s, por isso o menu passa despercebido.
+6. ~~**Menu do GRUB sem contagem visível**~~ → não é problema (05/10/2026): o menu espera 5 s antes de arrancar e o tema mostra essa contagem numa barra de progresso. O aspeto fica como está, por decisão do Daniel.
 7. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
    Confirmado a 02/10: o Calamares 3.4.3 evita este caminho, usando `usermod -p` com o hash. O helper de teste continua a usar `chpasswd --crypt-method SHA512`.
 8. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
