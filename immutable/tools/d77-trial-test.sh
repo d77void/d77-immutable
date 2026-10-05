@@ -110,7 +110,7 @@ result() {
 	rm -f "$D77_STATE"
 	say ""
 	if [ "$status" -eq 0 ]; then
-		say "ALL PASSED. The machine now boots slot $trial (same version); slot $booted is the previous version."
+		say "ALL PASSED. The machine now boots slot $trial (same version); slot $(other_slot "$trial") is the previous version."
 	else
 		say "SOME STEPS FAILED. Send a photo of this screen."
 	fi
