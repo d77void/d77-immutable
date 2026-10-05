@@ -578,8 +578,8 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `/etc/d77/check/required.d`, sem confirmação, com regresso ao slot anterior e
    `/run/d77/update-failed`; e `save_env` retirado do `grub.cfg`, com o boot-ok
    a apanhar o `d77_try` por apagar e a confirmar. Espera que o SDDM esteja
-   ativo há 15 s seguidos; falta o teste em bare metal com
-   `immutable/tools/d77-trial-test.sh`), `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
+   ativo há 15 s seguidos; confirmado em bare metal Legacy BIOS a 05/10/2026,
+   falta UEFI), `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
    (`immutable/d77-update`), instalado na imagem com `/usr/share/d77/update.conf`
    (canal da imagem, `URL` por omissão
    `https://downloads.sourceforge.net/project/d77void/immutable`, `POLICY=stage`)
@@ -751,7 +751,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    frente do disco. Com uma NVRAM gravável (`-drive if=pflash,file=vars.fd`, cópia de
    `edk2-i386-vars.fd`), a gravação ficou em **11 de 11** arranques: SATA (AHCI) 3/3, NVMe 3/3, virtio 5/5, e
    o `NvVars` não voltou a aparecer. Procedimento corrigido em `immutable/README.md` ("Validação numa VM").
-   Falta confirmar em bare metal (`immutable/tools/d77-trial-test.sh`). A proteção do boot-ok fica, como
+   **Confirmado em bare metal a 05/10/2026** (Legacy BIOS, grubenv no `/boot` em ext4, com `immutable/tools/d77-trial-test.sh`): o GRUB arrancou o slot B em experiência, gravou sozinho que o tomou, e o boot-ok confirmou o B 15 s depois de o SDDM arrancar. Falta o mesmo teste numa máquina UEFI. A proteção do boot-ok fica, como
    segunda defesa. Registo original: O `grub.cfg` novo
    (`77e00ba0`) foi testado em QEMU (UEFI) com o slot A copiado para o B e `d77_try=B` escrito no grubenv:
    - **Passou:** o menu mostra "d77void (previous version)" só com o `manifest.json` no outro slot; o B arranca uma
