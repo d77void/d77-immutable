@@ -252,6 +252,39 @@ em `immutable/README.md`.
   Calamares. Com rede, `d77-firstboot-flatpak` instalou automaticamente o
   Firefox Flatpak no sistema instalado. Este percurso foi feito em Legacy BIOS.
 
+### Validação do lado do build das atualizações (05/10/2026)
+
+- Fonte: `main` no commit `b1c81eb7`, com a chave das atualizações criada no mesmo
+  dia (ID `1D44737568D83ACB`, sem password por decisão do Daniel).
+- Feita sem ninguém presente por `immutable/tools/validar-passo1.sh -d 20261005`,
+  que corre os passos 2 a 6 do `VALIDAR-PASSO1.md`; resumo e logs em
+  `build/validar-passo1/20261005/`. Resultado: **16 PASS, 0 FAIL**.
+- ISOs (as duas com o nome de origem `d77void-live-x86_64-20261005-plasma.iso`,
+  renomeadas com o sufixo da versão):
+  - `-1.iso` (`20261005.1`, sem semente de contas): 3 285 231 616 bytes, SHA-256
+    `cb6d76d2b0aefe99fdd6c6913dc315d64fbd7207e29a7f5745bcc3ade1da9011`;
+  - `-2.iso` (`20261005.2`, com a semente): 3 285 245 952 bytes, SHA-256
+    `f9de3ddc1fa543e8186632d8dffe61643bd7442a56e9ba1354843d48f9f9640f`.
+- `check-update-build.sh`: `IMAGE_ID=d77void-plasma`, `IMAGE_VERSION` certo,
+  `/etc/os-release`, kernel e initramfs em `/boot` e nenhum `.new-*` deixado pela
+  semente, nas duas ISOs. Na segunda, **todas as contas da semente mantiveram o
+  UID/GID** (`passwd` e `group`) e não houve contas novas.
+- `mkupdate.sh`: assinaturas do `manifest.json` e do `latest.json` verificadas; a
+  `root.sqfs` publicada é igual byte a byte à da ISO; semente gravada em
+  `immutable/accounts/x86_64/plasma/` (15 contas: `root` e as de sistema, de
+  `chrony:999` a `_uuidd:988`). Recusou republicar a `20261005.1`
+  (`already exists`), publicou a `20261005.2` e o `latest.json` passou a
+  apontar para ela.
+- Passo 6 (QEMU, UEFI, sessão live da `-2.iso`): `IMAGE_ID="d77void-plasma"`,
+  `IMAGE_VERSION="20261005.2"`, `CHANNEL=x86_64/plasma` e a chave pública em
+  `/usr/share/d77/d77void-update.pub`. O `d77-update check` falhou com 404 em
+  `https://downloads.sourceforge.net/project/d77void/immutable/x86_64/plasma/latest.json`,
+  como esperado sem publicação: o SourceForge responde a um ficheiro que não
+  existe com um 404 verdadeiro (não com uma página HTML), e o `d77-update`
+  apanha-o.
+- Não executado: passo 7 (envio de teste para o SourceForge), que precisa da
+  autorização do Daniel.
+
 ### Atualizações
 
 Referências: o **Fedora Atomic** (OSTree, a migrar para bootc) descarrega só os ficheiros que mudaram, com composições quase diárias;
@@ -509,11 +542,11 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    assinaturas, `rsync` para uma pasta local e todas as recusas); as contas
    com o xbps compilado a partir do código e o `useradd` real (o `base-files`
    fica como `.new-<versão>`, as contas existentes mantêm o número, as novas
-   recebem o seguinte e a verificação falha quando um número muda). Falta:
-   criar a chave `minisign` (só na máquina de build, ver
-   `immutable/keys/README.md`) e confirmar tudo num build real do Plasma,
-   seguindo `immutable/tools/VALIDAR-PASSO1.md` (verificação automática com
-   `immutable/tools/check-update-build.sh`). Acrescentado a 04/10/2026:
+   recebem o seguinte e a verificação falha quando um número muda). **Validado num build
+   real do Plasma a 05/10/2026** (ver "Validação do lado do build das
+   atualizações"): chave criada, dois builds, contas estáveis, `mkupdate.sh` e
+   imagem com o `d77-update`, tudo PASS. Falta só o envio de teste para o
+   SourceForge (passo 7 do runbook), com autorização. Acrescentado a 04/10/2026:
    retenção das últimas 3 versões no `mkupdate.sh` (decisão 12), feita e
    testada com uma pasta local como destino do `rsync` (versões antigas
    apagadas no destino e em `release-updates/`, ficheiros que não são versões
