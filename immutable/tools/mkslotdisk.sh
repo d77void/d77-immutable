@@ -95,6 +95,12 @@ echo "anon:voidlinux" | chroot "$WORK/root" chpasswd --crypt-method SHA512
 echo "%wheel ALL=(ALL:ALL) ALL" > "$WORK/root/etc/sudoers.d/10-wheel"
 chmod 440 "$WORK/root/etc/sudoers.d/10-wheel"
 echo d77void > "$WORK/root/etc/hostname"
+# As d77-calamares writes it: the ESP on /boot/efi, where GRUB keeps grubenv
+# and d77-boot-ok confirms an updated slot.
+{
+	printf '# Root and persistent state are mounted by d77-immutable.\n'
+	printf 'UUID=%s /boot/efi vfat defaults,umask=0077 0 2\n' "$(blkid -s UUID -o value "${PART}1")"
+} > "$WORK/root/etc/fstab"
 
 [ -z "$USB" ] && [ -n "${SUDO_USER:-}" ] && chown "$SUDO_USER:" "$DISK"
 echo "Disk ready: $TARGET (user anon/voidlinux, groups $groups)"

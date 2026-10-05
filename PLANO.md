@@ -569,8 +569,17 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    enviado pelo `rsync`, que agora compara o conteúdo (`--checksum`).
 2. Novembro, lado da máquina: ~~limpezas no initramfs~~ (feitas e testadas em
    arranque real a 05/10/2026, ver "Problemas conhecidos", 1), ~~`grub.cfg` novo~~
-   (tentativa única e "versão anterior", `77e00ba0`, testado em QEMU a 05/10/2026,
-   com uma falha por explicar: ver "Problemas conhecidos", 10), boot-ok, `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
+   (tentativa única e "versão anterior", `77e00ba0`, testado em QEMU a 05/10/2026;
+   a falha da gravação era da VM: ver "Problemas conhecidos", 10), ~~boot-ok~~
+   (feito a 05/10/2026: `immutable/d77-boot-ok` e o serviço runit `d77-boot-ok`,
+   26 testes em `immutable/tests/test-boot-ok.sh`; testado em QEMU com uma
+   imagem nova em quatro casos: arranque normal sem mexer em nada; atualização
+   confirmada e o arranque seguinte fica no slot novo; verificação falhada em
+   `/etc/d77/check/required.d`, sem confirmação, com regresso ao slot anterior e
+   `/run/d77/update-failed`; e `save_env` retirado do `grub.cfg`, com o boot-ok
+   a apanhar o `d77_try` por apagar e a confirmar. Espera que o SDDM esteja
+   ativo há 15 s seguidos; falta o teste em bare metal com
+   `immutable/tools/d77-trial-test.sh`), `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
    (`immutable/d77-update`), instalado na imagem com `/usr/share/d77/update.conf`
    (canal da imagem, `URL` por omissão
    `https://downloads.sourceforge.net/project/d77void/immutable`, `POLICY=stage`)
@@ -734,7 +743,16 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    Proposta (como o `preserve-passwd` do rpm-ostree): antes de instalar os pacotes, o `mkd77.sh` põe na rootfs o `passwd`,
    `group`, `shadow` e `gshadow` da versão publicada anterior, guardados a cada versão; o build falha se o UID ou GID de
    uma conta existente mudar, como o `check-passwd`.
-10. **Tentativa única: gravação do GRUB perdida em 2 de 5 sessões de teste (05/10/2026).** O `grub.cfg` novo
+10. ~~**Tentativa única: gravação do GRUB perdida em 2 de 5 sessões de teste (05/10/2026).**~~ → **causa
+   encontrada a 05/10/2026: artefacto da VM, não do GRUB.** O QEMU arrancava só com o ficheiro de código da
+   firmware (`edk2-x86_64-code.fd`), sem NVRAM. Assim a OVMF guarda as suas variáveis num ficheiro `NvVars` na
+   ESP e regrava a ESP a partir da sua cache, o que desfaz o `save_env` (o GRUB devolvia 0 e lia os valores
+   novos, mas nenhum bloco da partição mudava). Também deixou a FAT suja e acabou por pôr o arranque pela rede à
+   frente do disco. Com uma NVRAM gravável (`-drive if=pflash,file=vars.fd`, cópia de
+   `edk2-i386-vars.fd`), a gravação ficou em **11 de 11** arranques: SATA (AHCI) 3/3, NVMe 3/3, virtio 5/5, e
+   o `NvVars` não voltou a aparecer. Procedimento corrigido em `immutable/README.md` ("Validação numa VM").
+   Falta confirmar em bare metal (`immutable/tools/d77-trial-test.sh`). A proteção do boot-ok fica, como
+   segunda defesa. Registo original: O `grub.cfg` novo
    (`77e00ba0`) foi testado em QEMU (UEFI) com o slot A copiado para o B e `d77_try=B` escrito no grubenv:
    - **Passou:** o menu mostra "d77void (previous version)" só com o `manifest.json` no outro slot; o B arranca uma
      vez; o grubenv fica com `d77_try=` vazio e `d77_trying=B`, visto diretamente no disco durante o arranque, na

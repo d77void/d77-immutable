@@ -1,0 +1,152 @@
+#!/bin/bash
+# d77-boot-ok: confirms a slot booted on trial (decisions 6 and 7 of
+# PLANO.md). Run once per boot by the runit service d77-boot-ok.
+#
+# grubenv holds d77_slot (the confirmed slot), d77_try (a slot to boot once,
+# written by d77-update) and d77_trying (the slot on trial, written by GRUB
+# when it takes d77_try). On every boot of an installed system:
+#
+#  1. d77_try still names the running slot: GRUB booted it but its save_env
+#     did not reach the disk (seen once in QEMU, PLANO.md, known problem 10).
+#     Clear it here, first thing, so a slot that fails later in this boot is
+#     not booted again.
+#  2. d77_trying names the other slot: the trial failed and GRUB fell back.
+#     Clear it and leave /run/d77/update-failed for the notification.
+#  3. d77_trying names the running slot: once SDDM has been up for a while and
+#     every check in required.d passes, make it the confirmed slot. If not,
+#     nothing is written and the next boot falls back to d77_slot.
+
+# Overridable by tests.
+: "${D77_CMDLINE:=/proc/cmdline}"
+: "${D77_GRUBENVS:=/boot/efi/boot/grub/grubenv /boot/grub/grubenv}"
+: "${D77_CHECKS:=/usr/lib/d77/check/required.d /etc/d77/check/required.d}"
+: "${D77_RUN:=/run/d77}"
+: "${D77_SDDM_UP:=15}"     # seconds SDDM must have been running
+: "${D77_POLL:=5}"         # seconds between looks at SDDM
+: "${D77_CHECK_TIMEOUT:=60}"
+
+log() { echo "d77-boot-ok: $*"; }
+
+# Value of kernel argument $1 (name=value), empty when absent.
+cmdline_arg() {
+	local arg args
+	read -r -a args <"$D77_CMDLINE"
+	for arg in "${args[@]}"; do
+		case $arg in "$1"=*) printf '%s\n' "${arg#*=}"; return ;; esac
+	done
+}
+
+# 0 when kernel flag $1 is set.
+cmdline_flag() {
+	local arg args
+	read -r -a args <"$D77_CMDLINE"
+	for arg in "${args[@]}"; do [ "$arg" = "$1" ] && return 0; done
+	return 1
+}
+
+# The grubenv in use: on the ESP in UEFI, in the d77 partition's /boot in
+# BIOS (bound to /boot by the initramfs).
+find_grubenv() {
+	local f
+	for f in $D77_GRUBENVS; do
+		[ -f "$f" ] && { printf '%s\n' "$f"; return 0; }
+	done
+	return 1
+}
+
+# Value of $1 in grubenv $2, empty when unset.
+env_get() {
+	grub-editenv "$2" list | sed -n "s/^$1=//p"
+}
+
+# Writes to grubenv $1 (set or unset, then names or name=value) and flushes
+# it to the disk, so a crash right after cannot lose it.
+env_write() {
+	grub-editenv "$@" || return 1
+	sync -f "$1" 2>/dev/null || sync
+}
+
+# Runs every executable in the required.d directories, in name order within
+# each; 0 only when all of them succeed.
+run_checks() {
+	local dir check failed=0
+	for dir in $D77_CHECKS; do
+		[ -d "$dir" ] || continue
+		for check in "$dir"/*; do
+			[ -f "$check" ] && [ -x "$check" ] || continue
+			if timeout "$D77_CHECK_TIMEOUT" "$check"; then
+				log "check ${check##*/} passed"
+			else
+				log "check ${check##*/} failed"
+				failed=1
+			fi
+		done
+	done
+	return "$failed"
+}
+
+# Seconds SDDM has been up under runit, 0 when it is not running.
+sddm_uptime() {
+	sv status sddm 2>/dev/null | sed -n 's/^run: [^)]*) \([0-9]*\)s.*/\1/p;t;s/.*/0/p'
+}
+
+# Waits until SDDM has been up for D77_SDDM_UP seconds in a row. runit
+# restarts a crashing SDDM, which resets its uptime, so a display manager
+# that keeps failing never gets there and the slot is never confirmed.
+wait_for_sddm() {
+	local up
+	while :; do
+		up=$(sddm_uptime)
+		[ "${up:-0}" -ge "$D77_SDDM_UP" ] && return 0
+		sleep "$D77_POLL"
+	done
+}
+
+# One pass over the boot; returns once there is nothing more to do.
+boot_ok() {
+	local slot env try trying
+	slot=$(cmdline_arg d77.slot)
+	if [ -z "$slot" ] || cmdline_flag d77.pristine; then
+		log "not a normal boot of an installed slot, nothing to do"
+		return 0
+	fi
+	if ! env=$(find_grubenv); then
+		log "no grubenv found (is the ESP mounted on /boot/efi?), nothing done"
+		return 1
+	fi
+
+	try=$(env_get d77_try "$env")
+	if [ "$try" = "$slot" ]; then
+		log "GRUB booted slot $slot on trial but did not save it, saving it now"
+		env_write "$env" set d77_try= "d77_trying=$slot" || log "cannot write $env"
+	fi
+
+	trying=$(env_get d77_trying "$env")
+	if [ -z "$trying" ]; then
+		log "slot $slot is the confirmed slot, nothing to do"
+		return 0
+	fi
+	if [ "$trying" != "$slot" ]; then
+		log "slot $trying failed its trial, back on slot $slot"
+		env_write "$env" set d77_trying= || log "cannot write $env"
+		mkdir -p "$D77_RUN"
+		echo "$trying" >"$D77_RUN/update-failed"
+		return 0
+	fi
+
+	log "slot $slot on trial, waiting for SDDM"
+	wait_for_sddm
+	if ! run_checks; then
+		log "slot $slot not confirmed; the next boot goes back to $(env_get d77_slot "$env")"
+		return 1
+	fi
+	if env_write "$env" set "d77_slot=$slot" d77_trying=; then
+		log "slot $slot confirmed"
+	else
+		log "cannot write $env, slot $slot not confirmed"
+		return 1
+	fi
+}
+
+[ -n "${D77_SOURCED:-}" ] && return 0
+boot_ok

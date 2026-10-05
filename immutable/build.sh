@@ -37,10 +37,28 @@ d77_include_updater() { # <arch> <variant>
 	CHANNEL=$1/$2
 	POLICY=stage
 	CONF
+	# d77-boot-ok confirms a slot booted on trial (d77_try in grubenv); the
+	# required.d directories hold the checks a slot must pass first.
+	install -Dm755 ./immutable/d77-boot-ok "$INCLUDEDIR"/usr/libexec/d77-boot-ok
+	install -d "$INCLUDEDIR"/usr/lib/d77/check/required.d
+	d77_include_service d77-boot-ok
 	if [ -s ./immutable/keys/d77void-update.pub ]; then
 		install -m644 ./immutable/keys/d77void-update.pub "$INCLUDEDIR"/usr/share/d77/
 	else
 		echo "$PROGNAME: WARNING: no immutable/keys/d77void-update.pub," \
 			"d77-update in this image will refuse every update" >&2
 	fi
+}
+
+# Installs and enables runit service <name> from immutable/sv/<name>, with its
+# runtime state in /run as xbps-installed services have it, not in the
+# persistent /etc.
+d77_include_service() { # <name>
+	local sv=$INCLUDEDIR/etc/sv/$1
+	install -Dm755 "./immutable/sv/$1/run" "$sv/run"
+	install -Dm755 "./immutable/sv/$1/log/run" "$sv/log/run"
+	ln -sf "/run/runit/supervise.$1" "$sv/supervise"
+	ln -sf "/run/runit/supervise.$1-log" "$sv/log/supervise"
+	mkdir -p "$INCLUDEDIR"/etc/runit/runsvdir/default
+	ln -sf "/etc/sv/$1" "$INCLUDEDIR/etc/runit/runsvdir/default/$1"
 }

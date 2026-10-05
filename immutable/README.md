@@ -77,6 +77,22 @@ virtual novo de 24 GiB para cada instalação.
 Não usar um disco físico do host. A instalação não precisa de rede; o Firefox
 Flatpak é instalado depois, no primeiro arranque com rede.
 
+Em UEFI, dar sempre à VM uma NVRAM própria e gravável, por exemplo uma cópia de
+`/usr/share/qemu/edk2-i386-vars.fd` por disco de teste:
+
+```sh
+cp /usr/share/qemu/edk2-i386-vars.fd vars.fd
+qemu-system-x86_64 ... \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-x86_64-code.fd \
+  -drive if=pflash,format=raw,file=vars.fd ...
+```
+
+Só com o ficheiro de código, a firmware (OVMF) guarda as variáveis num ficheiro
+`NvVars` na ESP e regrava a ESP pela sua própria cache. Isso desfaz o `save_env`
+do GRUB (a tentativa única parece não gravar), deixa a FAT suja e pode baralhar a
+ordem de arranque. Uma máquina real guarda as variáveis na NVRAM e não escreve na
+ESP. Se um disco de teste já tiver `NvVars` na ESP, apagá-lo.
+
 Verificar:
 
 - As páginas de língua, fuso horário e teclado permitem escolhas independentes.

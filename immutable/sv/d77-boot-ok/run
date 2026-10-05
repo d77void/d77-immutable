@@ -1,0 +1,8 @@
+#!/bin/sh
+# runit service: confirms a slot booted on trial, or records a failed trial,
+# once per boot (see /usr/libexec/d77-boot-ok). Then idles: runit must not
+# run it again, since a slot that fails its checks stays unconfirmed and the
+# next boot goes back to the confirmed one.
+exec 2>&1
+/usr/libexec/d77-boot-ok
+exec pause

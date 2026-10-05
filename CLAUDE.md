@@ -88,7 +88,9 @@ se possa confirmar sem ler código.
   - `tools/check-update-build.sh`, `tools/VALIDAR-PASSO1.md`: validação do
     lado do build das atualizações; `tools/validar-passo1.sh` corre o runbook
     sozinho (dois builds reais, sem ninguém presente).
-  - `tools/mkslotdisk.sh`, `tools/d77-diag.sh`: testes e diagnóstico.
+  - `d77-boot-ok`, `sv/d77-boot-ok/`: confirma o slot em experiência depois do arranque.
+  - `tools/mkslotdisk.sh`, `tools/d77-diag.sh`, `tools/d77-trial-test.sh`: testes e
+    diagnóstico (o último testa a tentativa única em bare metal).
   - `tools/check.sh`, `tests/`: verificações rápidas, também no GitHub Actions
     (`.github/workflows/check.yml`) em cada push.
 

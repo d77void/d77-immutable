@@ -33,6 +33,12 @@ warn=$(cd "$REPO" && d77_include_updater x86_64 plasma 2>&1)
 t_ok "d77-update installed executable" test -x "$INCLUDEDIR/usr/bin/d77-update"
 t_eq "channel of the image" CHANNEL=x86_64/plasma "$(grep '^CHANNEL=' "$INCLUDEDIR/usr/share/d77/update.conf")"
 t_eq "default policy" POLICY=stage "$(grep '^POLICY=' "$INCLUDEDIR/usr/share/d77/update.conf")"
+t_ok "d77-boot-ok installed executable" test -x "$INCLUDEDIR/usr/libexec/d77-boot-ok"
+t_ok "required.d checks directory" test -d "$INCLUDEDIR/usr/lib/d77/check/required.d"
+t_ok "boot-ok service installed" test -x "$INCLUDEDIR/etc/sv/d77-boot-ok/run"
+t_ok "boot-ok service logs" test -x "$INCLUDEDIR/etc/sv/d77-boot-ok/log/run"
+t_eq "boot-ok service enabled" /etc/sv/d77-boot-ok "$(readlink "$INCLUDEDIR/etc/runit/runsvdir/default/d77-boot-ok")"
+t_eq "boot-ok runtime state in /run" /run/runit/supervise.d77-boot-ok "$(readlink "$INCLUDEDIR/etc/sv/d77-boot-ok/supervise")"
 if [ -s "$REPO/immutable/keys/d77void-update.pub" ]; then
 	t_ok "public key installed" test -s "$INCLUDEDIR/usr/share/d77/d77void-update.pub"
 else
