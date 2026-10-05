@@ -77,7 +77,7 @@ SDDM=42; t_eq "SDDM uptime read" 42 "$(sddm_uptime)"
 SDDM=down; t_eq "SDDM down reads as 0" 0 "$(sddm_uptime)"
 # sddm_uptime runs in a subshell, so the poll count lives in a file.
 echo 0 >"$T_TMP/polls"
-# shellcheck disable=SC2329 # called by wait_for_sddm in the bash -c below
+# shellcheck disable=SC2317,SC2329 # called by wait_for_sddm in the bash -c below
 sddm_uptime() { local n; n=$(($(cat "$T_TMP/polls") + 1)); echo "$n" >"$T_TMP/polls"; [ "$n" -ge 3 ] && echo 20 || echo 4; }
 timeout 10 bash -c "$(declare -f sddm_uptime wait_for_sddm); T_TMP=$T_TMP D77_POLL=0 D77_SDDM_UP=15 wait_for_sddm"
 t_eq "waits until SDDM has been up long enough" 3 "$(cat "$T_TMP/polls")"
