@@ -126,6 +126,11 @@ Ponto de partida: variante `plasma` no `mkd77.sh`, com a lista própria
   mesmo sem rede, e o notificador avisa das atualizações Flatpak, de que o Firefox depende para a segurança.
   Substitui a EasyFlatpak (`org.dupot.easyflatpak`) do `d77-welcome`. O utilizador entra no grupo `_flatpak` pelo Calamares
   (`users.conf`), como o `d77-welcome` fazia; instalar Flatpaks sem password já vem da regra polkit do Flatpak para o `wheel`.
+- **Swap: zram** (decisão do Daniel, 05/10/2026). O Calamares não cria swap (só ESP + d77 em ext4), por isso a imagem traz
+  o `zramen` com o serviço ligado e `/etc/sv/zramen/conf` próprio (`immutable/zram/zramen.conf`): zstd, metade da RAM,
+  no máximo 8 GiB, prioridade 100, como o zram por omissão do Fedora. Swap comprimida na RAM: nada a mudar no instalador
+  nem nas partições, igual em UEFI e BIOS. Não permite hibernar (precisa de swap em disco; fica para depois de janeiro).
+  Testado em QEMU a 05/10/2026: com 8 GB de RAM, `/dev/zram0` de 3,9 GB com zstd, ativo como swap de prioridade 100.
 - **Regra geral:** o que muda depressa ou está exposto à internet vai para Flatpak; o que é estrutural (kernel, Plasma, drivers) fica na imagem.
 - **LibreOffice: fora da imagem, via Flatpak** (`org.libreoffice.LibreOffice`). O d77void tem downloads de ~130 países e
   o Void divide o LibreOffice em 123 pacotes `libreoffice-i18n-*`; o Flatpak instala só a tradução que corresponde ao locale do sistema.

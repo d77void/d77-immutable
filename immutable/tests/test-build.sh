@@ -39,6 +39,12 @@ t_ok "boot-ok service installed" test -x "$INCLUDEDIR/etc/sv/d77-boot-ok/run"
 t_ok "boot-ok service logs" test -x "$INCLUDEDIR/etc/sv/d77-boot-ok/log/run"
 t_eq "boot-ok service enabled" /etc/sv/d77-boot-ok "$(readlink "$INCLUDEDIR/etc/runit/runsvdir/default/d77-boot-ok")"
 t_eq "boot-ok runtime state in /run" /run/runit/supervise.d77-boot-ok "$(readlink "$INCLUDEDIR/etc/sv/d77-boot-ok/supervise")"
+(cd "$REPO" && d77_include_zram)
+t_eq "zram uses zstd" ZRAM_COMP_ALGORITHM=zstd "$(sed -n 's/^export //p' "$INCLUDEDIR/etc/sv/zramen/conf" | grep ALGORITHM)"
+t_eq "zram: half the RAM" ZRAM_SIZE=50 "$(sed -n 's/^export //p' "$INCLUDEDIR/etc/sv/zramen/conf" | grep '^ZRAM_SIZE')"
+t_eq "zram: at most 8 GiB" ZRAM_MAX_SIZE=8192 "$(sed -n 's/^export //p' "$INCLUDEDIR/etc/sv/zramen/conf" | grep MAX_SIZE)"
+t_ok "zramen in the Plasma image" grep -q 'xorg-server zramen"' "$REPO/mkd77.sh"
+t_ok "zramen service enabled" grep -q 'power-profiles-daemon zramen"' "$REPO/mkd77.sh"
 if [ -s "$REPO/immutable/keys/d77void-update.pub" ]; then
 	t_ok "public key installed" test -s "$INCLUDEDIR/usr/share/d77/d77void-update.pub"
 else

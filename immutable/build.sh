@@ -62,3 +62,10 @@ d77_include_service() { # <name>
 	mkdir -p "$INCLUDEDIR"/etc/runit/runsvdir/default
 	ln -sf "/etc/sv/$1" "$INCLUDEDIR/etc/runit/runsvdir/default/$1"
 }
+
+# Swap compressed in RAM (zramen, enabled in mkd77.sh) with desktop settings;
+# replaces the package's commented-out conf, as the include step runs after
+# the packages are installed.
+d77_include_zram() {
+	install -Dm644 ./immutable/zram/zramen.conf "$INCLUDEDIR"/etc/sv/zramen/conf
+}

@@ -329,6 +329,7 @@ include_plasma() {
 	cp -r ./immutable/dracut/90d77-immutable "$INCLUDEDIR"/usr/lib/dracut/modules.d/
 	install -Dm755 ./immutable/d77-install-slot "$INCLUDEDIR"/usr/bin/d77-install-slot
 	d77_include_updater "$TARGET_ARCH" "$variant"
+	d77_include_zram
 	if [ -z "$NC" ]; then
 		mkdir -p "$LIVE_INCLUDEDIR"/etc/calamares
 		cp -r ./common/calamares/. "$LIVE_INCLUDEDIR"/etc/calamares/
@@ -653,14 +654,14 @@ build_variant() {
 			# image carries the full desktop; extra apps come from Flatpak.
 			# Firefox comes from Flathub too: images ship monthly, the browser
 			# can't wait that long for security fixes.
-			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates crun cups cups-browsed curl discover distrobox elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git github-cli htop inxi jq kvantum minisign nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server"
+			D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates crun cups cups-browsed curl discover distrobox elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git github-cli htop inxi jq kvantum minisign nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdg-user-dirs xdg-utils xorg-server zramen"
 			LIVE_PKGS="firefox"
 			if [ -z "$NC" ]; then
 				LIVE_CALAMARES=yes
 				LIVE_PKGS="$LIVE_PKGS calamares rsync"
 			fi
 			PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE grub ark kde-plasma kde-baseapps kmail gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
-			SERVICES="$SERVICES bluetoothd cupsd cups-browsed dbus NetworkManager polkitd power-profiles-daemon"
+			SERVICES="$SERVICES bluetoothd cupsd cups-browsed dbus NetworkManager polkitd power-profiles-daemon zramen"
 		;;
 		pwm)
 			COMMON=yes
