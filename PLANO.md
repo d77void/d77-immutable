@@ -488,6 +488,13 @@ tempo; e o `d77-calamares locales` deixou de exigir exatamente 10 argumentos:
 exige o `LANG`, ignora categorias vazias e recusa categorias desconhecidas ou
 repetidas.
 
+**Composição da raiz verificada (05/10/2026):** a raiz é composta no arranque
+pelo `d77-mount-root.sh` e, para o instalador, pelo `d77-install-slot
+mount-root` (que o Calamares e o `mkslotdisk.sh` chamam). O
+`immutable/tests/test-compose.sh` corre os dois com um `mount` falso que só
+regista as chamadas e compara as montagens feitas na raiz, em UEFI e em Legacy
+BIOS. Se um deles mudar sem o outro, o teste falha e mostra a diferença.
+
 **Fica para depois de janeiro:** deltas, ostree, contador no GRUB, junção a
 três vias do `/etc`, os três passos do health-checker, outras variantes além
 do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
