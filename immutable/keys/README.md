@@ -13,6 +13,12 @@ minisign -G -p immutable/keys/d77void-update.pub -s ~/.minisign/d77void-update.k
 git add immutable/keys/d77void-update.pub
 ```
 
-Guarda uma cópia da chave privada e da password fora da máquina. Se a chave
+A chave em uso (ID `1D44737568D83ACB`, criada a 05/10/2026) foi gerada **sem
+password** (`minisign -G -W`), por decisão do Daniel, para os builds e a
+assinatura das atualizações correrem sem ninguém ao pé da máquina. Fica só no
+Acer, em `~/.minisign/d77void-update.key`, com permissões `600`: quem conseguir
+ler esse ficheiro consegue assinar atualizações.
+
+Guarda uma cópia da chave privada (e da password, se a tiver) fora da máquina. Se a chave
 se perder, as instalações existentes deixam de aceitar atualizações até
 receberem uma imagem com a chave nova por outro meio.

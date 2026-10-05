@@ -53,7 +53,12 @@ se possa confirmar sem ler código.
 
 ## Parar e pedir ao Daniel
 
-- Passwords: `sudo`, a chave `minisign` ou qualquer outra. Nunca contornar.
+- Passwords que apareçam (qualquer pedido de password). Nunca contornar.
+  Decidido pelo Daniel a 05/10/2026, para os builds e as validações correrem
+  sem ele presente: o `sudo` do Acer não pede password, e a chave das
+  atualizações (`~/.minisign/d77void-update.key`) não tem password; o Claude usa
+  as duas sem perguntar. Criar ou substituir chaves privadas continua a ser
+  feito pelo Daniel.
 - Publicar ou apagar fora da máquina: envio para o SourceForge, ações no GitHub
   além de commits e push no `main`, mensagens a terceiros.
 - Escolhas de produto: pacotes, desktops, aspeto, o que fica fora da imagem.

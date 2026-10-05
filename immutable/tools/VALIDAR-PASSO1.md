@@ -11,6 +11,10 @@ fechadas".
 
 Quem executa este runbook pára e pede à pessoa, sem contornar:
 
+Desde 05/10/2026 a chave (`1D44737568D83ACB`) já existe, sem password, e o
+`sudo` do Acer não pede password: o passo 1 salta-se e os restantes correm sem
+ninguém presente, automaticamente, com `immutable/tools/validar-passo1.sh`.
+
 - **`sudo`**: o `mkd77.sh` corre como root. Se o `sudo` pedir password, pedir
   à pessoa que a introduza no terminal ou que corra ela própria o comando.
 - **Password da chave `minisign`** (passo 1 e passo 4): o `minisign` pede-a no
