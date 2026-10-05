@@ -86,7 +86,8 @@ se possa confirmar sem ler código.
   - `keys/`: chave pública das atualizações.
   - `tools/mkupdate.sh`: gera, assina e publica uma atualização.
   - `tools/check-update-build.sh`, `tools/VALIDAR-PASSO1.md`: validação do
-    lado do build das atualizações.
+    lado do build das atualizações; `tools/validar-passo1.sh` corre o runbook
+    sozinho (dois builds reais, sem ninguém presente).
   - `tools/mkslotdisk.sh`, `tools/d77-diag.sh`: testes e diagnóstico.
   - `tools/check.sh`, `tests/`: verificações rápidas, também no GitHub Actions
     (`.github/workflows/check.yml`) em cada push.
