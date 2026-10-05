@@ -12,6 +12,7 @@
 # The partition stays mounted at /run/d77/disk after switch_root.
 
 [ -e /tmp/d77.dev ] || return 0
+. /lib/d77-etc-lib.sh
 findmnt --mountpoint "$NEWROOT" >/dev/null 2>&1 && return 0
 
 dev=$(cat /tmp/d77.dev)
@@ -51,12 +52,21 @@ else
     state="$d77/disk/state"
 fi
 
+# Before the /etc overlay is mounted: drop copies identical to the image's,
+# so a new image's changes to files the user never touched show through.
+# Not in a pristine boot, whose upper is a throwaway tmpfs.
+getargbool 0 d77.pristine || d77_etc_dedup "$state/etc/upper" "$d77/base/etc"
+
 for dir in etc var; do
     mkdir -p "$state/$dir/upper" "$state/$dir/work"
     mount -t overlay "d77_$dir" \
         -o "lowerdir=$d77/base/$dir,upperdir=$state/$dir/upper,workdir=$state/$dir/work" \
         "$NEWROOT/$dir" || die "d77: cannot mount the /$dir overlay"
 done
+
+# System accounts and groups a new image brings, added by name to the
+# persistent passwd/group/shadow/gshadow through the mounted overlay.
+d77_merge_accounts "$d77/base/etc" "$NEWROOT/etc" "$state/etc/upper"
 
 mount --bind "$d77/base/var/db/xbps" "$NEWROOT/var/db/xbps"
 mount -o remount,bind,ro "$NEWROOT/var/db/xbps"

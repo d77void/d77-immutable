@@ -17,7 +17,8 @@ installkernel() {
 }
 
 install() {
-    inst_multiple losetup e2fsck cp tr
+    inst_multiple losetup e2fsck cp tr awk cmp stat find tail cat
+    inst_simple "$moddir/d77-etc-lib.sh" /lib/d77-etc-lib.sh
     inst_hook cmdline 30 "$moddir/parse-d77.sh"
     inst_hook mount 30 "$moddir/d77-mount-root.sh"
 }

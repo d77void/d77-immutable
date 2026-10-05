@@ -32,6 +32,7 @@ boot_mounts() { # <bios: yes|no>
 	echo /dev/sda2 >"$d/d77.dev"
 	# The module hardcodes /run/d77 and /tmp/d77.dev: point them at the test dir.
 	sed -e "s|/run/d77|$d/run|g" -e "s|/tmp/d77.dev|$d/d77.dev|g" \
+		-e "s|/lib/d77-etc-lib.sh|$REPO/immutable/dracut/90d77-immutable/d77-etc-lib.sh|" \
 		"$REPO/immutable/dracut/90d77-immutable/d77-mount-root.sh" >"$m"
 	: >"$LOG"
 	NEWROOT=$d/newroot PATH="$bin:$PATH" sh -c '
