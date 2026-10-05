@@ -35,9 +35,12 @@ se possa confirmar sem ler código.
   comando que o Daniel corre e cuja saída se lê sem perceber o código (exemplo:
   `immutable/tools/check-update-build.sh`). Procedimentos com vários passos vão
   num runbook (exemplo: `immutable/tools/VALIDAR-PASSO1.md`).
-- **Nunca enviar código não testado.** Antes de cada commit: `bash -n` nos
-  scripts alterados (o `mklive.sh` precisa de `bash -O extglob -n`), testar a
-  lógica nova com dados de ensaio e reler o diff à procura do que pode falhar.
+- **Nunca enviar código não testado.** Antes de cada commit correr
+  `immutable/tools/check.sh` (shellcheck, sintaxe e testes de
+  `immutable/tests/`, em segundos) e só avançar com `ALL CHECKS PASSED`. Lógica
+  nova leva testes novos em `immutable/tests/test-*.sh`; scripts executáveis
+  ficam carregáveis só com as funções (`D77_SOURCED=1`) para poderem ser
+  testados. Reler o diff à procura do que pode falhar.
   Dizer sempre o que foi testado e o que ficou por testar (por exemplo, "só num
   container, falta um build real").
 - **Simplicidade antes de completude.** Shell simples, poucas peças, nada que
@@ -78,6 +81,8 @@ se possa confirmar sem ler código.
   - `tools/check-update-build.sh`, `tools/VALIDAR-PASSO1.md`: validação do
     lado do build das atualizações.
   - `tools/mkslotdisk.sh`, `tools/d77-diag.sh`: testes e diagnóstico.
+  - `tools/check.sh`, `tests/`: verificações rápidas, também no GitHub Actions
+    (`.github/workflows/check.yml`) em cada push.
 
 ## Construir
 

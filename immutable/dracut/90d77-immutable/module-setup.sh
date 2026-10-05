@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2154 # moddir is set by dracut when it sources this file
 # dracut module: boots d77void Immutable from the image in a slot on the
 # d77 partition (root=d77:<device> d77.slot=<A|B>). Only included when
 # asked for (dracut --add d77-immutable), never on its own.

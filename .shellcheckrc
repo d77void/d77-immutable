@@ -1,0 +1,5 @@
+# Used by immutable/tools/check.sh.
+# SC2015: "a && b || die" is used on purpose to mean "die unless a and b".
+disable=SC2015
+# SC1091: dracut's libraries only exist inside the initramfs.
+disable=SC1091

@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2154 # moddir is set by dracut when it sources this file
 
 check() {
     return 255

@@ -46,9 +46,11 @@ trap cleanup EXIT
 if [ -n "$USB" ]; then
 	# Only a removable USB disk with nothing mounted: never an internal one.
 	name=${USB#/dev/}
-	[ -b "$USB" ] && [ "$(cat "/sys/block/$name/removable" 2>/dev/null)" = 1 ] &&
-		[ "$(lsblk -dno TRAN "$USB")" = usb ] ||
-		{ echo "$USB is not a removable USB disk, refusing" >&2; exit 1; }
+	if ! { [ -b "$USB" ] && [ "$(cat "/sys/block/$name/removable" 2>/dev/null)" = 1 ] &&
+		[ "$(lsblk -dno TRAN "$USB")" = usb ]; }; then
+		echo "$USB is not a removable USB disk, refusing" >&2
+		exit 1
+	fi
 	[ -z "$(lsblk -no MOUNTPOINTS "$USB" | tr -d '[:space:]')" ] ||
 		{ echo "$USB has mounted partitions, unmount them first" >&2; exit 1; }
 	TARGET=$USB

@@ -23,12 +23,14 @@ accounts_seed() { # <rootfs> <seed dir>
 # in place xbps keeps it and unpacks base-files' copy as <file>.new-<version>.
 # Appends the entries of that copy the seed lacks, then removes the copy.
 accounts_merge_new() { # <rootfs>
-	local f new
+	local f new missing
 	for f in passwd group; do
 		for new in "$1/etc/$f".new-*; do
 			[ -e "$new" ] || continue
-			awk -F: 'NR == FNR { seen[$1] = 1; next } $1 != "" && !($1 in seen)' \
-				"$1/etc/$f" "$new" >> "$1/etc/$f"
+			# Collected first: awk must not read the file it appends to.
+			missing=$(awk -F: 'NR == FNR { seen[$1] = 1; next } $1 != "" && !($1 in seen)' \
+				"$1/etc/$f" "$new")
+			[ -z "$missing" ] || printf '%s\n' "$missing" >> "$1/etc/$f"
 			rm -f "$new"
 		done
 	done

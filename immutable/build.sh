@@ -18,7 +18,8 @@ d77_image_identity() { # <variant>
 # Prints the account seed of a channel, if one was recorded by mkupdate.sh
 # (see immutable/accounts.sh).
 d77_accounts_dir() { # <arch> <variant>
-	local dir="$(pwd -P)/immutable/accounts/$1/$2"
+	local dir
+	dir="$(pwd -P)/immutable/accounts/$1/$2"
 	[ -s "$dir/passwd" ] && [ -s "$dir/group" ] && echo "$dir"
 	return 0
 }

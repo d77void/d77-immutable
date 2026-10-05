@@ -59,7 +59,8 @@ if [ -n "$SEED" ]; then
 	for f in passwd group; do
 		[ -s "$SEED/$f" ] || { fail "no $f in seed '$SEED'"; continue; }
 		# passwd compares uid:gid, group compares gid
-		cols='$3 ":" $4'; [ $f = group ] && cols='$3'
+		# shellcheck disable=SC2016 # awk code, expanded by awk
+		if [ $f = group ]; then cols='$3'; else cols='$3 ":" $4'; fi
 		out=$(awk -F: "NR == FNR { id[\$1] = $cols; next }
 			{ cur = $cols }
 			\$1 in id { if (id[\$1] != cur) print \"changed \" \$1 \" \" id[\$1] \" -> \" cur; delete id[\$1]; next }

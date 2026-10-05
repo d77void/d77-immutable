@@ -21,8 +21,6 @@
 # channel, on the server and in <dir>: clients only download the newest one,
 # and a rollback uses the other slot, already on disk.
 
-set -eu
-
 die() {
 	echo "mkupdate: $*" >&2
 	exit 1
@@ -51,7 +49,11 @@ osrel() {
 	sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" "$2" | tail -n 1
 }
 
-KEY= ARCH=x86_64 OUT=./release-updates DEST= KEEP=3
+# Tests source this file with D77_SOURCED=1 to get only the functions.
+[ "${D77_SOURCED:-}" = 1 ] && return 0
+set -eu
+
+KEY='' ARCH=x86_64 OUT=./release-updates DEST='' KEEP=3
 while getopts "k:a:o:u:n:h" opt; do
 	case $opt in
 		k) KEY=$OPTARG ;;
@@ -63,7 +65,7 @@ while getopts "k:a:o:u:n:h" opt; do
 	esac
 done
 shift $((OPTIND - 1))
-[ $# -eq 1 ] && [ -n "$KEY" ] || usage
+if [ $# -ne 1 ] || [ -z "$KEY" ]; then usage; fi
 ISO=$1
 [ -f "$ISO" ] || die "no ISO at '$ISO'"
 [ -f "$KEY" ] || die "no minisign secret key at '$KEY'"
@@ -76,7 +78,7 @@ done
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd -P)
 WORK=$(mktemp -d)
-CREATED= DONE=
+CREATED='' DONE=''
 # A version directory left half-written would block a retry, as versions are
 # never republished: remove it unless everything succeeded.
 trap 'rm -rf "$WORK"; [ -z "$CREATED" ] || [ -n "$DONE" ] || rm -rf "$DIR"' EXIT
@@ -180,10 +182,11 @@ if [ -n "$DEST" ]; then
 fi
 
 if [ "$KEEP" -gt 0 ]; then
-	ls -1 "$OUT/$CHANNEL" | to_prune | while read -r old; do
-		echo "Removing $CHANNEL $old from $OUT..."
-		rm -rf "${OUT:?}/$CHANNEL/$old"
-	done
+	find "$OUT/$CHANNEL" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | to_prune |
+		while read -r old; do
+			echo "Removing $CHANNEL $old from $OUT..."
+			rm -rf "${OUT:?}/$CHANNEL/$old"
+		done
 fi
 
 cat <<-EOF

@@ -17,8 +17,6 @@
 #   umount-root --root <dir>
 #       Undoes mount-root.
 
-set -eu
-
 die() {
 	echo "d77-install-slot: $*" >&2
 	exit 1
@@ -29,7 +27,7 @@ usage() {
 	exit 1
 }
 
-IMAGE= ESP= BIOS_DISK= TARGET= ROOT= APPEND= imgmnt=
+IMAGE='' ESP='' BIOS_DISK='' TARGET='' ROOT='' APPEND='' imgmnt=''
 parse_args() {
 	while [ $# -gt 0 ]; do
 		case "$1" in
@@ -73,7 +71,8 @@ install_slot() {
 	trap 'umount "$imgmnt" 2>/dev/null; rmdir "$imgmnt"' EXIT
 	mount -o loop,ro "$slot/root.sqfs" "$imgmnt"
 
-	kernel=$(ls "$imgmnt"/boot/vmlinuz-* | head -1)
+	local kernels=("$imgmnt"/boot/vmlinuz-*)
+	kernel=${kernels[0]}
 	[ -f "$kernel" ] || die "no kernel in the image"
 	kver=${kernel##*/vmlinuz-}
 	[ -f "$imgmnt/boot/initramfs-$kver.img" ] || die "no initramfs for $kver in the image"
@@ -176,6 +175,10 @@ umount_root() {
 	umount "$d77/base"
 	rmdir "$d77/base" "$d77/tmp" "$d77"
 }
+
+# Tests source this file with D77_SOURCED=1 to get only the functions.
+[ "${D77_SOURCED:-}" = 1 ] && return 0
+set -eu
 
 [ "$(id -u)" -eq 0 ] || die "must be run as root"
 cmd=${1:-}

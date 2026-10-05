@@ -1,7 +1,6 @@
 #!/bin/bash
 # Bridge between Calamares' mounted partitions and d77-install-slot.
 # Runs in the live system, never from the target chroot.
-set -euo pipefail
 
 die() { echo "d77-calamares: $*" >&2; exit 1; }
 
@@ -64,7 +63,7 @@ prepare() {
 	preflight
 	mountpoint -q "$ROOT" || die "target root is not mounted"
 	[ "$(findmnt -nro FSTYPE --mountpoint "$ROOT")" = ext4 ] || die "target must be ext4"
-	local target image uuid available needed bios_disk= source parent
+	local target image uuid available needed bios_disk='' source parent
 	local -a boot_args
 	if [ -d /sys/firmware/efi ]; then
 		mountpoint -q "$ROOT/boot/efi" || die "EFI system partition is not mounted"
@@ -93,6 +92,7 @@ prepare() {
 	[ "$available" -ge "$needed" ] || die "not enough room for two slots and persistent state"
 
 	mkdir -p "$STAGE/disk" "$STAGE/esp"
+	# shellcheck disable=SC2154 # status is assigned inside the trap itself
 	trap 'status=$?; trap - EXIT; if [ "$status" -ne 0 ]; then restore_mounts; fi; exit "$status"' EXIT
 	mount --make-rprivate "$ROOT"
 	if [ -z "$bios_disk" ]; then
@@ -125,23 +125,36 @@ prepare() {
 	trap - EXIT
 }
 
-locales() {
-	mountpoint -q "$STAGE/disk" && mountpoint -q "$ROOT/etc" || die "slot root is not composed"
-	local setting key value available
-	available=$(chroot "$ROOT" locale -a | tr '[:upper:]' '[:lower:]' | tr -d '-')
-	# Validate everything before replacing either configuration file.
-	[ "$#" -eq 10 ] || die "expected LANG and nine locale categories"
+# Checks LANG=... and LC_*=... settings against the image's locales, read
+# from stdin (locale -a), and prints the ones to keep. LANG is required; any
+# other category may be missing or empty, so a Calamares module that passes
+# fewer categories, or leaves one unset, does not break the installation.
+check_locales() {
+	local available setting key value seen=" "
+	available=$(tr '[:upper:]' '[:lower:]' | tr -d '-')
 	for setting in "$@"; do
 		key=${setting%%=*}; value=${setting#*=}
 		case "$key" in
-			LANG|LC_NUMERIC|LC_TIME|LC_MONETARY|LC_PAPER|LC_NAME|LC_ADDRESS|LC_TELEPHONE|LC_MEASUREMENT|LC_IDENTIFICATION) ;;
+			LANG|LC_CTYPE|LC_COLLATE|LC_MESSAGES|LC_NUMERIC|LC_TIME|LC_MONETARY|LC_PAPER|LC_NAME|LC_ADDRESS|LC_TELEPHONE|LC_MEASUREMENT|LC_IDENTIFICATION) ;;
 			*) die "unexpected locale category: $key" ;;
 		esac
+		case "$seen" in *" $key "*) die "locale category $key given twice" ;; esac
+		seen="$seen$key "
+		[ -n "$value" ] || { [ "$key" != LANG ] && continue; die "LANG is empty"; }
 		[[ "$value" =~ ^[[:alnum:]_.@-]+$ ]] || die "invalid locale: $value"
 		grep -Fqx -- "$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]' | tr -d '-')" <<< "$available" ||
 			die "locale $value is absent from the image; rebuild with immutable locale support"
+		printf '%s\n' "$setting"
 	done
-	printf '%s\n' "$@" > "$ROOT/etc/locale.conf"
+	case "$seen" in *" LANG "*) ;; *) die "LANG is missing" ;; esac
+}
+
+locales() {
+	mountpoint -q "$STAGE/disk" && mountpoint -q "$ROOT/etc" || die "slot root is not composed"
+	local settings
+	# Validate everything before replacing either configuration file.
+	settings=$(chroot "$ROOT" locale -a | check_locales "$@")
+	printf '%s\n' "$settings" > "$ROOT/etc/locale.conf"
 	mkdir -p "$ROOT/etc/default"
 	cp "$ROOT/etc/locale.conf" "$ROOT/etc/default/locale"
 }
@@ -162,6 +175,10 @@ finish() {
 	[ ! -e "$ROOT/etc/sudoers.d/99-void-live" ] || die "live sudo permissions leaked into the target"
 	sync
 }
+
+# Tests source this file with D77_SOURCED=1 to get only the functions.
+[ "${D77_SOURCED:-}" = 1 ] && return 0
+set -euo pipefail
 
 [ "$(id -u)" -eq 0 ] || die "must be run as root"
 cmd=${1:-}; shift || true

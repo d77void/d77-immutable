@@ -475,6 +475,19 @@ pequenos. Sem servidor, deltas nem contadores até à Technology Preview.
     instalação e limita o espaço ocupado, com ou sem camadas. A limpeza fica
     a cargo do `mkupdate.sh`, depois de o `latest.json` novo estar enviado.
 
+**Verificações rápidas (05/10/2026):** `immutable/tools/check.sh` corre o
+`shellcheck`, a verificação de sintaxe e os testes de `immutable/tests/` em
+segundos, sem build nem root, e o GitHub Actions corre-o em cada push. Os
+scripts executáveis (`mkupdate.sh`, `d77-install-slot`, `d77-calamares`)
+carregam-se só com as funções quando `D77_SOURCED=1`, para as funções serem
+testadas isoladamente. Na mesma ronda: o `shellcheck` ficou limpo (o
+`.shellcheckrc` desliga o SC2015, porque `a && b || die` é usado de propósito,
+e o SC1091, porque as bibliotecas do dracut só existem no initramfs); o
+`accounts_merge_new` deixou de ler e acrescentar no mesmo ficheiro ao mesmo
+tempo; e o `d77-calamares locales` deixou de exigir exatamente 10 argumentos:
+exige o `LANG`, ignora categorias vazias e recusa categorias desconhecidas ou
+repetidas.
+
 **Fica para depois de janeiro:** deltas, ostree, contador no GRUB, junção a
 três vias do `/etc`, os três passos do health-checker, outras variantes além
 do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
