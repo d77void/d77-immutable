@@ -10,13 +10,43 @@ cfg=$(APPEND='' write_grub_cfg "$uuid")
 t_ok "loads grubenv" grep -q 'load_env' <<<"$cfg"
 t_ok "slot defaults to A" grep -q 'if \[ -z "\$d77_slot" \]; then set d77_slot=A; fi' <<<"$cfg"
 t_ok "finds the d77 partition by UUID" grep -q "search --no-floppy --fs-uuid --set=d77disk $uuid" <<<"$cfg"
-t_eq "two menu entries" 2 "$(grep -c '^[[:space:]]*menuentry ' <<<"$cfg")"
-t_eq "kernel line boots the grubenv slot" 2 \
-	"$(grep -c "linux /slots/\$d77_slot/vmlinuz root=d77:UUID=$uuid d77.slot=\$d77_slot" <<<"$cfg")"
-t_eq "factory entry adds d77.pristine" 1 "$(grep -c 'd77.pristine$' <<<"$cfg")"
+t_eq "three menu entries" 3 "$(grep -c '^[[:space:]]*menuentry ' <<<"$cfg")"
+# Single try (decision 6): d77_try boots once, is cleared and saved before
+# booting, and d77_trying records it for the boot-ok service.
+t_ok "a try is taken from d77_try" grep -q 'set d77_boot=\$d77_try' <<<"$cfg"
+t_ok "the try is recorded in d77_trying" grep -q 'set d77_trying=\$d77_try' <<<"$cfg"
+t_ok "the try is cleared before booting" grep -q '^[[:space:]]*set d77_try=$' <<<"$cfg"
+t_ok "and saved to grubenv" grep -q 'save_env d77_try d77_trying' <<<"$cfg"
+t_ok "otherwise the confirmed slot boots" grep -q 'set d77_boot=\$d77_slot' <<<"$cfg"
+t_eq "default entry boots d77_boot" 1 \
+	"$(grep -c "linux /slots/\$d77_boot/vmlinuz root=d77:UUID=$uuid .* d77.slot=\$d77_boot$" <<<"$cfg")"
+t_eq "factory entry: confirmed slot with d77.pristine" 1 \
+	"$(grep -c 'linux /slots/\$d77_slot/vmlinuz .* d77.slot=\$d77_slot d77.pristine$' <<<"$cfg")"
+t_ok "the other slot is computed" grep -q 'if \[ "\$d77_slot" = A \]; then set d77_other=B; else set d77_other=A; fi' <<<"$cfg"
+t_ok "previous version only with a manifest in the other slot" \
+	grep -q 'if \[ -f (\$d77disk)/slots/\$d77_other/manifest.json \]; then' <<<"$cfg"
+t_eq "previous version boots the other slot" 1 \
+	"$(grep -c 'linux /slots/\$d77_other/vmlinuz .* d77.slot=\$d77_other$' <<<"$cfg")"
 t_ok "extra kernel arguments appended" grep -q 'loglevel=4 nomodeset' <<<"$(APPEND=nomodeset write_grub_cfg "$uuid")"
 if command -v grub-script-check >/dev/null; then
 	t_ok "grub-script-check accepts it" grub-script-check <<<"$cfg"
 fi
+
+# write_slot_manifest: the installed slot's record, like d77-update's.
+slot=$T_TMP/slot img=$T_TMP/img
+mkdir -p "$slot" "$img/usr/lib"
+echo image >"$slot/root.sqfs"
+printf 'NAME="d77void"\nIMAGE_ID="d77void-plasma"\nIMAGE_VERSION="20261005.2"\n' >"$img/usr/lib/d77void-os-release"
+write_slot_manifest "$slot" "$img"
+m=$slot/manifest.json
+t_eq "manifest version" 20261005.2 "$(jq -r .version "$m")"
+t_eq "manifest variant" plasma "$(jq -r .variant "$m")"
+t_eq "manifest schema" 1 "$(jq -r .schema "$m")"
+t_eq "manifest size" "$(stat -c %s "$slot/root.sqfs")" "$(jq -r .files.root.size "$m")"
+t_eq "manifest sha256" "$(sha256sum "$slot/root.sqfs" | cut -d' ' -f1)" "$(jq -r .files.root.sha256 "$m")"
+t_no "no .new left behind" test -e "$m.new"
+rm -f "$m"; : >"$img/usr/lib/d77void-os-release"
+write_slot_manifest "$slot" "$img" 2>/dev/null
+t_no "no version in the image, no manifest" test -e "$m"
 
 t_done
