@@ -162,7 +162,10 @@ install -Dm644 "$WORK/x/etc/group" "$REPO/immutable/accounts/$CHANNEL/group"
 
 if [ -n "$DEST" ]; then
 	echo "Uploading to $DEST/$CHANNEL..."
-	rsync -av --mkpath "$DIR" "$DEST/$CHANNEL/"
+	# --relative with the /./ marker creates <DEST>/<arch>/<variant>/<version>,
+	# parents included. Not --mkpath: SourceForge runs rsync 3.1.4, which
+	# refuses it ("--mkpath: unknown option").
+	rsync -av --relative "$OUT/./$CHANNEL/$VERSION" "$DEST/"
 	# --checksum: a new latest.json often has the same size as the old one,
 	# and rsync's size+mtime check would then skip it.
 	rsync -av --checksum "$OUT/$CHANNEL/latest.json" "$OUT/$CHANNEL/latest.json.minisig" \

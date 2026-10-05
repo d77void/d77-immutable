@@ -91,4 +91,21 @@ fi
 printf 'URL=file://%s/pub\n' "$T_TMP" >"$D77_CONF_ETC"
 t_eq "d77-update accepts what mkupdate.sh published" "available 20261103.1" "$(check)"
 
+# Upload (-u) to a destination laid out like SourceForge's: the project
+# folder exists, immutable/ and everything below it do not yet.
+mkdir -p "$T_TMP/sf"
+if "$T_TMP/repo/immutable/tools/mkupdate.sh" -k "$T_TMP/k.key" -o "$T_TMP/pub2" \
+	-u "$T_TMP/sf/immutable" "$T_TMP/test.iso" >/dev/null 2>&1; then
+	t_pass "mkupdate.sh uploads to a destination without the channel folders"
+else
+	t_fail "mkupdate.sh uploads to a destination without the channel folders"
+fi
+printf 'URL=file://%s/sf/immutable\n' "$T_TMP" >"$D77_CONF_ETC"
+t_eq "d77-update accepts what mkupdate.sh uploaded" "available 20261103.1" "$(check)"
+t_ok "root.sqfs uploaded" test -s "$T_TMP/sf/immutable/x86_64/plasma/20261103.1/root.sqfs"
+# SourceForge's rsync 3.1.4 refuses --mkpath, and a newer local rsync would
+# hide the problem from the upload test above.
+code=$(grep -v '^[[:space:]]*#' "$REPO/immutable/tools/mkupdate.sh")
+t_no "the upload never uses --mkpath" grep -q -- '--mkpath' <<<"$code"
+
 t_done
