@@ -282,8 +282,22 @@ em `immutable/README.md`.
   como esperado sem publicação: o SourceForge responde a um ficheiro que não
   existe com um 404 verdadeiro (não com uma página HTML), e o `d77-update`
   apanha-o.
-- Não executado: passo 7 (envio de teste para o SourceForge), que precisa da
-  autorização do Daniel.
+- **Passo 7 (envio para o SourceForge), autorizado pelo Daniel para a pasta
+  `immutable` do projeto `d77void`**, que ele criou para o efeito e é a pasta
+  definitiva (`downloads.sourceforge.net/project/d77void/immutable`): a
+  `20261005.2` é a primeira versão publicada do canal `x86_64/plasma`.
+  - A primeira tentativa falhou antes de enviar qualquer ficheiro: o
+    SourceForge corre o rsync 3.1.4, que recusa o `--mkpath`. Corrigido no
+    `mkupdate.sh` com `--relative` e o marcador `/./`, que cria as pastas com
+    qualquer rsync (`ea61572d`, com teste).
+  - Segunda tentativa: pastas criadas, `root.sqfs` (2,8 GB) enviada em ~5 min
+    a ~10 MB/s, e só depois o `latest.json` e a assinatura.
+  - O `downloads.sourceforge.net` responde com um redirecionamento HTTPS (302)
+    para o `master.dl.sourceforge.net`, que serve logo o `latest.json` novo.
+  - **Ponta a ponta:** na sessão live da `-1.iso` (`IMAGE_VERSION=20261005.1`),
+    numa VM com rede, `d77-update check` → `available 20261005.2`, com a
+    assinatura verificada pela chave da imagem.
+  - Não executado: o teste da retenção com quatro versões seguidas.
 
 ### Atualizações
 
