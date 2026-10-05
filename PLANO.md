@@ -690,7 +690,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
   Firefox e Calamares aparecem na live e ficam fora da base instalada.
 - **Encriptação (LUKS):** fora da Technology Preview.
-- **Assinatura das imagens:** para a Technology Preview basta um checksum; a assinatura a sério fica para depois.
+- ~~**Assinatura das imagens:** para a Technology Preview basta um checksum~~ → decidido a 04/10/2026: assinatura `minisign` desde a primeira publicação (decisão 5 das "Decisões fechadas").
+- **`e2fsck -p` em cada arranque:** o `d77-mount-root.sh` verifica a partição d77 sempre que arranca. É o comportamento correto, mas falta medir quanto atrasa o arranque no T480s; só se muda alguma coisa com números.
 
 ## Máquinas
 
