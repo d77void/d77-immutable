@@ -568,8 +568,9 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `latest.json` novo com o mesmo tamanho e a mesma hora do anterior não era
    enviado pelo `rsync`, que agora compara o conteúdo (`--checksum`).
 2. Novembro, lado da máquina: ~~limpezas no initramfs~~ (feitas e testadas em
-   arranque real a 05/10/2026, ver "Problemas conhecidos", 1), `grub.cfg` novo,
-   boot-ok, `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
+   arranque real a 05/10/2026, ver "Problemas conhecidos", 1), ~~`grub.cfg` novo~~
+   (tentativa única e "versão anterior", `77e00ba0`, testado em QEMU a 05/10/2026,
+   com uma falha por explicar: ver "Problemas conhecidos", 10), boot-ok, `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
    (`immutable/d77-update`), instalado na imagem com `/usr/share/d77/update.conf`
    (canal da imagem, `URL` por omissão
    `https://downloads.sourceforge.net/project/d77void/immutable`, `POLICY=stage`)
@@ -733,6 +734,22 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    Proposta (como o `preserve-passwd` do rpm-ostree): antes de instalar os pacotes, o `mkd77.sh` põe na rootfs o `passwd`,
    `group`, `shadow` e `gshadow` da versão publicada anterior, guardados a cada versão; o build falha se o UID ou GID de
    uma conta existente mudar, como o `check-passwd`.
+10. **Tentativa única: gravação do GRUB perdida em 2 de 5 sessões de teste (05/10/2026).** O `grub.cfg` novo
+   (`77e00ba0`) foi testado em QEMU (UEFI) com o slot A copiado para o B e `d77_try=B` escrito no grubenv:
+   - **Passou:** o menu mostra "d77void (previous version)" só com o `manifest.json` no outro slot; o B arranca uma
+     vez; o grubenv fica com `d77_try=` vazio e `d77_trying=B`, visto diretamente no disco durante o arranque, na
+     sessão e depois do reboot; o arranque seguinte volta sozinho ao A. Repetido 3 vezes seguidas num disco novo
+     (login e `sudo reboot` incluídos), mais 5 arranques avulsos, todos certos.
+   - **Falhou antes disso:** em duas sessões (um disco acabado de criar e um segundo disco), o B arrancou duas e três
+     vezes seguidas e o grubenv continuava com `d77_try=B`: o `save_env` do GRUB não ficou no disco. O Linux não toca
+     na ESP (não está montada; vigiado a cada 10 s) e a causa não se reproduziu. Pode ter sido o procedimento de
+     teste (houve uma VM esquecida ligada enquanto se mexia no disco no host), mas não está provado.
+   - **Consequência se for real:** uma atualização estragada seria tentada em todos os arranques. "boot=corrupt" não
+     resolve, porque um sistema estragado não escreve nada.
+   - **Proposta, a fazer com o boot-ok:** logo no início do arranque (antes do SDDM), se o grubenv ainda tiver
+     `d77_try` igual ao slot em uso, o GRUB não gravou; o sistema apaga `d77_try` e grava `d77_trying`. Cobre a falha
+     vista (o sistema arrancou), não um kernel que nem arranca. Continuar a vigiar o grubenv nos testes de falha
+     de dezembro e nas máquinas reais.
 
 ## O que se aproveita do d77void
 
