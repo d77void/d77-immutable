@@ -70,6 +70,8 @@ se possa confirmar sem ler código.
 ## Mapa rápido
 
 - `PLANO.md`: plano, decisões e estado (português).
+- `docs/referencias-atualizacoes.md`: estudos de outros sistemas imutáveis
+  que fundamentaram as decisões de atualização.
 - `mkd77.sh`: constrói as variantes (`-b plasma`, `-R AAAAMMDD.N` para a versão).
 - `mklive.sh`: monta a rootfs, o initramfs e a ISO (`-A` para as contas estáveis).
 - `immutable/`: tudo o que é específico do sistema imutável.
