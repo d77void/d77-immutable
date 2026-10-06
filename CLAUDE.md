@@ -61,6 +61,14 @@ se possa confirmar sem ler código.
   feito pelo Daniel.
 - Publicar ou apagar fora da máquina: envio para o SourceForge, ações no GitHub
   além de commits e push no `main`, mensagens a terceiros.
+  **Exceção permanente (Daniel, 06/10/2026):** a publicação semanal de teste
+  do canal `x86_64/plasma` em `d77void/immutable` no SourceForge (com o
+  `mkupdate.sh`, incluindo a limpeza das versões antigas que ele faz) não
+  precisa de autorização caso a caso, desde que antes passem todas as
+  verificações: `check.sh`, `check-update-build.sh`, o arranque em VM e
+  `vm-failure-tests.sh`. Se algum falhar, não se publica e avisa-se o Daniel.
+  Tudo o resto (outros canais, outras pastas, apagar à mão, ISOs para
+  download) continua a precisar de autorização.
 - Escolhas de produto: pacotes, desktops, aspeto, o que fica fora da imagem.
 - Qualquer ação destrutiva num disco que não seja uma imagem ou VM de teste.
 
@@ -94,6 +102,7 @@ se possa confirmar sem ler código.
   - `zram/`: configuração da swap comprimida em RAM (`zramen`).
   - `tools/mkslotdisk.sh`, `tools/d77-diag.sh`, `tools/d77-trial-test.sh`: testes e
     diagnóstico (o último testa a tentativa única em bare metal).
+  - `tools/vm-failure-tests.sh`: testes de falha das atualizações em VM, PASS/FAIL.
   - `tools/check.sh`, `tests/`: verificações rápidas, também no GitHub Actions
     (`.github/workflows/check.yml`) em cada push.
 

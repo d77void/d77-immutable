@@ -1,0 +1,142 @@
+#!/bin/bash
+# vm-failure-tests.sh: the update failure tests of PLANO.md (December), in
+# QEMU, unattended. Prints one PASS or FAIL line per check.
+#
+#   sudo immutable/tools/vm-failure-tests.sh <iso>
+#
+# Installs the ISO on build/slotdisk.raw (mkslotdisk.sh), then for each case
+# prepares the disk from the host, boots the VM (UEFI, with its own NVRAM),
+# powers it off and reads on the disk what the system did:
+#   1. a good update in the other slot is booted once and confirmed;
+#   2. an update whose initramfs is broken does not boot; after a reset, as a
+#      person would do, the machine is back on the confirmed slot by itself;
+#   3. the same with a broken image (root.sqfs).
+# Takes about 15 minutes. Needs qemu-system-x86_64 with KVM, python3 and the
+# edk2 firmware in /usr/share/qemu.
+
+REPO=$(cd "$(dirname "$0")/../.." && pwd -P)
+WORK=$REPO/build/vm-failure
+DISK=$REPO/build/slotdisk.raw
+CODE=/usr/share/qemu/edk2-x86_64-code.fd
+VARS=/usr/share/qemu/edk2-i386-vars.fd
+BOOT_SECONDS=150    # boot, SDDM, and boot-ok's 15 s with margin
+HANG_SECONDS=90     # a broken boot is stuck by then
+FAILED=0
+
+pass() { echo "PASS  $*"; }
+fail() { echo "FAIL  $*"; FAILED=1; }
+step() { echo; echo "== $*"; }
+
+# check <description> <command...>
+check() {
+	local d=$1; shift
+	if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi
+}
+
+# The disk's partitions, mounted under $WORK while preparing or reading it.
+attach() {
+	LOOP=$(losetup -fP --show "$DISK") || return 1
+	mount "${LOOP}p1" "$WORK/esp" && mount "${LOOP}p2" "$WORK/d77"
+}
+detach() {
+	sync
+	umount "$WORK/esp" "$WORK/d77"
+	losetup -d "$LOOP"
+}
+env_list() { grub-editenv "$WORK/esp/boot/grub/grubenv" list | grep -v '=$' | sort | tr '\n' ' '; }
+env_set() { grub-editenv "$WORK/esp/boot/grub/grubenv" set "$@"; }
+# d77-boot-ok's log, emptied before each case and read whole after it:
+# after a hard power-off svlogd starts a new "current" and keeps the old
+# one as @<time>.u, so a case's lines may be in either file.
+BOOTOK_LOG=state/var/upper/log/d77-boot-ok
+bootok_clear() { rm -f "$WORK/d77/$BOOTOK_LOG"/@* "$WORK/d77/$BOOTOK_LOG/current"; }
+bootok_log() { cat "$WORK/d77/$BOOTOK_LOG"/@* "$WORK/d77/$BOOTOK_LOG/current" 2>/dev/null; }
+
+monitor() { # <command>: to the running VM's QEMU monitor
+	python3 - "$WORK/mon.sock" "$1" <<-'EOF'
+	import socket, sys, time
+	s = socket.socket(socket.AF_UNIX); s.connect(sys.argv[1]); time.sleep(0.3); s.recv(4096)
+	s.send((sys.argv[2] + "\n").encode()); time.sleep(0.5); s.close()
+	EOF
+}
+
+# vm <seconds> [reset <seconds after reset>]: boots, waits, powers off hard.
+vm() {
+	rm -f "$WORK/mon.sock"
+	qemu-system-x86_64 -enable-kvm -m 4G -smp 2 -cpu host -machine q35 \
+		-drive if=pflash,format=raw,readonly=on,file="$CODE" \
+		-drive if=pflash,format=raw,file="$WORK/vars.fd" \
+		-drive file="$DISK",format=raw,if=virtio \
+		-vga virtio -display none -nic none \
+		-monitor unix:"$WORK/mon.sock",server,nowait >"$WORK/qemu.log" 2>&1 &
+	local pid=$!
+	sleep "$1"
+	if [ "${2:-}" = reset ]; then
+		monitor system_reset
+		sleep "$3"
+	fi
+	monitor quit
+	wait "$pid" 2>/dev/null
+}
+
+main() {
+	[ "$(id -u)" -eq 0 ] || { echo "run it with sudo" >&2; exit 1; }
+	local iso=${1:?usage: sudo $0 <iso>} t
+	for t in qemu-system-x86_64 python3 grub-editenv; do
+		command -v "$t" >/dev/null || { echo "$t is required" >&2; exit 1; }
+	done
+	[ -f "$CODE" ] && [ -f "$VARS" ] || { echo "edk2 firmware missing in /usr/share/qemu" >&2; exit 1; }
+	mkdir -p "$WORK/esp" "$WORK/d77"
+	cp "$VARS" "$WORK/vars.fd"
+
+	step "Installing $iso on a test disk"
+	"$REPO/immutable/tools/mkslotdisk.sh" "$iso" | tail -n 1
+
+	step "1. A good update is booted once and confirmed"
+	attach || exit 1
+	cp -a "$WORK/d77/slots/A/." "$WORK/d77/slots/B/"
+	env_set d77_try=B
+	bootok_clear
+	detach
+	vm "$BOOT_SECONDS"
+	attach || exit 1
+	check "slot B is now the confirmed slot" test "$(env_list)" = "d77_slot=B "
+	check "d77-boot-ok confirmed it" grep -q 'slot B confirmed' <<<"$(bootok_log)"
+	detach
+
+	step "2. An update with a broken initramfs falls back by itself"
+	attach || exit 1
+	cp "$WORK/d77/slots/A/initramfs" "$WORK/initramfs.good"
+	head -c 1048576 /dev/urandom >"$WORK/d77/slots/A/initramfs"
+	env_set d77_try=A
+	bootok_clear
+	detach
+	vm "$HANG_SECONDS" reset "$BOOT_SECONDS"
+	attach || exit 1
+	check "back on slot B, still the confirmed slot" test "$(env_list)" = "d77_slot=B "
+	check "d77-boot-ok saw the failed trial" grep -q 'slot A failed its trial' <<<"$(bootok_log)"
+	cp "$WORK/initramfs.good" "$WORK/d77/slots/A/initramfs"
+	rm -f "$WORK/initramfs.good"
+	detach
+
+	step "3. An update with a broken image falls back by itself"
+	attach || exit 1
+	# Overwrites the SquashFS superblock: the slot's image can't be mounted.
+	dd if=/dev/urandom of="$WORK/d77/slots/A/root.sqfs" bs=4096 count=1 conv=notrunc status=none
+	env_set d77_try=A
+	bootok_clear
+	detach
+	vm "$HANG_SECONDS" reset "$BOOT_SECONDS"
+	attach || exit 1
+	check "back on slot B, still the confirmed slot" test "$(env_list)" = "d77_slot=B "
+	check "d77-boot-ok saw the failed trial" grep -q 'slot A failed its trial' <<<"$(bootok_log)"
+	# Slot A is left broken on the throwaway test disk.
+	detach
+
+	echo
+	if [ "$FAILED" -eq 0 ]; then echo "ALL FAILURE TESTS PASSED"; else echo "SOME FAILURE TESTS FAILED"; fi
+	exit "$FAILED"
+}
+
+[ -n "${D77_SOURCED:-}" ] && return 0
+main "$@"

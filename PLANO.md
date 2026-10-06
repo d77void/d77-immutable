@@ -655,10 +655,42 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    e o boot-ok confirmou o slot A 15 s depois de o SDDM arrancar (06:20:40 →
    06:20:55); `IMAGE_VERSION="20261006.1"`. A partir desta versão a máquina
    procura atualizações sozinha de 6 em 6 horas.
+   **Decisão do Daniel (06/10/2026): versões semanais até janeiro** em vez de
+   mensais, instaladas na máquina dele, para apanhar erros inesperados e
+   fragilidades do próprio mecanismo (retoma de downloads, boot-ok, `/etc`
+   persistente entre versões, contas, espaço). Com a retenção de 3 versões o
+   SourceForge não acumula. Autorização permanente para publicar esse ciclo
+   sem perguntar, só se todas as verificações passarem (ver `CLAUDE.md`).
+   **UEFI e coreboot em hardware real:** o Daniel vai arranjar um NovaCustom
+   NV41 (Dasharo: coreboot com interface UEFI/edk2), que cobre os dois. Precisa
+   do Secure Boot desligado (o GRUB não é assinado; um shim assinado fica para
+   depois de janeiro). Não substitui o teste do T480s com Libreboot, onde o
+   receio é o limite de tamanho do GRUB como payload da firmware.
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com
    initramfs estragado volta sozinho ao anterior; corte de energia a meio do
    download; assinatura errada recusada; UID alterado faz falhar o build),
    depois Z930 e T480s e a primeira publicação real.
+   **Adiantado a 06/10/2026:** `immutable/tools/vm-failure-tests.sh` (corre com
+   `sudo` e uma ISO, sem ninguém presente, ~17 min) instala a ISO num disco de
+   teste, prepara cada caso a partir do host, arranca a VM em UEFI com NVRAM
+   própria, desliga-a e lê no disco o que o sistema fez. Com a `20261006.1`:
+   **ALL FAILURE TESTS PASSED** — (1) atualização correta arrancada uma vez e
+   confirmada pelo boot-ok; (2) slot novo com initramfs estragado (o kernel não
+   arranca; reset, como faria uma pessoa) volta sozinho ao slot confirmado, e o
+   boot-ok regista "slot A failed its trial"; (3) o mesmo com a `root.sqfs`
+   estragada (o initramfs não a consegue montar). Nota do teste: depois de um
+   desligar a frio o `svlogd` arquiva o `current` anterior como `@….u`, por isso
+   o registo lê-se inteiro e não só o `current`.
+   **"UID alterado faz falhar o build":** não se consegue provocar num build
+   real sem sabotar o próprio build. A semente põe o `passwd`/`group` da versão
+   anterior na rootfs antes dos pacotes, e o Void nunca muda o número de uma
+   conta que já existe; o `accounts_check` é a segunda defesa para o dia em que
+   algo reescrever esses ficheiros. Fica coberto pelos testes de
+   `immutable/tests/test-accounts.sh` e pelas duas publicações reais, que
+   mantiveram as 15 contas.
+   Ainda por fazer em VM: corte de energia a meio do download (com o
+   SourceForge real) e assinatura errada com o servidor real (já coberta com
+   servidores locais em `test-update.sh`).
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
@@ -786,7 +818,11 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 3. **Initramfs do slot:** era de 202 MB, metade dela o firmware GSP da NVIDIA que o `nouveau` puxa. Agora sem o `nouveau`
    (as NVIDIA dos portáteis são quase sempre a segunda GPU; carrega da imagem logo a seguir, com o `efifb` a segurar o ecrã):
    **96 MiB**, confirmado de novo na ISO de 02/10. O `amdgpu` fica (máquinas só AMD, como o Acer com Barcelo, precisam dele cedo); sem ele seriam 62 MB.
-   Falta testar no T480s por causa do limite do GRUB em coreboot/Libreboot.
+   ~~Falta testar no T480s por causa do limite do GRUB em coreboot/Libreboot.~~ **Testado a 06/10/2026:** a
+   live `20261005.0` (initramfs da live de 234 MiB, mais do dobro dos 96 MiB do slot) arrancou no T480s com
+   Libreboot até ao ambiente de trabalho pelos dois caminhos: SeaBIOS e a entrada do GRUB da própria
+   Libreboot. Pelo SeaBIOS o sistema instalado segue o caminho Legacy BIOS já validado em hardware real; a
+   instalação no T480s, quando se fizer, vai numa pen USB (`mkslotdisk.sh --usb`), sem tocar no NVMe com CRUX.
 4. **Tamanho das imagens:** a ISO imutável de 02/10 tem 3,0 GiB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
