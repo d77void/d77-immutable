@@ -89,6 +89,9 @@ se possa confirmar sem ler código.
     lado do build das atualizações; `tools/validar-passo1.sh` corre o runbook
     sozinho (dois builds reais, sem ninguém presente).
   - `d77-boot-ok`, `sv/d77-boot-ok/`: confirma o slot em experiência depois do arranque.
+  - `d77-update` (`check`, `stage`), `sv/d77-update/`, `d77-update-notify`, `autostart/`:
+    verificação de 6 em 6 horas, download para o slot inativo e avisos no Plasma.
+  - `zram/`: configuração da swap comprimida em RAM (`zramen`).
   - `tools/mkslotdisk.sh`, `tools/d77-diag.sh`, `tools/d77-trial-test.sh`: testes e
     diagnóstico (o último testa a tentativa única em bare metal).
   - `tools/check.sh`, `tests/`: verificações rápidas, também no GitHub Actions

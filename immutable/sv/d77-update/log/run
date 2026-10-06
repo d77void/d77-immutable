@@ -1,0 +1,4 @@
+#!/bin/sh
+# The image runs no syslog daemon, so vlogger would drop these lines.
+mkdir -p /var/log/d77-update
+exec svlogd -tt /var/log/d77-update

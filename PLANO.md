@@ -584,7 +584,7 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `/run/d77/update-failed`; e `save_env` retirado do `grub.cfg`, com o boot-ok
    a apanhar o `d77_try` por apagar e a confirmar. Espera que o SDDM esteja
    ativo há 15 s seguidos; confirmado em bare metal Legacy BIOS a 05/10/2026,
-   falta UEFI), `d77-update` e notificação. **Adiantado a 05/10/2026:** `d77-update check`
+   falta UEFI), ~~`d77-update` e notificação~~ (feitos a 05 e 06/10/2026, ver abaixo). **Adiantado a 05/10/2026:** `d77-update check`
    (`immutable/d77-update`), instalado na imagem com `/usr/share/d77/update.conf`
    (canal da imagem, `URL` por omissão
    `https://downloads.sourceforge.net/project/d77void/immutable`, `POLICY=stage`)
@@ -622,10 +622,23 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    para os mirrors); o arranque seguinte foi para o slot B com essa versão; como
    ela é anterior ao boot-ok, ninguém a confirmou, e o reboot seguinte voltou
    sozinho ao A, com o boot-ok a registar "slot B failed its trial" e a deixar
-   `/run/d77/update-failed`. Fica por fazer: o serviço runit que corre o `stage`
-   de 6 em 6 horas, a notificação no Plasma e reescrever o `grub.cfg` dos
-   sistemas instalados antes do `grub.cfg` novo (para a Technology Preview não é
-   preciso: todas as instalações já o têm).
+   `/run/d77/update-failed`. **Serviço e notificação feitos a 06/10/2026:** o serviço runit `d77-update`
+   (`immutable/sv/d77-update/`) corre o `d77-update stage` 10 minutos depois do
+   arranque e depois de 6 em 6 horas (30 minutos depois de uma falha, por
+   exemplo sem rede), só num arranque normal de um slot instalado; o registo
+   fica em `/var/log/d77-update`. O `/usr/libexec/d77-update-notify`, lançado
+   pela sessão Plasma (`/etc/xdg/autostart/d77-update-notify.desktop`), vê a
+   cada minuto o `/run/d77/update-ready` e o `/run/d77/update-failed` e mostra
+   cada aviso uma vez por sessão com o `notify-send`: "Update ready" (normal,
+   com a versão e o pedido para reiniciar) e "Update did not start" (crítico,
+   fica no ecrã: voltou-se à versão anterior, nada se perdeu). 15 testes em
+   `immutable/tests/test-notify.sh`. **Testado em QEMU (06/10/2026):** o serviço
+   fez a primeira verificação 10 minutos depois do arranque e registou
+   `available 20261005.2` (com `POLICY=check`); as duas notificações apareceram
+   no Plasma. Fica por fazer: com `POLICY=check` não há aviso de "há uma versão
+   nova" (só fica no registo); e reescrever o `grub.cfg` dos sistemas instalados
+   antes do `grub.cfg` novo (para a Technology Preview não é preciso: todas as
+   instalações já o têm).
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com
    initramfs estragado volta sozinho ao anterior; corte de energia a meio do
    download; assinatura errada recusada; UID alterado faz falhar o build),

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=d77void update notifications
+Comment=Tells when a system update is ready or did not start
+Exec=/usr/libexec/d77-update-notify
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2

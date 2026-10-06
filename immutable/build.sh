@@ -42,6 +42,12 @@ d77_include_updater() { # <arch> <variant>
 	install -Dm755 ./immutable/d77-boot-ok "$INCLUDEDIR"/usr/libexec/d77-boot-ok
 	install -d "$INCLUDEDIR"/usr/lib/d77/check/required.d
 	d77_include_service d77-boot-ok
+	# The periodic check (d77-update stage every 6 hours) and the session's
+	# notifications of a staged or failed update.
+	d77_include_service d77-update
+	install -Dm755 ./immutable/d77-update-notify "$INCLUDEDIR"/usr/libexec/d77-update-notify
+	install -Dm644 ./immutable/autostart/d77-update-notify.desktop \
+		"$INCLUDEDIR"/etc/xdg/autostart/d77-update-notify.desktop
 	if [ -s ./immutable/keys/d77void-update.pub ]; then
 		install -m644 ./immutable/keys/d77void-update.pub "$INCLUDEDIR"/usr/share/d77/
 	else

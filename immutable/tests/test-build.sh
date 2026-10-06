@@ -38,6 +38,10 @@ t_ok "required.d checks directory" test -d "$INCLUDEDIR/usr/lib/d77/check/requir
 t_ok "boot-ok service installed" test -x "$INCLUDEDIR/etc/sv/d77-boot-ok/run"
 t_ok "boot-ok service logs" test -x "$INCLUDEDIR/etc/sv/d77-boot-ok/log/run"
 t_eq "boot-ok service enabled" /etc/sv/d77-boot-ok "$(readlink "$INCLUDEDIR/etc/runit/runsvdir/default/d77-boot-ok")"
+t_ok "update service installed" test -x "$INCLUDEDIR/etc/sv/d77-update/run"
+t_eq "update service enabled" /etc/sv/d77-update "$(readlink "$INCLUDEDIR/etc/runit/runsvdir/default/d77-update")"
+t_ok "update notifier installed" test -x "$INCLUDEDIR/usr/libexec/d77-update-notify"
+t_ok "notifier started by the Plasma session" grep -qx 'Exec=/usr/libexec/d77-update-notify' "$INCLUDEDIR/etc/xdg/autostart/d77-update-notify.desktop"
 t_eq "boot-ok runtime state in /run" /run/runit/supervise.d77-boot-ok "$(readlink "$INCLUDEDIR/etc/sv/d77-boot-ok/supervise")"
 (cd "$REPO" && d77_include_zram)
 t_eq "zram uses zstd" ZRAM_COMP_ALGORITHM=zstd "$(sed -n 's/^export //p' "$INCLUDEDIR/etc/sv/zramen/conf" | grep ALGORITHM)"
