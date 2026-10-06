@@ -900,9 +900,11 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    instala o GRUB só no caminho removível (`EFI/BOOT/BOOTX64.EFI`, `--removable --no-nvram`), que qualquer
    firmware arranca. No NovaCustom NV41 (Dasharo), que tinha Gentoo, a entrada antiga da NVRAM continuou à
    frente: o Daniel teve de mudar a ordem no Dasharo e apagar a entrada anterior. Um iniciante não saberia.
-   Proposta: o instalador cria também uma entrada "d77void" na NVRAM (`efibootmgr`) apontada para o mesmo
-   ficheiro e põe-na em primeiro lugar, mantendo o caminho removível como reserva. À espera da decisão do
-   Daniel. Resto da instalação no NV41 (UEFI, Dasharo/coreboot, Secure Boot desligado): sem problemas.
+   Proposta (rejeitada, ver abaixo): o instalador criar também uma entrada "d77void" na NVRAM
+   (`efibootmgr`) em primeiro lugar, mantendo o caminho removível como reserva. Resto da instalação no NV41 (UEFI, Dasharo/coreboot, Secure Boot desligado): sem problemas.
+   **Decidido pelo Daniel (06/10/2026): fica como está** (só o caminho removível, sem entrada na NVRAM):
+   quem usa UEFI está habituado a mexer na ordem de arranque. O `INSTALL.md` deve ter uma linha a avisar
+   que, se outro sistema arrancar primeiro, se muda a ordem de arranque na firmware.
 
 ## O que se aproveita do d77void
 
