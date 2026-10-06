@@ -18,6 +18,7 @@ echo 20261103.1 >"$D77_RUN/update-ready"
 notify_once
 t_ok "staged update announced" grep -q 'Update ready d77void 20261103.1 is installed. Restart' "$shown"
 t_ok "as a normal notification" grep -q -- '-u normal' "$shown"
+t_ok "that stays until closed" grep -q -- '-t 0' "$shown"
 notify_once
 t_eq "only once per session" 1 "$(count)"
 echo 20261104.1 >"$D77_RUN/update-ready"

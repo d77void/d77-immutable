@@ -2,9 +2,9 @@
 # d77-update-notify: tells the user, once per session, that an update is
 # staged and needs a restart (/run/d77/update-ready, written by d77-update
 # stage), or that an update did not start and the system went back to the
-# previous version (/run/d77/update-failed, written by d77-boot-ok). Started
-# by the Plasma session (/etc/xdg/autostart/d77-update-notify.desktop);
-# looks once a minute.
+# previous version (/run/d77/update-failed, written by d77-boot-ok); each
+# stays on the screen until closed. Started by the Plasma session
+# (/etc/xdg/autostart/d77-update-notify.desktop); looks once a minute.
 
 # Overridable by tests.
 : "${D77_RUN:=/run/d77}"
@@ -30,7 +30,10 @@ pending() {
 	fi
 }
 
-# Shows one message and remembers it.
+# Shows one message and remembers it. Never expires (-t 0): it stays on the
+# screen until closed, since a notice that timed out while nobody was
+# looking was easy to miss (seen on the NV41: it was shown, timed out and
+# left nothing in Plasma's history).
 show() { # <key>|<icon>|<urgency>|<title>|<body>
 	old_ifs=$IFS IFS='|'
 	set -f
@@ -38,7 +41,7 @@ show() { # <key>|<icon>|<urgency>|<title>|<body>
 	set -- $1
 	set +f
 	IFS=$old_ifs
-	notify-send -a d77void -i "$2" -u "$3" "$4" "$5" && echo "$1" >>"$D77_NOTIFIED"
+	notify-send -a d77void -i "$2" -u "$3" -t 0 "$4" "$5" && echo "$1" >>"$D77_NOTIFIED"
 }
 
 notify_once() {
