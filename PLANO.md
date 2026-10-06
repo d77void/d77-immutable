@@ -771,6 +771,14 @@ meses sem mudar só seria possível congelando a base.
 cada desktop acrescenta só a sua camada), tempo de build e uma só base para
 testar. Os tamanhos reais medem-se separando a imagem atual num build.
 
+**Build em camadas com cache (ideia de 06/10/2026, a medir depois de janeiro):** o
+[blinc-void](https://github.com/kwshi/blinc-void) de **kwshi** constrói o Void como
+imagem de contentor (`buildah`) em fases com cache (rootfs → base → pacotes → home →
+final) e só reconstrói a fase cujas entradas mudaram. Encaixa na base partilhada com
+uma camada por desktop e pode encurtar os ~12 min de cada build completo; o custo é
+perder o build sempre do zero, que hoje garante imagens limpas e reproduzíveis. Se a
+ideia for usada, **dar crédito ao kwshi** (README e notas da versão).
+
 **Plano:** a Technology Preview sai só com o Plasma em imagem inteira
 (`schema: 1`). Depois de janeiro, o Niri com DMS entra logo como camada, sem
 nunca existir como imagem inteira duplicada, e o Plasma passa para camada no
