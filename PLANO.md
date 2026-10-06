@@ -896,6 +896,14 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      vista (o sistema arrancou), não um kernel que nem arranca. Continuar a vigiar o grubenv nos testes de falha
      de dezembro e nas máquinas reais.
 
+11. **Ordem de arranque UEFI com outro sistema já instalado (06/10/2026, NV41).** O `d77-install-slot`
+   instala o GRUB só no caminho removível (`EFI/BOOT/BOOTX64.EFI`, `--removable --no-nvram`), que qualquer
+   firmware arranca. No NovaCustom NV41 (Dasharo), que tinha Gentoo, a entrada antiga da NVRAM continuou à
+   frente: o Daniel teve de mudar a ordem no Dasharo e apagar a entrada anterior. Um iniciante não saberia.
+   Proposta: o instalador cria também uma entrada "d77void" na NVRAM (`efibootmgr`) apontada para o mesmo
+   ficheiro e põe-na em primeiro lugar, mantendo o caminho removível como reserva. À espera da decisão do
+   Daniel. Resto da instalação no NV41 (UEFI, Dasharo/coreboot, Secure Boot desligado): sem problemas.
+
 ## O que se aproveita do d77void
 
 - **Tal como está:** lógica de variantes do `mkd77.sh` (listas de pacotes, `include_*`, serviços); skel do plasma; `common/`; tema do GRUB, SDDM e plymouth; `mklive.sh` e módulo dracut `vmklive` para a ISO live.
