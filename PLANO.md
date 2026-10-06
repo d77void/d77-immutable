@@ -648,10 +648,13 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    (~10 MB/s), `latest.json` em último lugar; a semente de contas não mudou.
    Verificado pelo endereço público: `d77-update check` numa `20261005.2`
    responde `available 20261006.1`, a assinatura do manifesto é válida e o
-   SHA-256 publicado (`fb1f6661…db431f`) é o da imagem. Falta: o Daniel
-   atualizar a máquina Legacy de teste (que tem a `20261005.0`, ainda sem
-   `stage`) com o `d77-update` da pen (`LEIA-ME-ATUALIZACAO.txt` na partição
-   EFI da pen) e confirmar o arranque e o boot-ok em hardware real.
+   SHA-256 publicado (`fb1f6661…db431f`) é o da imagem. **Primeira atualização real
+   em hardware real (06/10/2026, Legacy BIOS):** a máquina de teste, com a
+   `20261005.0` no slot B confirmado, correu o `d77-update stage` da pen,
+   descarregou a `20261006.1` do SourceForge para o slot A, arrancou-a uma vez
+   e o boot-ok confirmou o slot A 15 s depois de o SDDM arrancar (06:20:40 →
+   06:20:55); `IMAGE_VERSION="20261006.1"`. A partir desta versão a máquina
+   procura atualizações sozinha de 6 em 6 horas.
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com
    initramfs estragado volta sozinho ao anterior; corte de energia a meio do
    download; assinatura errada recusada; UID alterado faz falhar o build),
