@@ -639,6 +639,19 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    nova" (só fica no registo); e reescrever o `grub.cfg` dos sistemas instalados
    antes do `grub.cfg` novo (para a Technology Preview não é preciso: todas as
    instalações já o têm).
+   **Segunda publicação, `20261006.1` (06/10/2026, autorizada pelo Daniel):** a
+   primeira versão com tudo o que as atualizações precisam do lado da máquina
+   (boot-ok, `d77-update stage`, serviço de 6 em 6 horas, notificações, zram).
+   Antes de publicar: `check-update-build.sh` com 8 PASS (versão, kernel,
+   initramfs, contas iguais à semente) e arranque em QEMU (versão certa, zram
+   ativo, `d77-boot-ok`, `d77-update` e `zramen` a correr). Envio em 5 min
+   (~10 MB/s), `latest.json` em último lugar; a semente de contas não mudou.
+   Verificado pelo endereço público: `d77-update check` numa `20261005.2`
+   responde `available 20261006.1`, a assinatura do manifesto é válida e o
+   SHA-256 publicado (`fb1f6661…db431f`) é o da imagem. Falta: o Daniel
+   atualizar a máquina Legacy de teste (que tem a `20261005.0`, ainda sem
+   `stage`) com o `d77-update` da pen (`LEIA-ME-ATUALIZACAO.txt` na partição
+   EFI da pen) e confirmar o arranque e o boot-ok em hardware real.
 3. Dezembro, testes de falha em VM (atualização correta; slot novo com
    initramfs estragado volta sozinho ao anterior; corte de energia a meio do
    download; assinatura errada recusada; UID alterado faz falhar o build),
