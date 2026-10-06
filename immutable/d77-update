@@ -187,9 +187,13 @@ free_mb() { df -Pm "$D77_DISK" | awk 'NR == 2 { print $4 }'; }
 
 # Downloads a large file, resuming a partial download left by an earlier run.
 # Gives up when the transfer stalls (under 1 KiB/s for 2 minutes), not after
-# a fixed time: an image takes long on a slow line.
+# a fixed time: an image takes long on a slow line. Any error is retried, 5
+# times, 10 s apart, each retry resuming where the last stopped: SourceForge
+# mirrors drop long connections ("unexpected eof"), which curl's plain
+# --retry does not retry.
 fetch_big() { # <url> <file>
-	curl -fsSL --proto '=https,file' --proto-redir '=https' --retry 3 \
+	curl -fsSL --proto '=https,file' --proto-redir '=https' \
+		--retry 5 --retry-all-errors --retry-delay 10 \
 		--speed-limit 1024 --speed-time 120 -C - -o "$2" "$1" ||
 		die "cannot download $1"
 }
@@ -305,6 +309,18 @@ cmd_stage() {
 	echo "staged $version"
 }
 
+# Runs "d77-update stage" again under an elogind "sleep" and "idle" block
+# inhibitor, so the desktop's automatic suspend after some idle time does not
+# stop a long download halfway (seen in QEMU: Plasma suspended the machine
+# about 15 minutes into a 2.8 GB download). Closing the lid still suspends:
+# elogind ignores inhibitors for the lid switch by default. Returns when
+# already inhibited or without elogind-inhibit; otherwise never returns.
+stage_awake() { # <path of this script>
+	[ -z "${D77_INHIBITED:-}" ] && command -v elogind-inhibit >/dev/null || return 0
+	exec env D77_INHIBITED=1 elogind-inhibit --what=sleep:idle --who=d77-update \
+		--why="Downloading a d77void system update" --mode=block "$1" stage
+}
+
 # Tests source this file with D77_SOURCED=1 to get only the functions.
 [ "${D77_SOURCED:-}" = 1 ] && return 0
 set -euo pipefail
@@ -317,6 +333,7 @@ case "${1:-}" in
 	stage)
 		[ "$(id -u)" -eq 0 ] || die "stage must run as root"
 		command -v grub-editenv >/dev/null || die "grub-editenv is required"
+		stage_awake "$0"
 		mkdir -p "$D77_RUN"
 		exec 9>"$D77_RUN/update.lock"
 		flock -n 9 || die "another d77-update is running"

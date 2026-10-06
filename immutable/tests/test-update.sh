@@ -201,6 +201,31 @@ cp "$pub/manifest.json" "$d/manifest.json"; rm -f "$d/manifest.json.minisig"
 minisign -S -s "$T_TMP/k.key" -m "$d/manifest.json" -t "d77void x86_64/plasma 20261102.1 manifest" >/dev/null
 t_no "manifest signed for another version refused" stage
 
+# stage_awake: stage runs again under an elogind inhibitor, once.
+mkdir -p "$T_TMP/bin"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s/inhibit-args"; echo "D77_INHIBITED=$D77_INHIBITED" >>"%s/inhibit-args"\n' "$T_TMP" "$T_TMP" >"$T_TMP/bin/elogind-inhibit"
+chmod +x "$T_TMP/bin/elogind-inhibit"
+# shellcheck disable=SC2030,SC2031 # PATH changed only inside the test subshell
+( PATH=$T_TMP/bin:$PATH; unset D77_INHIBITED; stage_awake /usr/bin/d77-update; echo "not reached" >"$T_TMP/reached" )
+t_ok "stage re-runs under elogind-inhibit" test -s "$T_TMP/inhibit-args"
+t_no "and does not go on in the first run" test -e "$T_TMP/reached"
+t_ok "blocking sleep and idle" grep -qx -- '--what=sleep:idle' "$T_TMP/inhibit-args"
+t_ok "as a block, not a delay" grep -qx -- '--mode=block' "$T_TMP/inhibit-args"
+t_ok "running this script's stage" grep -qx '/usr/bin/d77-update' "$T_TMP/inhibit-args"
+t_ok "marked as inhibited, so only once" grep -qx 'D77_INHIBITED=1' "$T_TMP/inhibit-args"
+rm -f "$T_TMP/inhibit-args"
+# shellcheck disable=SC2030,SC2031
+( PATH=$T_TMP/bin:$PATH; D77_INHIBITED=1; stage_awake /usr/bin/d77-update; echo yes >"$T_TMP/reached" )
+t_ok "already inhibited: goes on" test -s "$T_TMP/reached"
+t_no "without inhibiting again" test -e "$T_TMP/inhibit-args"
+
+# A mirror that drops the connection is retried, resuming.
+fb=$(declare -f fetch_big)
+t_ok "large downloads retry any error" grep -q -- '--retry-all-errors' <<<"$fb"
+t_ok "and resume where they stopped" grep -q -- '-C -' <<<"$fb"
+curl --help all 2>/dev/null | grep -q -- '--retry-all-errors' &&
+	t_pass "this curl knows --retry-all-errors" || t_fail "this curl lacks --retry-all-errors"
+
 # Not an installed system.
 fresh_disk
 echo "BOOT_IMAGE=/boot/vmlinuz root=live:CDLABEL=x" >"$D77_CMDLINE"
