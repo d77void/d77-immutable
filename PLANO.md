@@ -913,6 +913,15 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    **Decidido pelo Daniel (06/10/2026): fica como está** (só o caminho removível, sem entrada na NVRAM):
    quem usa UEFI está habituado a mexer na ordem de arranque. O `INSTALL.md` deve ter uma linha a avisar
    que, se outro sistema arrancar primeiro, se muda a ordem de arranque na firmware.
+   **Primeira atualização automática em UEFI/coreboot reais (06/10/2026, NV41):** instalada a
+   `20261006.0` (com as correções do inibidor e das repetições do `curl`), o serviço `d77-update`
+   descarregou sozinho a `20261006.1` por Wi-Fi, com a máquina a suspender pelo meio, e acabou às 14:07
+   (`staged 20261006.1`, imagem com o tamanho publicado). Depois do reinício o boot-ok confirmou o slot B
+   15 s depois do SDDM (14:09:36 → 14:09:51), `IMAGE_VERSION="20261006.1"`. Única falha: o aviso "Update
+   ready" foi mostrado (o notificador gravou `ready-20261006.1`), expirou enquanto o Daniel não estava a
+   olhar e não ficou no histórico do Plasma. **Corrigido no mesmo dia** (`005b8a10`): os avisos usam
+   `notify-send -t 0` e ficam no ecrã até serem fechados (decisão do Daniel); testado em QEMU, o aviso
+   continuava visível passados 2 minutos.
 
 ## O que se aproveita do d77void
 
