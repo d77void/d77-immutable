@@ -103,6 +103,8 @@ se possa confirmar sem ler código.
   - `tools/mkslotdisk.sh`, `tools/d77-diag.sh`, `tools/d77-trial-test.sh`: testes e
     diagnóstico (o último testa a tentativa única em bare metal).
   - `tools/vm-failure-tests.sh`: testes de falha das atualizações em VM, PASS/FAIL.
+  - `tools/weekly-release.sh`, `tools/weekly-release-sv/`: versão semanal de teste
+    (domingo às 22:00, com `snooze` na máquina de build).
   - `tools/check.sh`, `tests/`: verificações rápidas, também no GitHub Actions
     (`.github/workflows/check.yml`) em cada push.
 

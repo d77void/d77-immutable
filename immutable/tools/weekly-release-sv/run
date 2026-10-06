@@ -1,0 +1,14 @@
+#!/bin/sh
+# runit service for the build machine (not the image): runs
+# immutable/tools/weekly-release.sh on Sundays at 22:00 as the developer.
+# If the machine was off then, it runs at the next boot within a week
+# (snooze -t/-s). Install on the build machine with:
+#   sudo cp -r immutable/tools/weekly-release-sv /etc/sv/d77-weekly-release
+#   sudo ln -s /etc/sv/d77-weekly-release /var/service/
+exec 2>&1
+USER=dani77
+REPO=/home/$USER/Remaster/d77-immutable
+STAMP=/home/$USER/.cache/d77-weekly-release
+exec chpst -u "$USER:$USER" env HOME="/home/$USER" \
+	snooze -w 0 -H 22 -M 0 -S 0 -s 7d -t "$STAMP" -- \
+	sh -c "'$REPO/immutable/tools/weekly-release.sh'; touch '$STAMP'"

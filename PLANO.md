@@ -661,6 +661,14 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    persistente entre versões, contas, espaço). Com a retenção de 3 versões o
    SourceForge não acumula. Autorização permanente para publicar esse ciclo
    sem perguntar, só se todas as verificações passarem (ver `CLAUDE.md`).
+   **Calendário:** domingo às 22:00, a partir de 11/10/2026, pelo
+   `immutable/tools/weekly-release.sh` (serviço runit `d77-weekly-release` com
+   `snooze` na máquina de build). Férias do Daniel de 25/10 a 02/11: a máquina
+   de build fica desligada e não há versões a 25/10 e 01/11; no primeiro
+   arranque depois disso o `snooze` faz uma (só uma) por o domingo ter falhado.
+   As máquinas de teste saltam então várias versões de uma vez, o caso de um
+   utilizador que passa semanas sem ligar o portátil. Ficam 11 versões semanais
+   até janeiro, em vez de 13.
    **UEFI e coreboot em hardware real:** o Daniel vai arranjar um NovaCustom
    NV41 (Dasharo: coreboot com interface UEFI/edk2), que cobre os dois. Precisa
    do Secure Boot desligado (o GRUB não é assinado; um shim assinado fica para
@@ -688,9 +696,32 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    algo reescrever esses ficheiros. Fica coberto pelos testes de
    `immutable/tests/test-accounts.sh` e pelas duas publicações reais, que
    mantiveram as 15 contas.
-   Ainda por fazer em VM: corte de energia a meio do download (com o
-   SourceForge real) e assinatura errada com o servidor real (já coberta com
-   servidores locais em `test-update.sh`).
+   **Assinatura errada com o servidor real (06/10/2026): PASS.** Numa VM, com
+   uma chave gerada na hora em `D77_KEY`, o `d77-update check` recusou o
+   `latest.json` do SourceForge ("bad signature on latest.json", saída 1); com
+   a chave da imagem respondeu `available 20261006.1`.
+   **Corte de energia a meio do download (06/10/2026): PASS**, depois de duas
+   correções encontradas pelo próprio teste:
+   - **A máquina adormecia a meio do download.** O Plasma suspende por
+     inatividade ao fim de ~15 minutos, e a VM ficou suspensa com 1 GB de
+     2,8 GB. Correção: o `d77-update stage` volta a correr sob um inibidor do
+     elogind (`elogind-inhibit --what=sleep:idle --mode=block`). Verificado em
+     VM: o inibidor aparece na lista e `loginctl suspend` é recusado com
+     "Operation inhibited by d77-update … Downloading a d77void system update".
+     Fechar a tampa continua a suspender (`LidSwitchIgnoreInhibited=yes`, o
+     valor por omissão do elogind).
+   - **Um mirror cortou a ligação aos 782 MB** ("unexpected eof") e o `curl`
+     não repetiu, porque o `--retry` simples só repete erros de tempo. Correção:
+     `--retry 5 --retry-all-errors --retry-delay 10`, sempre com retoma (`-C -`).
+   Com as duas correções, na ISO `20261006.0`: corte de energia ao fim de um
+   minuto deixou só 21 MB em `root.sqfs.20261006.1.part`, sem manifesto e sem
+   `d77_try`; o arranque seguinte foi o normal, e um `stage` novo retomou e
+   terminou em 3 min 49 s por cabo (`staged 20261006.1`, SHA-256 certo,
+   `d77_try=B`).
+   **Versões semanais:** `immutable/tools/weekly-release.sh` (build, validação,
+   `vm-failure-tests.sh`, publicação e verificação pelo endereço público; para
+   no primeiro FAIL) e o serviço `immutable/tools/weekly-release-sv/` com o
+   `snooze` (domingo às 22:00), para instalar na máquina de build.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 

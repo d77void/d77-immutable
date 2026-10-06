@@ -1,0 +1,100 @@
+#!/bin/bash
+# weekly-release.sh: the weekly test release of the x86_64/plasma channel
+# (PLANO.md, "versões semanais até janeiro"). Run as the developer, not root
+# (it uses sudo where needed, the SourceForge SSH key and git):
+#
+#   immutable/tools/weekly-release.sh [-n]
+#
+# In order, stopping at the first failure:
+#   1. check.sh                     fast checks of the tooling
+#   2. mkd77.sh -R <version>        build, version <today>.<N>
+#   3. check-update-build.sh        version, kernel, initramfs, accounts
+#   4. vm-failure-tests.sh          install, boot, confirm, fall back (QEMU)
+#   5. mkupdate.sh -u <SourceForge> sign and publish (skipped with -n)
+#   6. d77-update check             the public address offers the new version
+# Then commits the account seed if mkupdate.sh changed it. Logs and a
+# PASS/FAIL summary go to build/weekly/<version>/; exits 1 on any failure.
+# Publishing needs nothing else: Daniel gave a standing authorization for
+# this channel when every check passes (CLAUDE.md).
+
+REPO=$(cd "$(dirname "$0")/../.." && pwd -P)
+CHANNEL=x86_64/plasma
+D77REPO=https://sourceforge.net/projects/d77void/files/d77void-repo
+DEST=dani-77@frs.sourceforge.net:/home/frs/project/d77void/immutable
+PUBLIC=https://downloads.sourceforge.net/project/d77void/immutable
+KEY=$HOME/.minisign/d77void-update.key
+
+# next_version <date> <published versions...>: <date>.<N>, one past the
+# highest N already used that day (published or built here).
+next_version() {
+	local date=$1 v n=0
+	shift
+	for v in "$@"; do
+		[[ $v == "$date".* ]] || continue
+		[ "${v#*.}" -gt "$n" ] && n=${v#*.}
+	done
+	echo "$date.$((n + 1))"
+}
+
+# Versions already used: built here (release-updates/) and published.
+used_versions() {
+	ls "$REPO/release-updates/$CHANNEL" 2>/dev/null
+	curl -fsSL --max-time 30 "$PUBLIC/$CHANNEL/latest.json" 2>/dev/null | jq -r '.version // empty' 2>/dev/null
+}
+
+main() {
+	local publish=1 date version out iso summary
+	[ "${1:-}" = -n ] && publish=0
+	[ "$(id -u)" -ne 0 ] || { echo "run it as yourself, not root" >&2; exit 1; }
+	cd "$REPO" || exit 1
+	date=$(date +%Y%m%d)
+	# shellcheck disable=SC2046 # one version per line
+	version=$(next_version "$date" $(used_versions))
+	out=$REPO/build/weekly/$version
+	mkdir -p "$out"
+	summary=$out/summary.txt
+	iso=$REPO/d77void-live-x86_64-$date-plasma.iso
+	: >"$summary"
+
+	say() { echo "$*" | tee -a "$summary"; }
+	# run <name> <command...>: logs to $out/<name>.log, PASS or FAIL line,
+	# stops everything on FAIL.
+	run() {
+		local name=$1; shift
+		if "$@" >"$out/$name.log" 2>&1; then
+			say "PASS  $name"
+		else
+			say "FAIL  $name (see $out/$name.log)"
+			say "STOPPED: $version was not published."
+			exit 1
+		fi
+	}
+
+	say "Weekly release $version ($(date '+%Y-%m-%d %H:%M'))"
+	[ -s "$KEY" ] || { say "FAIL  no update key at $KEY"; exit 1; }
+	run check immutable/tools/check.sh
+	run build sudo ./mkd77.sh -d "$date" -R "$version" -r "$D77REPO" -b plasma -- -T d77void
+	run check-build immutable/tools/check-update-build.sh "$iso" "$version" "immutable/accounts/$CHANNEL"
+	run vm-failure-tests sudo immutable/tools/vm-failure-tests.sh "$iso"
+	if [ "$publish" -eq 0 ]; then
+		say "Not published (-n)."
+		exit 0
+	fi
+	run publish env RSYNC_RSH="ssh -o BatchMode=yes" immutable/tools/mkupdate.sh -k "$KEY" -u "$DEST" "$iso"
+	printf 'URL=%s\nCHANNEL=%s\nPOLICY=check\n' "$PUBLIC" "$CHANNEL" >"$out/public.conf"
+	printf 'IMAGE_ID="d77void-plasma"\nIMAGE_VERSION="%s.0"\n' "$date" >"$out/os-release"
+	run public-check bash -c "D77_CONF_SYS='$out/public.conf' D77_CONF_ETC=/nonexistent \
+		D77_KEY='$REPO/immutable/keys/d77void-update.pub' D77_OS_RELEASE='$out/os-release' \
+		immutable/d77-update check | grep -qx 'available $version'"
+
+	if ! git diff --quiet -- "immutable/accounts/$CHANNEL"; then
+		git add "immutable/accounts/$CHANNEL" &&
+			git commit -q -m "accounts: $CHANNEL $version" -m "Recorded by weekly-release.sh after publishing $version." &&
+			git push -q origin main && say "PASS  account seed committed" ||
+			say "FAIL  account seed changed but could not be committed: do it by hand"
+	fi
+	say "PUBLISHED $version"
+}
+
+[ -n "${D77_SOURCED:-}" ] && return 0
+main "$@"
