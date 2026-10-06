@@ -848,6 +848,17 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
        e no `gshadow`, e o login continuou a funcionar.
    - Configs alteradas pelo utilizador que a base muda depois: para a Technology Preview basta `d77-etc-diff`; o merge a 3 vias fica para depois.
      Proposta de 04/10/2026, como no Flatcar: apagar do upper, a cada arranque, os ficheiros iguais aos da imagem (ver `docs/referencias-atualizacoes.md`).
+     **`d77-etc-diff` feito a 06/10/2026** (`/usr/bin/d77-etc-diff`, 20 testes em `immutable/tests/test-etc-diff.sh`):
+     lista o que difere da imagem (`changed`, `added`, `deleted`; as contas marcadas como esperadas), mostra o
+     `diff -u` de um ficheiro e, com `--reset`, repõe a versão da imagem pelo próprio overlay (copia o ficheiro
+     da imagem para `/etc`, ou apaga um acrescentado; o arranque seguinte apaga a cópia igual), nunca no upper
+     montado; recusa repor as contas. **Testado em QEMU:** alterar `sudo.conf`, apagar `issue` e criar
+     `mytest.conf` apareceram como `changed`/`deleted`/`added`; depois do `--reset` saíram da lista e, depois do
+     reinício, do upper. A lista revelou que o `acpi-gpe-guard` (serviço herdado do d77void) guardava o estado do
+     runit (`supervise/`) no `/etc` persistente: agora a imagem aponta-o para `/run` (`d77_supervise_in_run` em
+     `immutable/build.sh`) e o initramfs apaga do upper as pastas `supervise/` antigas quando a imagem tem a
+     ligação (`d77_etc_drop_supervise`). Testado como uma atualização sobre um disco com as pastas antigas: as
+     ligações ficaram para `/run`, o serviço a correr e nada de `sv/` no `d77-etc-diff`.
      **Feito a 05/10/2026** (`d77_etc_dedup`, antes de montar o overlay do `/etc`, porque o upper não pode
      mudar debaixo de um overlay montado; iguais em conteúdo, permissões e dono; `/etc/.d77-no-dedup`
      desliga; não corre no arranque de fábrica). **Testado em arranque real:** uma cópia do `sudo.conf`

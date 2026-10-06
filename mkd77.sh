@@ -330,6 +330,7 @@ include_plasma() {
 	install -Dm755 ./immutable/d77-install-slot "$INCLUDEDIR"/usr/bin/d77-install-slot
 	d77_include_updater "$TARGET_ARCH" "$variant"
 	d77_include_zram
+	d77_supervise_in_run acpi-gpe-guard
 	if [ -z "$NC" ]; then
 		mkdir -p "$LIVE_INCLUDEDIR"/etc/calamares
 		cp -r ./common/calamares/. "$LIVE_INCLUDEDIR"/etc/calamares/

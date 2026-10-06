@@ -27,6 +27,22 @@ d77_etc_dedup() {
 	return 0
 }
 
+# d77_etc_drop_supervise <upper etc> <image etc>
+# Before the /etc overlay is mounted: removes from the persistent upper the
+# runit supervise/ directories (sv/<name>/supervise, sv/<name>/log/supervise)
+# that the image replaces with a link to /run. They hold only runtime state
+# (lock, pid, status) that should never have been kept, and a directory in
+# the upper hides the image's link.
+d77_etc_drop_supervise() {
+	_upper=$1 _image=$2
+	[ -d "$_upper/sv" ] || return 0
+	for _d in "$_upper"/sv/*/supervise "$_upper"/sv/*/log/supervise; do
+		[ -d "$_d" ] && [ ! -L "$_d" ] || continue
+		[ -L "$_image/${_d#"$_upper"/}" ] && rm -rf "$_d"
+	done
+	return 0
+}
+
 # d77_etc_append <file> <lines file>: appends, starting on a new line.
 d77_etc_append() {
 	[ -s "$2" ] || return 0

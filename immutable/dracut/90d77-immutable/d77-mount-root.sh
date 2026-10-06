@@ -56,6 +56,7 @@ fi
 # so a new image's changes to files the user never touched show through.
 # Not in a pristine boot, whose upper is a throwaway tmpfs.
 getargbool 0 d77.pristine || d77_etc_dedup "$state/etc/upper" "$d77/base/etc"
+getargbool 0 d77.pristine || d77_etc_drop_supervise "$state/etc/upper" "$d77/base/etc"
 
 for dir in etc var; do
     mkdir -p "$state/$dir/upper" "$state/$dir/work"

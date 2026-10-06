@@ -1,0 +1,132 @@
+#!/bin/bash
+# d77-etc-diff: what differs in /etc from the image in use. /etc is an
+# overlay of the image with a persistent upper: a file changed here hides
+# the image's copy for good, so a new image's change to it never shows.
+# Every boot drops copies identical to the image (d77-etc-lib.sh); what is
+# left is what this lists.
+#
+#   d77-etc-diff                 one line per difference:
+#                                  changed  <path>  differs from the image
+#                                  added    <path>  not in the image
+#                                  deleted  <path>  in the image, removed here
+#   d77-etc-diff <path>          the differences in that file (diff -u,
+#                                image first)
+#   d77-etc-diff --reset <path>  as root: back to the image's version (a
+#                                changed or deleted file is copied back from
+#                                the image, an added one removed)
+#
+# <path> is relative to /etc (sddm.conf.d/10-d77.conf) or absolute
+# (/etc/sddm.conf.d/10-d77.conf). Run as root to see every file.
+
+# Overridable by tests.
+: "${D77_UPPER:=/run/d77/disk/state/etc/upper}"
+: "${D77_IMAGE:=/run/d77/base/etc}"
+: "${D77_ETC:=/etc}"
+
+die() {
+	echo "d77-etc-diff: $*" >&2
+	exit 1
+}
+
+usage() {
+	sed -n '2,23s/^# \{0,1\}//p' "$0"
+	exit 1
+}
+
+# Account files: always differ (they hold the machine's users), never reset.
+ACCOUNTS='passwd passwd- group group- shadow shadow- gshadow gshadow- subuid subuid- subgid subgid-'
+is_account() { [[ " $ACCOUNTS " == *" $1 "* ]]; }
+
+# A path relative to /etc, refusing anything that leaves it.
+rel() {
+	local p=${1#"$D77_ETC"/}
+	p=${p#/}
+	[ -n "$p" ] || die "no file given"
+	[[ /$p/ == */../* ]] && die "'$1' is outside /etc"
+	printf '%s\n' "$p"
+}
+
+# Overlayfs marks a file removed from the lower layer with a 0:0 character
+# device in the upper (a whiteout).
+is_whiteout() { [ -c "$1" ] && [ "$(stat -c %t:%T "$1")" = 0:0 ]; }
+
+# Kind of difference of <path> in the upper: changed, added, deleted, or
+# nothing when it matches the image (dropped at the next boot anyway).
+kind() {
+	local p=$1 up=$D77_UPPER/$1 img=$D77_IMAGE/$1
+	# Nothing in the upper: /etc shows the image's file.
+	[ -e "$up" ] || [ -L "$up" ] || return 0
+	if is_whiteout "$up"; then
+		[ -e "$img" ] || [ -L "$img" ] && echo deleted
+		return
+	fi
+	if [ ! -e "$img" ] && [ ! -L "$img" ]; then
+		echo added
+	elif [ -L "$up" ] || [ -L "$img" ]; then
+		[ "$(readlink "$up")" = "$(readlink "$img")" ] || echo changed
+	elif ! cmp -s "$up" "$img" ||
+		[ "$(stat -c '%a %u %g' "$up")" != "$(stat -c '%a %u %g' "$img")" ]; then
+		echo changed
+	fi
+}
+
+cmd_list() {
+	local p k
+	[ -d "$D77_UPPER" ] || die "no persistent /etc at $D77_UPPER (not an installed d77void Immutable?)"
+	[ -d "$D77_IMAGE" ] || die "the image's /etc is not at $D77_IMAGE"
+	[ "$(id -u)" -eq 0 ] || echo "d77-etc-diff: not root, files only root can read are left out" >&2
+	while IFS= read -r p; do
+		k=$(kind "$p")
+		[ -n "$k" ] || continue
+		if is_account "$p"; then
+			printf '%-8s %s  (accounts, expected)\n' "$k" "$p"
+		else
+			printf '%-8s %s\n' "$k" "$p"
+		fi
+	done < <(cd "$D77_UPPER" 2>/dev/null && find . \( -type f -o -type l -o -type c \) -printf '%P\n' 2>/dev/null | LC_ALL=C sort)
+}
+
+cmd_show() {
+	local p
+	p=$(rel "$1") || exit 1
+	case $(kind "$p") in
+		changed) diff -u --label "image: /etc/$p" --label "this system: /etc/$p" "$D77_IMAGE/$p" "$D77_ETC/$p" ;;
+		added) echo "/etc/$p is not in the image: it was added on this system." ;;
+		deleted) echo "/etc/$p is in the image but was removed on this system." ;;
+		*) echo "/etc/$p is the same as in the image." ;;
+	esac
+	return 0
+}
+
+cmd_reset() {
+	local p k
+	p=$(rel "$1") || exit 1
+	[ "$(id -u)" -eq 0 ] || die "--reset must run as root"
+	is_account "$p" && die "/etc/$p holds this system's users and passwords: not reset"
+	k=$(kind "$p")
+	case $k in
+		changed|deleted)
+			# Through the overlay, never in the upper itself: the copy is the
+			# image's, so the next boot drops it and the image's shows again.
+			mkdir -p "$(dirname "$D77_ETC/$p")"
+			rm -f "$D77_ETC/$p"
+			cp -a "$D77_IMAGE/$p" "$D77_ETC/$p" || die "cannot copy /etc/$p from the image"
+			echo "/etc/$p is back to the image's version."
+			;;
+		added)
+			rm -f "$D77_ETC/$p" || die "cannot remove /etc/$p"
+			echo "/etc/$p removed: it is not in the image."
+			;;
+		*) echo "/etc/$p is already the same as in the image." ;;
+	esac
+}
+
+[ "${D77_SOURCED:-}" = 1 ] && return 0
+
+case "${1:-}" in
+	"") cmd_list ;;
+	-h|--help) usage ;;
+	--reset) [ -n "${2:-}" ] || usage; cmd_reset "$2" ;;
+	-*) usage ;;
+	*) cmd_show "$1" ;;
+esac

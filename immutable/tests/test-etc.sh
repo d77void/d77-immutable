@@ -28,6 +28,21 @@ d77_etc_dedup "$up" "$img"
 t_ok ".d77-no-dedup turns it off" test -e "$up/hostname"
 t_ok "missing upper is fine" d77_etc_dedup "$T_TMP/none" "$img"
 
+# d77_etc_drop_supervise: runit runtime state the image moved to /run.
+img=$T_TMP/simg up=$T_TMP/sup
+mkdir -p "$img/sv/guard/log" "$img/sv/other" "$up/sv/guard/supervise" "$up/sv/guard/log/supervise" "$up/sv/other/supervise"
+ln -s /run/runit/supervise.guard "$img/sv/guard/supervise"
+ln -s /run/runit/supervise.guard-log "$img/sv/guard/log/supervise"
+mkdir -p "$img/sv/other/supervise"
+echo 1 >"$up/sv/guard/supervise/pid"; echo 1 >"$up/sv/guard/log/supervise/pid"; echo 1 >"$up/sv/other/supervise/pid"
+echo mine >"$up/sv/guard/run"
+d77_etc_drop_supervise "$up" "$img"
+t_no "supervise state removed where the image links to /run" test -e "$up/sv/guard/supervise"
+t_no "and the log service's too" test -e "$up/sv/guard/log/supervise"
+t_ok "kept where the image has a real directory" test -e "$up/sv/other/supervise/pid"
+t_ok "the service's own files are kept" test -e "$up/sv/guard/run"
+t_ok "no sv in the upper is fine" d77_etc_drop_supervise "$T_TMP/none" "$img"
+
 # d77_merge_accounts: new system accounts reach the persistent files.
 img=$T_TMP/aimg etc=$T_TMP/aetc
 mkdir -p "$img" "$etc"

@@ -100,6 +100,7 @@ se possa confirmar sem ler código.
   - `d77-update` (`check`, `stage`), `sv/d77-update/`, `d77-update-notify`, `autostart/`:
     verificação de 6 em 6 horas, download para o slot inativo e avisos no Plasma.
   - `zram/`: configuração da swap comprimida em RAM (`zramen`).
+  - `d77-etc-diff`: o que difere do `/etc` da imagem, e reposição.
   - `tools/mkslotdisk.sh`, `tools/d77-diag.sh`, `tools/d77-trial-test.sh`: testes e
     diagnóstico (o último testa a tentativa única em bare metal).
   - `tools/vm-failure-tests.sh`: testes de falha das atualizações em VM, PASS/FAIL.

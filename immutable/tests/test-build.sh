@@ -31,6 +31,7 @@ INCLUDEDIR=$T_TMP/upd
 mkdir -p "$INCLUDEDIR"
 warn=$(cd "$REPO" && d77_include_updater x86_64 plasma 2>&1)
 t_ok "d77-update installed executable" test -x "$INCLUDEDIR/usr/bin/d77-update"
+t_ok "d77-etc-diff installed executable" test -x "$INCLUDEDIR/usr/bin/d77-etc-diff"
 t_eq "channel of the image" CHANNEL=x86_64/plasma "$(grep '^CHANNEL=' "$INCLUDEDIR/usr/share/d77/update.conf")"
 t_eq "default policy" POLICY=stage "$(grep '^POLICY=' "$INCLUDEDIR/usr/share/d77/update.conf")"
 t_ok "d77-boot-ok installed executable" test -x "$INCLUDEDIR/usr/libexec/d77-boot-ok"
@@ -49,6 +50,11 @@ t_eq "zram: half the RAM" ZRAM_SIZE=50 "$(sed -n 's/^export //p' "$INCLUDEDIR/et
 t_eq "zram: at most 8 GiB" ZRAM_MAX_SIZE=8192 "$(sed -n 's/^export //p' "$INCLUDEDIR/etc/sv/zramen/conf" | grep MAX_SIZE)"
 t_ok "zramen in the Plasma image" grep -q 'xorg-server zramen"' "$REPO/mkd77.sh"
 t_ok "zramen service enabled" grep -q 'power-profiles-daemon zramen"' "$REPO/mkd77.sh"
+mkdir -p "$INCLUDEDIR/etc/sv/acpi-gpe-guard/log"
+d77_supervise_in_run acpi-gpe-guard missing-service
+t_eq "inherited service's state in /run" /run/runit/supervise.acpi-gpe-guard "$(readlink "$INCLUDEDIR/etc/sv/acpi-gpe-guard/supervise")"
+t_eq "and its log's" /run/runit/supervise.acpi-gpe-guard-log "$(readlink "$INCLUDEDIR/etc/sv/acpi-gpe-guard/log/supervise")"
+t_no "services not in the image are skipped" test -e "$INCLUDEDIR/etc/sv/missing-service"
 if [ -s "$REPO/immutable/keys/d77void-update.pub" ]; then
 	t_ok "public key installed" test -s "$INCLUDEDIR/usr/share/d77/d77void-update.pub"
 else

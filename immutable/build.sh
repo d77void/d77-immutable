@@ -29,6 +29,8 @@ d77_accounts_dir() { # <arch> <variant>
 # updates. Without the key d77-update refuses every update.
 d77_include_updater() { # <arch> <variant>
 	install -Dm755 ./immutable/d77-update "$INCLUDEDIR"/usr/bin/d77-update
+	# Lists what differs in the persistent /etc from the image, and resets it.
+	install -Dm755 ./immutable/d77-etc-diff "$INCLUDEDIR"/usr/bin/d77-etc-diff
 	install -d "$INCLUDEDIR"/usr/share/d77
 	cat >"$INCLUDEDIR"/usr/share/d77/update.conf <<-CONF
 	# d77-update defaults. Set any key in /etc/d77/update.conf to override it.
@@ -74,4 +76,19 @@ d77_include_service() { # <name>
 # the packages are installed.
 d77_include_zram() {
 	install -Dm644 ./immutable/zram/zramen.conf "$INCLUDEDIR"/etc/sv/zramen/conf
+}
+
+# Points the runit runtime state of services the image ships outside xbps
+# (<name>: /etc/sv/<name>) to /run, as xbps-installed services have it: in
+# the persistent /etc a supervise/ directory would carry lock and pid files
+# across boots. d77_include_service does this for our own services.
+d77_supervise_in_run() { # <name>...
+	local name
+	for name in "$@"; do
+		[ -d "$INCLUDEDIR/etc/sv/$name" ] || continue
+		ln -sfn "/run/runit/supervise.$name" "$INCLUDEDIR/etc/sv/$name/supervise"
+		[ -d "$INCLUDEDIR/etc/sv/$name/log" ] &&
+			ln -sfn "/run/runit/supervise.$name-log" "$INCLUDEDIR/etc/sv/$name/log/supervise"
+	done
+	return 0
 }
