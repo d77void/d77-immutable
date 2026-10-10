@@ -12,8 +12,9 @@
 
 > [!WARNING]
 > **Work in progress.** The goal is a Technology Preview on 6 January 2027.
-> It already installs and boots on real hardware, but automatic updates are not
-> ready yet. Do not use it as your main system.
+> It installs, boots and updates itself on real hardware (UEFI, Legacy BIOS
+> and coreboot), but it is still a test system: do not use it as your main
+> system.
 
 > [!NOTE]
 > This project is **not affiliated with or endorsed by the Void Linux project**
@@ -41,7 +42,7 @@ the rest of the system does not change while it runs.
 ```
 GRUB (d77 theme)
 ├── d77void                     → active slot (A or B)
-├── previous version (planned)  → the other slot
+├── previous version           → the other slot (after the first update)
 └── factory /etc                → boot with factory /etc and /var
 
 d77 partition (ext4)
@@ -56,10 +57,14 @@ d77 partition (ext4)
 - At boot, the initramfs mounts the slot's image and composes the root: `/usr`
   read-only, `/etc` and `/var` with the user's changes kept in `/state`, and a
   persistent `/home`.
-- An update always goes to the slot that is not in use. If the new version does
-  not reach the login screen, the system goes back to the previous one on its
-  own. This part is being implemented (see `PLANO.md`, Atualizações section,
-  in Portuguese).
+- Updates are whole images, signed with [minisign](https://jedisct1.github.io/minisign/)
+  and published on SourceForge. The system looks for one every 6 hours,
+  downloads it to the slot that is not in use and asks you to restart.
+- The new version is tried once. If it reaches the login screen it becomes
+  the normal one; if it does not, the next boot goes back to the previous
+  version on its own and tells you so. The previous version also stays in the
+  GRUB menu.
+- Swap is compressed in RAM (zram); there is no swap partition.
 
 ## Differences from d77void
 
@@ -68,7 +73,7 @@ d77 partition (ext4)
 | System | regular Void installation | read-only image in A/B slots |
 | Variants | dozens of WMs and DEs | Plasma only (for now) |
 | Installing software | `xbps-install` | Flatpak and Distrobox |
-| Updates | `xbps-install -Su` | whole image, with rollback (in progress) |
+| Updates | `xbps-install -Su` | whole image, automatic, with rollback |
 | libc | glibc and musl | glibc |
 
 ## Documentation

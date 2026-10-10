@@ -1,8 +1,8 @@
 # d77void Immutable: build, install and use
 
 > [!WARNING]
-> Work in progress, heading for a Technology Preview in January 2027.
-> Automatic updates are not ready yet.
+> Work in progress, heading for a Technology Preview in January 2027. Until
+> then a new test image is published every week: expect changes.
 
 ## Building the ISO
 
@@ -53,6 +53,7 @@ Each line reads `PASS` or `FAIL`.
 - At least 4 GB of RAM.
 - A disk of at least 24 GB, which is **wiped entirely**. Two slots of about
   3 GB each are needed, plus room for the user's data.
+- On UEFI, **Secure Boot must be off**: the boot loader is not signed yet.
 
 ### Steps
 
@@ -66,9 +67,15 @@ Each line reads `PASS` or `FAIL`.
 
 The installer creates the partitions automatically: GPT with an EFI partition
 on UEFI, MBR on Legacy BIOS. Installing on Legacy BIOS to a GPT disk requires
-an existing `bios_grub` partition. Encryption, LVM, swap and additional
-partitions are not offered yet. The installation does not need a network
-connection.
+an existing `bios_grub` partition. Encryption, LVM, a swap partition and
+additional partitions are not offered: swap is compressed in RAM (zram, half
+of the RAM, at most 8 GB), so hibernation is not available. The installation
+does not need a network connection.
+
+On UEFI the system boots from the firmware's default path
+(`EFI/BOOT/BOOTX64.EFI`) and does not add an entry of its own. If the machine
+had another system and that one still starts first, change the boot order in
+the firmware settings (and remove the old entry if it is no longer needed).
 
 ## After installing
 
@@ -89,22 +96,59 @@ connection.
 - **`xbps-install` does not work** on the installed system: `/usr` is
   read-only. Anything missing from the system goes into a new image.
 - **Configuration in `/etc`:** changes are kept across reboots and updates.
+  A file you change keeps your version even when a new image changes it, so
+  after updates it is worth checking what differs from the image:
+
+  ```sh
+  sudo d77-etc-diff                      # list what differs from the image
+  sudo d77-etc-diff sddm.conf.d/x.conf   # show the differences in one file
+  sudo d77-etc-diff --reset <file>       # go back to the image's version
+  ```
+
+  Account files (`passwd`, `shadow`, `group`...) always differ and are never
+  reset.
 
 ### Recovery
 
-The GRUB menu has a **factory /etc** entry that boots with the factory `/etc`
+After the first update, the GRUB menu has a **previous version** entry that
+boots the other slot: use it if the new version starts but misbehaves.
+
+The GRUB menu also has a **factory /etc** entry that boots with the factory `/etc`
 and `/var` while keeping the user accounts. Use it to log in and fix a broken
 configuration; changes made there are not kept, and the next normal boot
 returns to the previous state.
 
 ## Updates
 
-Not available yet. Once ready, the system downloads the new image to the slot
-that is not in use, checks its signature, tells you in Plasma that a reboot is
-needed and, if the new version does not reach the login screen, goes back to
-the previous one on its own. The full design is in `PLANO.md`, Atualizações
-section; publishing images is documented in
-[`immutable/README.md`](immutable/README.md) (both in Portuguese).
+Updates are automatic. Ten minutes after boot, and then every 6 hours, the
+system checks SourceForge for a newer image. When there is one:
+
+1. It downloads it to the slot that is not in use (about 2.8 GB; an interrupted
+   download resumes where it stopped, and the machine does not go to sleep
+   while it runs). The signature and checksum are verified; the system in use
+   is never touched.
+2. Plasma shows **Update ready**, which stays on the screen until you close it.
+   Restart when it suits you.
+3. The new version is tried once. If it reaches the login screen it is kept.
+   If it does not (for example it hangs), turn the machine off and on: it goes
+   back to the previous version by itself and Plasma shows **Update did not
+   start**. Nothing is lost.
+
+Useful commands:
+
+```sh
+d77-update check                     # is there a newer version?
+sudo cat /var/log/d77-update/current # what the automatic check did
+grep IMAGE_VERSION /etc/os-release   # the version in use
+```
+
+To only look for updates without downloading them (the result goes to the
+log above, with no notice in Plasma), put `POLICY=check` in
+`/etc/d77/update.conf`; `POLICY=disabled` turns updates off.
+
+The full design is in `PLANO.md`, Atualizações section; publishing images is
+documented in [`immutable/README.md`](immutable/README.md) (both in
+Portuguese).
 
 ## Testing without installing to a real disk
 

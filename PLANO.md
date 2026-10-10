@@ -877,7 +877,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
    e o disco precisa de espaço para dois slots (~6 GB) + `/state` + `/home`. Deltas ficam fora do âmbito.
-5. **sshd desativado por omissão:** fica instalado, mas uma imagem para iniciantes (e a ISO live) não deve expor ssh.
+5. ~~**sshd desativado por omissão:** fica instalado, mas uma imagem para iniciantes (e a ISO live) não deve expor ssh.~~ → confirmado a 10/10/2026 na imagem `20261006`: `/etc/sv/sshd` existe mas não está em `runsvdir/default`.
 6. ~~**Menu do GRUB sem contagem visível**~~ → não é problema (05/10/2026): o menu espera 5 s antes de arrancar e o tema mostra essa contagem numa barra de progresso. O aspeto fica como está, por decisão do Daniel.
 7. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
    Confirmado a 02/10: o Calamares 3.4.3 evita este caminho, usando `usermod -p` com o hash. O helper de teste continua a usar `chpasswd --crypt-method SHA512`.
@@ -923,7 +923,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    (`efibootmgr`) em primeiro lugar, mantendo o caminho removível como reserva. Resto da instalação no NV41 (UEFI, Dasharo/coreboot, Secure Boot desligado): sem problemas.
    **Decidido pelo Daniel (06/10/2026): fica como está** (só o caminho removível, sem entrada na NVRAM):
    quem usa UEFI está habituado a mexer na ordem de arranque. O `INSTALL.md` deve ter uma linha a avisar
-   que, se outro sistema arrancar primeiro, se muda a ordem de arranque na firmware.
+   que, se outro sistema arrancar primeiro, se muda a ordem de arranque na firmware (feito a 10/10/2026).
    **Primeira atualização automática em UEFI/coreboot reais (06/10/2026, NV41):** instalada a
    `20261006.0` (com as correções do inibidor e das repetições do `curl`), o serviço `d77-update`
    descarregou sozinho a `20261006.1` por Wi-Fi, com a máquina a suspender pelo meio, e acabou às 14:07

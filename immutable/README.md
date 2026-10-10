@@ -188,11 +188,50 @@ Para confirmar o que um build pôs na ISO (versão, kernel, contas):
 O procedimento completo de validação numa máquina real está em
 `immutable/tools/VALIDAR-PASSO1.md`.
 
-## Verificar se há atualizações
+## Versão semanal
 
-`d77-update check` diz se há uma versão mais recente publicada: escreve
-`available <versão>`, `current <versão>` ou `disabled`. Lê o `URL`, o
-`CHANNEL` e a `POLICY` de `/usr/share/d77/update.conf`, que podem ser
-alterados em `/etc/d77/update.conf`, e só aceita ficheiros assinados com a
-chave de `/usr/share/d77/d77void-update.pub`. Ainda não descarrega nada: o
-download para o slot inativo é o passo seguinte.
+Até janeiro sai uma versão por semana, ao domingo às 22:00, pelo
+`immutable/tools/weekly-release.sh` (serviço runit `d77-weekly-release` com
+`snooze` na máquina de build; instalação em `immutable/tools/weekly-release-sv/`).
+O script faz, por ordem, e para no primeiro FAIL sem publicar: `check.sh`,
+build com a versão do dia, `check-update-build.sh`, `vm-failure-tests.sh`,
+publicação com o `mkupdate.sh` e verificação pelo endereço público. O resumo
+fica em `build/weekly/<versão>/summary.txt`; `-n` faz tudo menos publicar.
+
+## Atualizações na máquina instalada
+
+- **`d77-update check`** diz se há uma versão mais recente publicada:
+  `available <versão>`, `current <versão>` ou `disabled`. Lê o `URL`, o
+  `CHANNEL` e a `POLICY` de `/usr/share/d77/update.conf` (podem ser mudados em
+  `/etc/d77/update.conf`) e só aceita ficheiros assinados com a chave de
+  `/usr/share/d77/d77void-update.pub`.
+- **`d77-update stage`** (root) descarrega a versão nova para o slot inativo,
+  verifica a assinatura, o tamanho e o SHA-256, tira o kernel e o initramfs da
+  imagem, escreve o manifesto em último lugar, pede ao GRUB para a experimentar
+  uma vez (`d77_try`) e deixa `/run/d77/update-ready`. Só o faz quando o slot
+  em uso é o confirmado. O download retoma onde parou e, enquanto corre, a
+  máquina não adormece por inatividade.
+- **Serviço `d77-update`:** corre o `stage` 10 minutos depois do arranque e
+  depois de 6 em 6 horas (30 minutos depois de uma falha). Registo em
+  `/var/log/d77-update`. `POLICY=check` só verifica; `POLICY=disabled` desliga.
+- **`d77-update-notify`** (sessão Plasma) mostra "Update ready" e, depois de um
+  regresso automático, "Update did not start". Os avisos ficam no ecrã até
+  serem fechados.
+- **`d77-boot-ok`** (serviço runit): num arranque em experiência, espera que o
+  SDDM esteja ativo há 15 s, corre os scripts de
+  `/usr/lib/d77/check/required.d` e `/etc/d77/check/required.d`, e confirma o
+  slot (`d77_slot`). Se o GRUB voltou ao slot anterior, regista a falha e deixa
+  `/run/d77/update-failed`. Registo em `/var/log/d77-boot-ok`.
+- **`d77-etc-diff`** lista o que difere no `/etc` persistente em relação à
+  imagem, mostra as diferenças de um ficheiro e, com `--reset`, repõe a versão
+  da imagem.
+
+## Ferramentas de teste
+
+- `immutable/tools/vm-failure-tests.sh <iso>` (sudo): atualização boa,
+  initramfs estragado e imagem estragada, em QEMU, com PASS/FAIL.
+- `immutable/tools/d77-trial-test.sh` (sudo, numa máquina instalada): testa a
+  tentativa única em hardware real, em dois passos com um reinício.
+- `immutable/tools/mkslotdisk.sh`: instala uma ISO num disco de teste em
+  `build/` ou numa pen USB.
+- Em QEMU com UEFI, dar sempre à VM a sua NVRAM (ver "Validação numa VM").
