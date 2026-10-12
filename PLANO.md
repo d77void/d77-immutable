@@ -982,8 +982,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      `echo '#teste d77' | sudo tee -a /etc/fstab` o upper passou a 80 bytes com a hora certa e a linha
      ficou depois de um reinício pelo menu do Plasma; a partição d77 está `rw`. Reproduzido no Acer o
      mecanismo (overlay com upper em ext4, `vim` a acrescentar uma linha, depois o `d77_etc_dedup`): a
-     linha fica. Conclusão: o `/etc` persistente funciona; a gravação do `vi` dessa vez não aconteceu,
-     por razão desconhecida. Se voltar a acontecer, fotografar a mensagem do `vim` ao gravar.
+     linha fica. Conclusão: o `/etc` persistente funciona; a gravação do `vi` dessa vez não aconteceu.
+     O Daniel acha provável ter saído do `vi` sem gravar. Não é um problema do sistema.
    - **Encontrado pelo caminho:** o `d77-etc-diff --reset fstab` repunha o `fstab` da imagem (o do Void),
      que em UEFI perde a linha da ESP e com ela o `grubenv`. **Corrigido:** o `--reset` recusa o `fstab`,
      como já recusava as contas.
