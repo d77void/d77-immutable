@@ -722,6 +722,14 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `vm-failure-tests.sh`, publicação e verificação pelo endereço público; para
    no primeiro FAIL) e o serviço `immutable/tools/weekly-release-sv/` com o
    `snooze` (domingo às 22:00), para instalar na máquina de build.
+   **Primeira versão semanal automática, `20261012.1` (12/10/2026):** o Acer
+   estava desligado às 22:00 de domingo (11/10); ao ser ligado, o `snooze`
+   arrancou a versão em atraso às 00:09, sem ninguém. Tudo PASS (check,
+   build, check-build, os três casos do `vm-failure-tests.sh`, publicação e
+   verificação pelo endereço público) e publicada às 01:27; o `latest.json`
+   público diz `20261012.1`. A semente de contas não mudou (sem commit).
+   Falta confirmar nas máquinas Legacy e NV41 o aviso "Update ready" (deve
+   ficar no ecrã), o reinício para a `20261012.1` e o boot-ok.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
