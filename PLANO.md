@@ -1009,7 +1009,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 - **Acer:** máquina principal de desenvolvimento. **Não usar para testes destrutivos.** Está em btrfs: o diretório de build precisa de `chattr +C` **antes** de ser populado (a flag só vale para ficheiros novos; já partiu ISOs antes, por CoW com o dracut). O build deve abortar se estiver em btrfs sem `+C`.
 - **Toshiba Z930:** testes destrutivos. Foi a máquina Legacy BIOS das primeiras instalações e atualizações
-  (05–06/10/2026); desde 12/10/2026 está ocupada noutro projeto do Daniel.
+  (05–06/10/2026); desde 12/10/2026 está com o au-d77, outro projeto do Daniel.
 - **Librebox (LibreTrend, coreboot em modo Legacy):** substitui o Z930 como máquina Legacy de teste a partir de
   12/10/2026, instalada com a ISO `20261006.1` para receber as atualizações automáticas a partir daí.
   **LibreTrend Librebox LT1000, 12/10/2026:** instalação completa a partir da pen e arranque do disco interno pelo
@@ -1019,7 +1019,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **NovaCustom NV41 (Dasharo: coreboot com UEFI):** máquina de teste UEFI; atualizações automáticas confirmadas
   para a `20261006.1` e a `20261012.1`.
 - **T480s:** uso diário a partir de dezembro, quando o rollback for fiável; teste do initramfs genérico.
-- **Legion** (NVIDIA + Intel, Legacy e UEFI): continua com o 66-d77, mas entra nos testes pela pen USB (`mkslotdisk.sh --usb`),
+- **Legion** (NVIDIA + Intel, Legacy e UEFI): está com o a77ien (12/10/2026), outro projeto do Daniel; entra nos testes pela pen USB (`mkslotdisk.sh --usb`),
   sem tocar na instalação. Testa o `nouveau` fora do initramfs (ecrã pela Intel) e o arranque Legacy/BIOS, agora incluído e validado em VM na integração do instalador.
 - **MacBook Pro 13" 2011** (MacBookPro8,1, só Intel HD 3000, EFI 64 bits da Apple): as ISOs do d77void deixam-no **cinzento,
   sem chegar ao menu da tecla Option** (a do devXd77, só MBR/syslinux, chega lá). Suspeita: o layout híbrido do `mklive.sh`
