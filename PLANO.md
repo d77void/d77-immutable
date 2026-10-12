@@ -971,7 +971,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    olhar e não ficou no histórico do Plasma. **Corrigido no mesmo dia** (`005b8a10`): os avisos usam
    `notify-send -t 0` e ficam no ecrã até serem fechados (decisão do Daniel); testado em QEMU, o aviso
    continuava visível passados 2 minutos.
-12. **Uma linha errada no `/etc/fstab` impede o arranque (12/10/2026, Acer).** Para montar um iPod
+12. **Uma linha errada no `/etc/fstab` impede o arranque (12/10/2026, Librebox LT1000).** Para montar um iPod
    Classic na home sem `sudo`, o Daniel acrescentou ao `fstab` uma linha `vfat` com
    `noauto,user,uid=…,gid=…`; no arranque seguinte o sistema não chegou ao ambiente de trabalho. A linha
    exata e a mensagem de erro não ficaram registadas, por isso a causa não está confirmada (provável:
