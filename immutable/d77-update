@@ -9,7 +9,11 @@
 #                        slot, verifies it and asks GRUB to try it once on the
 #                        next boot. Prints "current <version>", "staged
 #                        <version>", "available <version>" (POLICY=check) or
-#                        "disabled"; any error exits 1.
+#                        "disabled"; any error exits 1. With POLICY=check it
+#                        leaves /run/d77/update-available for the Plasma
+#                        notice instead of downloading.
+#   d77-update stage --now   the same, downloading even with POLICY=check:
+#                        what that notice tells the user to run.
 #
 # Reads URL, CHANNEL and POLICY from /usr/share/d77/update.conf, each one
 # overridable in /etc/d77/update.conf. Trusts only files signed with the key
@@ -39,7 +43,7 @@ die() {
 note() { echo "d77-update: $*" >&2; }
 
 usage() {
-	sed -n '2,21s/^# \{0,1\}//p' "$0"
+	sed -n '2,23s/^# \{0,1\}//p' "$0"
 	exit 1
 }
 
@@ -248,10 +252,13 @@ cmd_stage() {
 	trap "rm -rf '$work'" EXIT
 	version=$(published_version "$url" "$channel" "$work") || exit 1
 	if ! newer "$version" "$current"; then
+		rm -f "$D77_RUN/update-available"
 		echo "current $current"
 		return 0
 	fi
-	if [ "$(conf POLICY)" = check ]; then
+	if [ "$(conf POLICY)" = check ] && [ -z "${D77_NOW:-}" ]; then
+		mkdir -p "$D77_RUN"
+		echo "$version" >"$D77_RUN/update-available"
 		echo "available $version"
 		return 0
 	fi
@@ -317,6 +324,7 @@ cmd_stage() {
 	sync
 	mkdir -p "$D77_RUN"
 	echo "$version" >"$D77_RUN/update-ready"
+	rm -f "$D77_RUN/update-available"
 	echo "staged $version"
 }
 
@@ -342,6 +350,11 @@ done
 case "${1:-}" in
 	check) cmd_check ;;
 	stage)
+		case "${2:-}" in
+			"") ;;
+			--now) export D77_NOW=1 ;;
+			*) usage ;;
+		esac
 		[ "$(id -u)" -eq 0 ] || die "stage must run as root"
 		command -v grub-editenv >/dev/null || die "grub-editenv is required"
 		stage_awake "$0"

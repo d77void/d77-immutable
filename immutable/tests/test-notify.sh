@@ -38,6 +38,20 @@ rm "$D77_DISK/slots/B/manifest.json" "$D77_NOTIFIED"
 notify_once
 t_ok "failure without a manifest still announced" grep -q 'The update did not start correctly' "$shown"
 
+# POLICY=check: a published version that was not downloaded.
+rm -f "$D77_NOTIFIED" "$D77_RUN/update-failed" "$D77_RUN/update-ready"; : >"$shown"
+echo 20261105.1 >"$D77_RUN/update-available"
+notify_once
+t_ok "available update announced" grep -q 'Update available d77void 20261105.1 is available' "$shown"
+t_ok "with the command to download it" grep -qF 'sudo d77-update stage --now' "$shown"
+t_ok "that also stays until closed" grep -q -- '-t 0' "$shown"
+notify_once
+t_eq "available also only once" 1 "$(count)"
+echo 20261105.1 >"$D77_RUN/update-ready"; rm -f "$D77_NOTIFIED"; : >"$shown"
+notify_once
+t_no "not announced once it is staged" grep -q 'Update available' "$shown"
+rm -f "$D77_RUN/update-available" "$D77_RUN/update-ready"
+
 # A notification that could not be shown is tried again next time.
 rm -f "$D77_NOTIFIED"; : >"$shown"
 # shellcheck disable=SC2317,SC2329

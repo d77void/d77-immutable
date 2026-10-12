@@ -1,9 +1,10 @@
 #!/bin/sh
 # d77-update-notify: tells the user, once per session, that an update is
 # staged and needs a restart (/run/d77/update-ready, written by d77-update
-# stage), or that an update did not start and the system went back to the
-# previous version (/run/d77/update-failed, written by d77-boot-ok); each
-# stays on the screen until closed. Started by the Plasma session
+# stage), that one is published but not downloaded because of POLICY=check
+# (/run/d77/update-available, idem), or that an update did not start and the
+# system went back to the previous version (/run/d77/update-failed, written
+# by d77-boot-ok); each stays on the screen until closed. Started by the Plasma session
 # (/etc/xdg/autostart/d77-update-notify.desktop); looks once a minute.
 
 # Overridable by tests.
@@ -20,6 +21,12 @@ pending() {
 		key="ready-$v"
 		grep -qxF "$key" "$D77_NOTIFIED" 2>/dev/null ||
 			echo "$key|system-software-update|normal|Update ready|d77void $v is installed. Restart the computer to start using it."
+	fi
+	if [ -s "$D77_RUN/update-available" ] && [ ! -s "$D77_RUN/update-ready" ]; then
+		v=$(head -n 1 "$D77_RUN/update-available")
+		key="available-$v"
+		grep -qxF "$key" "$D77_NOTIFIED" 2>/dev/null ||
+			echo "$key|system-software-update|normal|Update available|d77void $v is available. To download it, run in Konsole: sudo d77-update stage --now"
 	fi
 	if [ -s "$D77_RUN/update-failed" ]; then
 		slot=$(head -n 1 "$D77_RUN/update-failed")

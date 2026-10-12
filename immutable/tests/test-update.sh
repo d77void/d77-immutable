@@ -142,7 +142,13 @@ fresh_disk
 echo 'POLICY=check' >>"$D77_CONF_ETC"
 t_eq "POLICY=check only reports" "available 20261103.1" "$(stage)"
 t_no "and downloads nothing" test -e "$B/root.sqfs"
+t_eq "and leaves the version for the Plasma notice" 20261103.1 "$(cat "$D77_RUN/update-available" 2>/dev/null)"
+t_eq "stage --now downloads even so" "staged 20261103.1" "$(D77_NOW=1 stage)"
+t_no "and the notice is no longer needed" test -e "$D77_RUN/update-available"
+fresh_disk
 printf 'URL=file://%s/pub\n' "$T_TMP" >"$D77_CONF_ETC"
+t_ok "stage --now is accepted (then needs root)" grep -q 'must run as root' <<<"$(bash "$REPO/immutable/d77-update" stage --now 2>&1)"
+t_no "stage with another option is refused" bash "$REPO/immutable/d77-update" stage --bogus
 
 t_eq "stage downloads the new version" "staged 20261103.1" "$(stage)"
 t_ok "the download is logged when it starts" grep -qx 'd77-update: downloading 20261103.1: [0-9]* MiB' "$T_TMP/stage.note"

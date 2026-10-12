@@ -213,9 +213,12 @@ fica em `build/weekly/<versão>/summary.txt`; `-n` faz tudo menos publicar.
   máquina não adormece por inatividade.
 - **Serviço `d77-update`:** corre o `stage` 10 minutos depois do arranque e
   depois de 6 em 6 horas (30 minutos depois de uma falha). Registo em
-  `/var/log/d77-update`. `POLICY=check` só verifica; `POLICY=disabled` desliga.
-- **`d77-update-notify`** (sessão Plasma) mostra "Update ready" e, depois de um
-  regresso automático, "Update did not start". Os avisos ficam no ecrã até
+  `/var/log/d77-update`. `POLICY=check` só verifica e deixa
+  `/run/d77/update-available` para o aviso; `sudo d77-update stage --now`
+  descarrega mesmo assim. `POLICY=disabled` desliga.
+- **`d77-update-notify`** (sessão Plasma) mostra "Update ready", "Update
+  available" (com `POLICY=check`) e, depois de um regresso automático, "Update
+  did not start". Os avisos ficam no ecrã até
   serem fechados.
 - **`d77-boot-ok`** (serviço runit): num arranque em experiência, espera que o
   SDDM esteja ativo há 15 s, corre os scripts de

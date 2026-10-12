@@ -635,8 +635,12 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `immutable/tests/test-notify.sh`. **Testado em QEMU (06/10/2026):** o serviço
    fez a primeira verificação 10 minutos depois do arranque e registou
    `available 20261005.2` (com `POLICY=check`); as duas notificações apareceram
-   no Plasma. Fica por fazer: com `POLICY=check` não há aviso de "há uma versão
-   nova" (só fica no registo); e reescrever o `grub.cfg` dos sistemas instalados
+   no Plasma. ~~Fica por fazer: com `POLICY=check` não há aviso de "há uma versão
+   nova" (só fica no registo)~~ **feito a 12/10/2026:** o `stage` deixa
+   `/run/d77/update-available` e o Plasma mostra "Update available" (fica no ecrã
+   até ser fechado) com o comando para descarregar, `sudo d77-update stage --now`,
+   que ignora o `POLICY=check`; testado nos testes rápidos, falta ver numa máquina
+   real. Fica por fazer: reescrever o `grub.cfg` dos sistemas instalados
    antes do `grub.cfg` novo (para a Technology Preview não é preciso: todas as
    instalações já o têm).
    **Segunda publicação, `20261006.1` (06/10/2026, autorizada pelo Daniel):** a

@@ -142,9 +142,10 @@ sudo cat /var/log/d77-update/current # what the automatic check did
 grep IMAGE_VERSION /etc/os-release   # the version in use
 ```
 
-To only look for updates without downloading them (the result goes to the
-log above, with no notice in Plasma), put `POLICY=check` in
-`/etc/d77/update.conf`; `POLICY=disabled` turns updates off.
+To only look for updates without downloading them, put `POLICY=check` in
+`/etc/d77/update.conf`: Plasma then shows **Update available** when there is
+a newer version, and `sudo d77-update stage --now` downloads it when you
+choose. `POLICY=disabled` turns updates off.
 
 The full design is in `PLANO.md`, Atualizações section; publishing images is
 documented in [`immutable/README.md`](immutable/README.md) (both in
