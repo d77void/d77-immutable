@@ -971,6 +971,21 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    olhar e não ficou no histórico do Plasma. **Corrigido no mesmo dia** (`005b8a10`): os avisos usam
    `notify-send -t 0` e ficam no ecrã até serem fechados (decisão do Daniel); testado em QEMU, o aviso
    continuava visível passados 2 minutos.
+12. **Uma linha errada no `/etc/fstab` impede o arranque (12/10/2026, Acer).** Para montar um iPod
+   Classic na home sem `sudo`, o Daniel acrescentou ao `fstab` uma linha `vfat` com
+   `noauto,user,uid=…,gid=…`; no arranque seguinte o sistema não chegou ao ambiente de trabalho. A linha
+   exata e a mensagem de erro não ficaram registadas, por isso a causa não está confirmada (provável:
+   gralha na linha, que faz falhar o `mount -a` do runit no estágio 1 e o deixa numa shell de emergência).
+   O `fstab` voltou a ter só o comentário da imagem (confirmado no mesmo dia) e o iPod passou a montar-se
+   com um pequeno script na home, que não mexe no arranque.
+   - **Porque importa:** o `/etc` persistente guarda o erro de arranque para arranque. A entrada
+     **factory /etc** do GRUB deixa entrar, mas o que se corrige lá não fica, e um iniciante não sabe
+     editar o upper (`/run/d77/disk/state/etc/upper/fstab`) à mão.
+   - **Por decidir com o Daniel:** (a) só documentar no `INSTALL.md` como recuperar; (b) uma opção no
+     `d77-etc-diff` ou uma entrada do GRUB que reponha um ficheiro do `/etc` a partir do arranque de fábrica;
+     (c) o initramfs validar o `fstab` do upper (por exemplo com `findmnt --verify`) e, se falhar, arrancar
+     com o da imagem e avisar. Antes de escolher, reproduzir numa VM com uma linha propositadamente errada
+     para ver onde o arranque para.
 
 ## O que se aproveita do d77void
 
