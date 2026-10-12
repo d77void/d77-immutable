@@ -739,6 +739,11 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    o boot-ok confirmou-o 15 s depois do SDDM; `IMAGE_VERSION="20261012.1"`.
    Já na versão nova, o Firefox (Flatpak) atualizou-se pelo Flathub e tudo
    funcionou: as Flatpaks em `/var` persistente passaram intactas.
+   No mesmo dia, o Daniel criou no NV41 uma caixa distrobox do Void
+   (`ghcr.io/void-linux/void-glibc-full`) com `--home ~/boxes/Void` e
+   `--unshare-process`: criada e a funcionar, primeiro uso do distrobox num
+   sistema instalado (podman sem root, `crun`, `subuid`/`subgid` da imagem).
+   Receitas no `README.md`, incluindo um ficheiro para o `distrobox assemble`.
    Entre a falha e a retoma o registo não mostrava tentativa nenhuma, o que
    fez parecer que estava parado. Correção: o `d77-update stage` escreve no
    registo, ao começar cada download, `downloading <versão>: <N> MiB` ou
