@@ -910,7 +910,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    live `20261005.0` (initramfs da live de 234 MiB, mais do dobro dos 96 MiB do slot) arrancou no T480s com
    Libreboot até ao ambiente de trabalho pelos dois caminhos: SeaBIOS e a entrada do GRUB da própria
    Libreboot. Pelo SeaBIOS o sistema instalado segue o caminho Legacy BIOS já validado em hardware real; a
-   instalação no T480s, quando se fizer, vai numa pen USB (`mkslotdisk.sh --usb`), sem tocar no NVMe com CRUX.
+   instalação no T480s, quando se fizer, vai numa pen USB (`mkslotdisk.sh --usb`), sem tocar no NVMe com o sysvd77.
 4. **Tamanho das imagens:** a ISO imutável de 02/10 tem 3,0 GiB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
@@ -1008,6 +1008,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 ## Máquinas
 
 - **Acer:** máquina principal de desenvolvimento. **Não usar para testes destrutivos.** Está em btrfs: o diretório de build precisa de `chattr +C` **antes** de ser populado (a flag só vale para ficheiros novos; já partiu ISOs antes, por CoW com o dracut). O build deve abortar se estiver em btrfs sem `+C`.
+- **Parque a 12/10/2026:** Acer (d77void), NV41 e Librebox LT1000 (d77void Immutable), Vaio Core 2 Duo (devXd77),
+  X61 (btw-d77), Z930 (au-d77), Legion (a77ien), T480s (sysvd77), MacBook Pro 8,1 (66-d77). Um sistema por máquina.
 - **Toshiba Z930:** testes destrutivos. Foi a máquina Legacy BIOS das primeiras instalações e atualizações
   (05–06/10/2026); desde 12/10/2026 está com o au-d77, outro projeto do Daniel.
 - **Librebox (LibreTrend, coreboot em modo Legacy):** substitui o Z930 como máquina Legacy de teste a partir de
@@ -1018,10 +1020,11 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   slot B e o boot-ok confirmou-o 15 s depois do SDDM. O `grubenv` da tentativa única funciona com coreboot e SeaBIOS.
 - **NovaCustom NV41 (Dasharo: coreboot com UEFI):** máquina de teste UEFI; atualizações automáticas confirmadas
   para a `20261006.1` e a `20261012.1`.
-- **T480s:** uso diário a partir de dezembro, quando o rollback for fiável; teste do initramfs genérico.
+- **T480s:** está com o sysvd77 (12/10/2026). Uso diário do imutável a partir de dezembro, quando o rollback for fiável;
+  teste do initramfs genérico, pela pen USB sem tocar no NVMe.
 - **Legion** (NVIDIA + Intel, Legacy e UEFI): está com o a77ien (12/10/2026), outro projeto do Daniel; entra nos testes pela pen USB (`mkslotdisk.sh --usb`),
   sem tocar na instalação. Testa o `nouveau` fora do initramfs (ecrã pela Intel) e o arranque Legacy/BIOS, agora incluído e validado em VM na integração do instalador.
-- **MacBook Pro 13" 2011** (MacBookPro8,1, só Intel HD 3000, EFI 64 bits da Apple): as ISOs do d77void deixam-no **cinzento,
+- **MacBook Pro 13" 2011** (MacBookPro8,1, só Intel HD 3000, EFI 64 bits da Apple; está com o 66-d77 desde 12/10/2026): as ISOs do d77void deixam-no **cinzento,
   sem chegar ao menu da tecla Option** (a do devXd77, só MBR/syslinux, chega lá). Suspeita: o layout híbrido do `mklive.sh`
   (`-isohybrid-gpt-basdat -isohybrid-apm-hfsplus`: MBR + GPT + APM, com o `xorriso` a reportar a GPT como *overlapping*).
   **Resultado a 29/09/2026:** com a pen Kingston DT microDuo (a Cruzer Blade deixa o firmware cinzento) e o layout novo
