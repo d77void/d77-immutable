@@ -808,6 +808,13 @@ meses sem mudar só seria possível congelando a base.
   imagem inteira.
 - Uma só ISO com a base e as camadas; o Calamares pergunta que desktop
   instalar.
+- **Candidata a camada própria (Daniel, 12/10/2026):** o ecossistema d77, algo
+  como **wasp + qsd77 + utumno ou quickshell-d77** (a escolher quando chegar a
+  altura). Os componentes vêm do repositório d77 e ficam em `/usr`, só de
+  leitura: atualizam-se com a imagem e as definições do utilizador (`~/.config`)
+  persistem. Para desenvolver, corre-se o clone do git a partir da home (ou um
+  build em `~/.local`, ou num distrobox), sem tocar na imagem. É a resposta ao
+  problema 8 (deploy manual).
 
 **Ganhos:** espaço no SourceForge (a base é publicada uma vez por versão e
 cada desktop acrescenta só a sua camada), tempo de build e uma só base para
@@ -924,6 +931,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 7. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
    Confirmado a 02/10: o Calamares 3.4.3 evita este caminho, usando `usermod -p` com o hash. O helper de teste continua a usar `chpasswd --crypt-method SHA512`.
 8. **Deploy manual deixa de funcionar:** no T480s, `sudo install ... /usr/share/...` (ex. `fabric-d77`) já não se pode fazer na raiz. Testar dentro de um distrobox ou construir uma imagem nova.
+   **Encaminhado a 12/10/2026:** o software do Daniel entra "de fábrica" numa camada de desktop própria depois de
+   janeiro (ver Camadas de desktop: wasp + qsd77 + utumno ou quickshell-d77); o desenvolvimento corre a partir do
+   clone na home ou num distrobox. Na Technology Preview (só Plasma) não se faz nada.
 9. **UIDs/GIDs de sistema mudam entre builds:** no `system_accounts` do Void o UID fixo é opcional. Só alguns pacotes o fixam
    (`dbus:22`, `avahi:23`); `polkitd`, `_flatpak`, `sddm`, `_pipewire`, `colord`, `cups` e `rtkit` recebem o próximo livre,
    pela ordem de instalação. Como cada imagem é construída do zero, a mesma conta pode mudar de número. A junção por nome
