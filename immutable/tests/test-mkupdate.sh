@@ -39,4 +39,19 @@ t_eq "unquoted value" d77void-plasma "$(osrel IMAGE_ID "$T_TMP/os-release")"
 t_eq "missing key" "" "$(osrel VERSION_ID "$T_TMP/os-release")"
 t_eq "never executes the file" '$(touch /tmp/should-not-run)' "$(osrel EVIL "$T_TMP/os-release")"
 
+# upload: a dropped rsync is tried again, up to D77_UPLOAD_TRIES, resuming.
+# shellcheck disable=SC2317,SC2329 # called by upload
+rsync() { echo "$*" >>"$T_TMP/rsync-args"; n=$((n + 1)); [ "$n" -ge "$ok_at" ]; }
+D77_UPLOAD_TRIES=5 D77_UPLOAD_DELAY=0
+n=0 ok_at=3; : >"$T_TMP/rsync-args"
+t_ok "an upload dropped twice succeeds on the third try" upload -av a b
+t_eq "after exactly three tries" 3 "$(wc -l <"$T_TMP/rsync-args")"
+t_ok "each try resumes in a hidden partial directory" grep -q -- '--partial-dir=.rsync-partial' "$T_TMP/rsync-args"
+t_ok "and gives up on a stalled connection" grep -q -- '--timeout=' "$T_TMP/rsync-args"
+t_ok "with the caller's arguments" grep -qx -- '--partial-dir=.rsync-partial --timeout=300 -av a b' "$T_TMP/rsync-args"
+n=0 ok_at=99; : >"$T_TMP/rsync-args"
+t_no "an upload that keeps failing fails" upload -av a b
+t_eq "after D77_UPLOAD_TRIES tries" 5 "$(wc -l <"$T_TMP/rsync-args")"
+unset -f rsync
+
 t_done

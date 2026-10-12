@@ -233,6 +233,7 @@ t_no "without inhibiting again" test -e "$T_TMP/inhibit-args"
 fb=$(declare -f fetch_big)
 t_ok "large downloads retry any error" grep -q -- '--retry-all-errors' <<<"$fb"
 t_ok "and resume where they stopped" grep -q -- '-C -' <<<"$fb"
+t_ok "for about 5 minutes (10 tries, 30 s apart)" grep -q -- '--retry 10 .*--retry-delay 30' <<<"$fb"
 curl --help all 2>/dev/null | grep -q -- '--retry-all-errors' &&
 	t_pass "this curl knows --retry-all-errors" || t_fail "this curl lacks --retry-all-errors"
 

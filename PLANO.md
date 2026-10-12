@@ -748,6 +748,18 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    fez parecer que estava parado. Correção: o `d77-update stage` escreve no
    registo, ao começar cada download, `downloading <versão>: <N> MiB` ou
    `resuming at <M> of <N> MiB`. Entra na próxima versão semanal.
+   **O mesmo corte no Librebox (12/10/2026):** o primeiro download também
+   acabou em "Connection reset by peer"; o SourceForge é lento (~500 KiB/s
+   por cabo, contra ~5 MB/s do repositório do Void) e corta ligações longas.
+   Correções, com o acordo do Daniel: o `d77-update` insiste 10 vezes com
+   30 s de intervalo (cerca de 5 min) antes de desistir por 30 min, em vez de
+   5 vezes com 10 s; o `mkupdate.sh -u` tenta o envio até 5 vezes, com 1 min
+   de intervalo, e o `rsync` guarda o que já chegou numa pasta escondida
+   (`--partial-dir`) para a tentativa seguinte só enviar o resto, com
+   `--timeout=300` para uma ligação parada. Testado com o `rsync` real: envio
+   cortado aos 85 MB, retomado a partir daí, ficheiro final igual. Entram na
+   versão de 19/10 (o `mkupdate.sh` já no próximo envio). Ao domingo o Acer
+   fica por cabo e ligado à corrente.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 

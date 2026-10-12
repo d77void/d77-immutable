@@ -16,7 +16,8 @@
 # and records the image's passwd and group in immutable/accounts/<arch>/<variant>/
 # for the next build to keep the same system UIDs/GIDs; commit them.
 # With -u, uploads with rsync in a safe order: the version directory first,
-# latest.json last, so clients never see a version whose files are missing.
+# latest.json last, so clients never see a version whose files are missing;
+# a dropped upload is tried again, resuming (5 tries, 1 minute apart).
 # Then keeps only the newest -n versions (default 3, 0 keeps all) of the
 # channel, on the server and in <dir>: clients only download the newest one,
 # and a rollback uses the other slot, already on disk.
@@ -47,6 +48,21 @@ to_prune() {
 # Value of KEY in an os-release file, without quotes; the file is not sourced.
 osrel() {
 	sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\1/p" "$2" | tail -n 1
+}
+
+# rsync, again on failure: SourceForge can drop a long transfer. Each try
+# keeps what arrived in a hidden --partial-dir on the server, so the next one
+# sends only the rest, and a file only gets its final name once complete;
+# --timeout gives up on a stalled connection instead of hanging.
+: "${D77_UPLOAD_TRIES:=5}" "${D77_UPLOAD_DELAY:=60}"
+upload() {
+	local try=1
+	until rsync --partial-dir=.rsync-partial --timeout=300 "$@"; do
+		[ "$try" -lt "$D77_UPLOAD_TRIES" ] || return 1
+		echo "mkupdate: upload failed (try $try of $D77_UPLOAD_TRIES), trying again in $D77_UPLOAD_DELAY s" >&2
+		sleep "$D77_UPLOAD_DELAY"
+		try=$((try + 1))
+	done
 }
 
 # Tests source this file with D77_SOURCED=1 to get only the functions.
@@ -165,10 +181,10 @@ if [ -n "$DEST" ]; then
 	# --relative with the /./ marker creates <DEST>/<arch>/<variant>/<version>,
 	# parents included. Not --mkpath: SourceForge runs rsync 3.1.4, which
 	# refuses it ("--mkpath: unknown option").
-	rsync -av --relative "$OUT/./$CHANNEL/$VERSION" "$DEST/"
+	upload -av --relative "$OUT/./$CHANNEL/$VERSION" "$DEST/"
 	# --checksum: a new latest.json often has the same size as the old one,
 	# and rsync's size+mtime check would then skip it.
-	rsync -av --checksum "$OUT/$CHANNEL/latest.json" "$OUT/$CHANNEL/latest.json.minisig" \
+	upload -av --checksum "$OUT/$CHANNEL/latest.json" "$OUT/$CHANNEL/latest.json.minisig" \
 		"$DEST/$CHANNEL/"
 
 	if [ "$KEEP" -gt 0 ]; then

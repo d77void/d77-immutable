@@ -191,13 +191,15 @@ free_mb() { df -Pm "$D77_DISK" | awk 'NR == 2 { print $4 }'; }
 
 # Downloads a large file, resuming a partial download left by an earlier run.
 # Gives up when the transfer stalls (under 1 KiB/s for 2 minutes), not after
-# a fixed time: an image takes long on a slow line. Any error is retried, 5
-# times, 10 s apart, each retry resuming where the last stopped: SourceForge
-# mirrors drop long connections ("unexpected eof"), which curl's plain
-# --retry does not retry.
+# a fixed time: an image takes long on a slow line. Any error is retried, 10
+# times, 30 s apart, each retry resuming where the last stopped: SourceForge
+# mirrors drop long connections ("unexpected eof", "Connection reset by
+# peer"), which curl's plain --retry does not retry. Five tries 10 s apart
+# were not enough on 12/10/2026 (NV41 and Librebox both gave up and waited
+# 30 min); this keeps trying for about 5 minutes.
 fetch_big() { # <url> <file>
 	curl -fsSL --proto '=https,file' --proto-redir '=https' \
-		--retry 5 --retry-all-errors --retry-delay 10 \
+		--retry 10 --retry-all-errors --retry-delay 30 \
 		--speed-limit 1024 --speed-time 120 -C - -o "$2" "$1" ||
 		die "cannot download $1"
 }
