@@ -66,6 +66,49 @@ d77 partition (ext4)
   GRUB menu.
 - Swap is compressed in RAM (zram); there is no swap partition.
 
+## Command-line tools with Distrobox
+
+Command-line and development tools go in a Distrobox container: a full Void
+(or any other distribution) where `xbps-install` works, sharing your files
+and your display with the system. The read-only system is never touched.
+
+```sh
+mkdir -p ~/boxes/Void
+distrobox create --name void \
+  --image ghcr.io/void-linux/void-glibc-full:latest \
+  --home ~/boxes/Void \
+  --unshare-process
+distrobox enter void
+```
+
+Inside it, `sudo xbps-install -S <package>` installs as on a regular Void.
+The first `create` downloads the image and the first `enter` sets the
+container up, so both take a while.
+
+Useful options of `distrobox create` (all of them: `distrobox create --help`):
+
+| Option | Effect |
+|---|---|
+| `--home <dir>` | the container's home is `<dir>`, so its dotfiles stay out of yours |
+| `--volume <dir>:<dir>` | shares one more directory of the system with it |
+| `--unshare-process` | its own processes: `ps` inside shows only the container's |
+| `--unshare-ipc` | its own shared memory |
+| `--unshare-netns` | its own network, separate from the system's |
+| `--unshare-devsys` | no access to the system's devices in `/dev` |
+| `--unshare-groups` | your extra groups (`audio`, `video`, …) are not passed to it |
+| `--unshare-all` | all of the `--unshare-…` options |
+
+Other images: `ghcr.io/void-linux/void-musl-full` (musl), or any other
+distribution's (`docker.io/library/debian`, `quay.io/fedora/fedora`, …).
+
+| Command | |
+|---|---|
+| `distrobox list` | the containers and their state |
+| `distrobox enter <name>` | a shell inside it |
+| `distrobox stop <name>` | stops it |
+| `distrobox rm <name>` | removes it (a `--home` directory is kept) |
+| `distrobox-export --app <app>` | run inside: adds the app to the system's menu |
+
 ## Differences from d77void
 
 | | d77void | d77void Immutable |
