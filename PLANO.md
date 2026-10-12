@@ -922,6 +922,13 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    Libreboot até ao ambiente de trabalho pelos dois caminhos: SeaBIOS e a entrada do GRUB da própria
    Libreboot. Pelo SeaBIOS o sistema instalado segue o caminho Legacy BIOS já validado em hardware real; a
    instalação no T480s, quando se fizer, vai numa pen USB (`mkslotdisk.sh --usb`), sem tocar no NVMe com o sysvd77.
+   **12/10/2026:** o `mkslotdisk.sh` só fazia discos UEFI, que o SeaBIOS do T480s não arranca. Ganhou `--bios`
+   (MBR, uma partição d77 ext4 com o GRUB em `/boot`, como o Calamares faz em BIOS); o `d77-install-slot` aceita
+   também o disco de teste (`loop`), o Calamares continua a exigir um disco inteiro. Testado em QEMU com SeaBIOS
+   e a ISO `20261012.1`: arranque até ao SDDM, e uma experiência do slot B confirmada pelo boot-ok 15 s depois do
+   SDDM (`d77_slot=B`). O modo UEFI continua igual. Para o T480s: `mkslotdisk.sh --usb /dev/sdX --bios <iso>`,
+   num NVMe antigo do Daniel numa caixa UGREEN USB-C 10 Gbps, ligada a uma porta USB-A (a USB-C Thunderbolt pode
+   não arrancar pelo SeaBIOS). Antes de gravar: `smartctl` ao disco e o "podes gravar" do Daniel para esse disco.
 4. **Tamanho das imagens:** a ISO imutável de 02/10 tem 3,0 GiB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;

@@ -49,7 +49,11 @@ install_slot() {
 		mountpoint -q "$ESP" || die "'$ESP' is not a mounted ESP"
 	else
 		[ -b "$BIOS_DISK" ] || die "'$BIOS_DISK' is not a disk device"
-		[ "$(lsblk -dnro TYPE "$BIOS_DISK")" = disk ] || die "BIOS target must be a whole disk"
+		# A loop device is mkslotdisk.sh's disk image for QEMU.
+		case "$(lsblk -dnro TYPE "$BIOS_DISK")" in
+			disk|loop) ;;
+			*) die "BIOS target must be a whole disk" ;;
+		esac
 		local source parent
 		source=$(findmnt -nro SOURCE --mountpoint "$TARGET")
 		parent=$(lsblk -dnro PKNAME "$source")
