@@ -730,6 +730,13 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    público diz `20261012.1`. A semente de contas não mudou (sem commit).
    Falta confirmar nas máquinas Legacy e NV41 o aviso "Update ready" (deve
    ficar no ecrã), o reinício para a `20261012.1` e o boot-ok.
+   **NV41 na `20261012.1` (12/10/2026):** às 8:24 o espelho do SourceForge
+   cortou a ligação (`Recv failure: Connection reset by peer`) em todas as
+   tentativas; 30 min depois o serviço retomou, e um reinício às ~9:30 cortou
+   esse download a meio (608 MB no `.part`) sem deixar linha no registo, o que
+   fez parecer que estava parado. Correção: o `d77-update stage` escreve no
+   registo, ao começar cada download, `downloading <versão>: <N> MiB` ou
+   `resuming at <M> of <N> MiB`. Entra na próxima versão semanal.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 

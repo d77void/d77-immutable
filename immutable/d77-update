@@ -34,6 +34,10 @@ die() {
 	exit 1
 }
 
+# A line in the service log, beside the result: shows an attempt was made
+# even when it never ends (a reboot or power cut in the middle of it).
+note() { echo "d77-update: $*" >&2; }
+
 usage() {
 	sed -n '2,21s/^# \{0,1\}//p' "$0"
 	exit 1
@@ -286,6 +290,11 @@ cmd_stage() {
 		[ "$(free_mb)" -ge "$need" ] || die "not enough space on the d77 partition (need ${need} MiB)"
 	fi
 
+	if [ "$have" -gt 0 ]; then
+		note "downloading $version: resuming at $((have / 1048576)) of $((size / 1048576)) MiB"
+	else
+		note "downloading $version: $((size / 1048576)) MiB"
+	fi
 	fetch_big "$url/$channel/$version/root.sqfs" "$part"
 	[ "$(stat -c %s "$part")" = "$size" ] || { rm -f "$part"; die "root.sqfs of $version has the wrong size"; }
 	[ "$(sha256sum "$part" | cut -d' ' -f1)" = "$sha" ] || { rm -f "$part"; die "root.sqfs of $version does not match its SHA-256"; }

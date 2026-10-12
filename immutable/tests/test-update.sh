@@ -126,7 +126,15 @@ fresh_disk() {
 	grub-editenv "$genv" create; grub-editenv "$genv" set d77_slot=A
 	echo "BOOT_IMAGE=/slots/A/vmlinuz root=d77:UUID=1 d77.slot=A quiet" >"$D77_CMDLINE"
 }
-stage() { cmd_stage 2>&1; }
+# Output and errors; the "downloading" progress line is kept apart in
+# $T_TMP/stage.note so the results compare exactly.
+stage() {
+	local rc=0
+	(cmd_stage) 2>"$T_TMP/stage.err" || rc=$?
+	grep -v '^d77-update: downloading ' "$T_TMP/stage.err"
+	grep '^d77-update: downloading ' "$T_TMP/stage.err" >"$T_TMP/stage.note"
+	return "$rc"
+}
 genv_list() { grub-editenv "$genv" list | grep -v '=$' | tr '\n' ' '; }
 B=$D77_DISK/slots/B pub=$T_TMP/pub/x86_64/plasma/20261103.1
 
@@ -137,6 +145,7 @@ t_no "and downloads nothing" test -e "$B/root.sqfs"
 printf 'URL=file://%s/pub\n' "$T_TMP" >"$D77_CONF_ETC"
 
 t_eq "stage downloads the new version" "staged 20261103.1" "$(stage)"
+t_ok "the download is logged when it starts" grep -qx 'd77-update: downloading 20261103.1: [0-9]* MiB' "$T_TMP/stage.note"
 t_ok "image in the inactive slot" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
 t_eq "kernel extracted from the image" k "$(cat "$B/vmlinuz" 2>/dev/null)"
 t_eq "initramfs extracted from the image" i "$(cat "$B/initramfs" 2>/dev/null)"
@@ -166,6 +175,7 @@ fresh_disk
 mkdir -p "$B"; head -c 1000 "$pub/root.sqfs" >"$B/root.sqfs.20261103.1.part"
 echo stale >"$B/root.sqfs.20261020.1.part"
 t_eq "a partial download is resumed" "staged 20261103.1" "$(stage)"
+t_ok "the resumed download is logged with where it starts" grep -qx 'd77-update: downloading 20261103.1: resuming at 0 of [0-9]* MiB' "$T_TMP/stage.note"
 t_ok "and the result is the published image" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
 t_no "parts of other versions removed" test -e "$B/root.sqfs.20261020.1.part"
 
