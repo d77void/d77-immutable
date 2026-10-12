@@ -56,6 +56,9 @@ cmd_reset removed.conf >/dev/null
 t_eq "removed file restored from the image" dropme "$(cat "$D77_ETC/removed.conf" 2>/dev/null)"
 t_no "accounts are never reset" bash -c "D77_SOURCED=1 . '$REPO/immutable/d77-etc-diff'; D77_UPPER='$D77_UPPER' D77_IMAGE='$D77_IMAGE' D77_ETC='$D77_ETC'; id() { echo 0; }; cmd_reset passwd"
 t_ok "and the users are still there" grep -q '^anon:' "$D77_ETC/passwd"
+printf 'UUID=1234 /boot/efi vfat defaults 0 2\n' >"$D77_ETC/fstab"
+t_no "fstab is never reset" bash -c "D77_SOURCED=1 . '$REPO/immutable/d77-etc-diff'; D77_UPPER='$D77_UPPER' D77_IMAGE='$D77_IMAGE' D77_ETC='$D77_ETC'; id() { echo 0; }; cmd_reset fstab"
+t_ok "and keeps the ESP line" grep -q '/boot/efi' "$D77_ETC/fstab"
 unset -f id
 t_no "reset needs root" bash -c "D77_SOURCED=1 . '$REPO/immutable/d77-etc-diff'; D77_UPPER='$D77_UPPER' D77_IMAGE='$D77_IMAGE' D77_ETC='$D77_ETC'; id() { echo 1000; }; cmd_reset hostname"
 

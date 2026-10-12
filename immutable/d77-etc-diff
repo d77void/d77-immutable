@@ -13,7 +13,8 @@
 #                                image first)
 #   d77-etc-diff --reset <path>  as root: back to the image's version (a
 #                                changed or deleted file is copied back from
-#                                the image, an added one removed)
+#                                the image, an added one removed); never the
+#                                accounts nor fstab
 #
 # <path> is relative to /etc (sddm.conf.d/10-d77.conf) or absolute
 # (/etc/sddm.conf.d/10-d77.conf). Run as root to see every file.
@@ -29,7 +30,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,23s/^# \{0,1\}//p' "$0"
+	sed -n '2,20s/^# \{0,1\}//p' "$0"
 	exit 1
 }
 
@@ -103,6 +104,9 @@ cmd_reset() {
 	p=$(rel "$1") || exit 1
 	[ "$(id -u)" -eq 0 ] || die "--reset must run as root"
 	is_account "$p" && die "/etc/$p holds this system's users and passwords: not reset"
+	# The installer writes fstab for this machine (the ESP's UUID on UEFI);
+	# the image's is plain Void's, and booting with it loses /boot/efi.
+	[ "$p" = fstab ] && die "/etc/fstab was written by the installer for this machine: not reset; edit it instead"
 	k=$(kind "$p")
 	case $k in
 		changed|deleted)

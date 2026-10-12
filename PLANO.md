@@ -971,21 +971,22 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    olhar e não ficou no histórico do Plasma. **Corrigido no mesmo dia** (`005b8a10`): os avisos usam
    `notify-send -t 0` e ficam no ecrã até serem fechados (decisão do Daniel); testado em QEMU, o aviso
    continuava visível passados 2 minutos.
-12. **Uma linha errada no `/etc/fstab` impede o arranque (12/10/2026, Librebox LT1000).** Para montar um iPod
-   Classic na home sem `sudo`, o Daniel acrescentou ao `fstab` uma linha `vfat` com
-   `noauto,user,uid=…,gid=…`; no arranque seguinte o sistema não chegou ao ambiente de trabalho. A linha
-   exata e a mensagem de erro não ficaram registadas, por isso a causa não está confirmada (provável:
-   gralha na linha, que faz falhar o `mount -a` do runit no estágio 1 e o deixa numa shell de emergência).
-   O `fstab` voltou a ter só o comentário da imagem (confirmado no mesmo dia) e o iPod passou a montar-se
-   com um pequeno script na home, que não mexe no arranque.
-   - **Porque importa:** o `/etc` persistente guarda o erro de arranque para arranque. A entrada
-     **factory /etc** do GRUB deixa entrar, mas o que se corrige lá não fica, e um iniciante não sabe
-     editar o upper (`/run/d77/disk/state/etc/upper/fstab`) à mão.
-   - **Por decidir com o Daniel:** (a) só documentar no `INSTALL.md` como recuperar; (b) uma opção no
-     `d77-etc-diff` ou uma entrada do GRUB que reponha um ficheiro do `/etc` a partir do arranque de fábrica;
-     (c) o initramfs validar o `fstab` do upper (por exemplo com `findmnt --verify`) e, se falhar, arrancar
-     com o da imagem e avisar. Antes de escolher, reproduzir numa VM com uma linha propositadamente errada
-     para ver onde o arranque para.
+12. **Uma linha acrescentada ao `/etc/fstab` não ficou gravada (12/10/2026, Librebox LT1000).** (A primeira
+   versão desta nota, escrita noutra sessão, dizia que o sistema não chegava ao ambiente de trabalho: estava
+   errada.) No primeiro arranque depois da atualização para a `20261012.1`, o Daniel acrescentou com
+   `sudo vi` uma linha `vfat` para montar o iPod (`IPOD-D77`) na home, gravou e reiniciou pelo menu do
+   Plasma; o SDDM e o ambiente de trabalho apareceram normalmente, mas a linha tinha desaparecido.
+   - **Verificado:** o `fstab` do upper (`/run/d77/disk/state/etc/upper/fstab`) tinha 58 bytes e a hora
+     da instalação (10:05:54): a gravação nunca chegou ao disco. O registo do boot-ok tem todos os
+     arranques do dia (10:33, 13:15 em experiência, 13:32, 14:13), nenhum "factory /etc". Com
+     `echo '#teste d77' | sudo tee -a /etc/fstab` o upper passou a 80 bytes com a hora certa e a linha
+     ficou depois de um reinício pelo menu do Plasma; a partição d77 está `rw`. Reproduzido no Acer o
+     mecanismo (overlay com upper em ext4, `vim` a acrescentar uma linha, depois o `d77_etc_dedup`): a
+     linha fica. Conclusão: o `/etc` persistente funciona; a gravação do `vi` dessa vez não aconteceu,
+     por razão desconhecida. Se voltar a acontecer, fotografar a mensagem do `vim` ao gravar.
+   - **Encontrado pelo caminho:** o `d77-etc-diff --reset fstab` repunha o `fstab` da imagem (o do Void),
+     que em UEFI perde a linha da ESP e com ela o `grubenv`. **Corrigido:** o `--reset` recusa o `fstab`,
+     como já recusava as contas.
 
 ## O que se aproveita do d77void
 
