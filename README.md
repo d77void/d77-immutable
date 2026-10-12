@@ -109,6 +109,28 @@ distribution's (`docker.io/library/debian`, `quay.io/fedora/fedora`, …).
 | `distrobox rm <name>` | removes it (a `--home` directory is kept) |
 | `distrobox-export --app <app>` | run inside: adds the app to the system's menu |
 
+To avoid retyping (and misremembering) the options, write them once in a file,
+for example `~/boxes/boxes.ini`, one section per container:
+
+```ini
+[void]
+image=ghcr.io/void-linux/void-glibc-full:latest
+home=~/boxes/Void
+unshare_process=true
+```
+
+Then this creates every container in the file that does not exist yet:
+
+```sh
+distrobox assemble create --file ~/boxes/boxes.ini
+```
+
+The keys are the options of `distrobox create` with `_` for `-`
+(`unshare_netns=true`, `volume=/srv/data:/srv/data`, …).
+`distrobox assemble create --replace --file …` deletes and recreates them,
+and `distrobox assemble rm --file …` removes them (their `home` directories
+are kept).
+
 ## Differences from d77void
 
 | | d77void | d77void Immutable |
