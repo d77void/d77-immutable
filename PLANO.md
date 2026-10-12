@@ -730,10 +730,14 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    público diz `20261012.1`. A semente de contas não mudou (sem commit).
    Falta confirmar nas máquinas Legacy e NV41 o aviso "Update ready" (deve
    ficar no ecrã), o reinício para a `20261012.1` e o boot-ok.
-   **NV41 na `20261012.1` (12/10/2026):** às 8:24 o espelho do SourceForge
-   cortou a ligação (`Recv failure: Connection reset by peer`) em todas as
-   tentativas; 30 min depois o serviço retomou, e um reinício às ~9:30 cortou
-   esse download a meio (608 MB no `.part`) sem deixar linha no registo, o que
+   **NV41 na `20261012.1` (12/10/2026, horas de Portugal; os registos do
+   `svlogd` estão em UTC, uma hora a menos):** às 9:24 o espelho do
+   SourceForge cortou a ligação (`Recv failure: Connection reset by peer`) em
+   todas as tentativas, com 608 MB já no `.part`. Um reinício às 9:33 levou o
+   serviço à espera normal de 10 min; retomou dos 608 MB e acabou às 9:55
+   (`staged 20261012.1`). Reiniciado às 10:34, o GRUB experimentou o slot A e
+   o boot-ok confirmou-o 15 s depois do SDDM; `IMAGE_VERSION="20261012.1"`.
+   Entre a falha e a retoma o registo não mostrava tentativa nenhuma, o que
    fez parecer que estava parado. Correção: o `d77-update stage` escreve no
    registo, ao começar cada download, `downloading <versão>: <N> MiB` ou
    `resuming at <M> of <N> MiB`. Entra na próxima versão semanal.
