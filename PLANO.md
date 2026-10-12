@@ -997,8 +997,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **Librebox (LibreTrend, coreboot em modo Legacy):** substitui o Z930 como máquina Legacy de teste a partir de
   12/10/2026, instalada com a ISO `20261006.1` para receber as atualizações automáticas a partir daí.
   **LibreTrend Librebox LT1000, 12/10/2026:** instalação completa a partir da pen e arranque do disco interno pelo
-  coreboot em Legacy sem problemas; primeira instalação em hardware com coreboot/SeaBIOS. Falta ver a atualização
-  automática para a `20261012.1`.
+  coreboot em Legacy sem problemas; primeira instalação em hardware com coreboot/SeaBIOS. Atualizou-se sozinho para
+  a `20261012.1` (o primeiro download também foi cortado pelo SourceForge e retomou): às 13:15 o GRUB experimentou o
+  slot B e o boot-ok confirmou-o 15 s depois do SDDM. O `grubenv` da tentativa única funciona com coreboot e SeaBIOS.
 - **NovaCustom NV41 (Dasharo: coreboot com UEFI):** máquina de teste UEFI; atualizações automáticas confirmadas
   para a `20261006.1` e a `20261012.1`.
 - **T480s:** uso diário a partir de dezembro, quando o rollback for fiável; teste do initramfs genérico.
