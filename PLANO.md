@@ -737,6 +737,8 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    serviço à espera normal de 10 min; retomou dos 608 MB e acabou às 9:55
    (`staged 20261012.1`). Reiniciado às 10:34, o GRUB experimentou o slot A e
    o boot-ok confirmou-o 15 s depois do SDDM; `IMAGE_VERSION="20261012.1"`.
+   Já na versão nova, o Firefox (Flatpak) atualizou-se pelo Flathub e tudo
+   funcionou: as Flatpaks em `/var` persistente passaram intactas.
    Entre a falha e a retoma o registo não mostrava tentativa nenhuma, o que
    fez parecer que estava parado. Correção: o `d77-update stage` escreve no
    registo, ao começar cada download, `downloading <versão>: <N> MiB` ou
