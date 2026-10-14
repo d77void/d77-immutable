@@ -5,8 +5,8 @@
 # partitions (ESP + d77 ext4 for UEFI; with --bios, MBR and a single d77
 # ext4 with GRUB in /boot, as Calamares does on a BIOS machine), runs
 # d77-install-slot, then creates a user inside the composed root. Writes only
-# to a file under build/ or to a removable USB device with nothing mounted,
-# which it wipes.
+# to a file under build/ or to a whole USB disk with nothing mounted, which
+# it wipes.
 #
 # Usage: sudo immutable/tools/mkslotdisk.sh [--bios] <iso> [size, default 24G]
 #        sudo immutable/tools/mkslotdisk.sh --usb /dev/sdX [--bios] <iso>
@@ -51,11 +51,12 @@ cleanup() {
 trap cleanup EXIT
 
 if [ -n "$USB" ]; then
-	# Only a removable USB disk with nothing mounted: never an internal one.
-	name=${USB#/dev/}
-	if ! { [ -b "$USB" ] && [ "$(cat "/sys/block/$name/removable" 2>/dev/null)" = 1 ] &&
+	# Only a whole disk on USB with nothing mounted: never an internal one.
+	# Not the "removable" flag: an SSD in a USB enclosure (the T480s's,
+	# RTL9210 bridge) reports 0.
+	if ! { [ -b "$USB" ] && [ "$(lsblk -dno TYPE "$USB")" = disk ] &&
 		[ "$(lsblk -dno TRAN "$USB")" = usb ]; }; then
-		echo "$USB is not a removable USB disk, refusing" >&2
+		echo "$USB is not a USB disk, refusing" >&2
 		exit 1
 	fi
 	[ -z "$(lsblk -no MOUNTPOINTS "$USB" | tr -d '[:space:]')" ] ||

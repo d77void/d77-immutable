@@ -929,6 +929,11 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    SDDM (`d77_slot=B`). O modo UEFI continua igual. Para o T480s: `mkslotdisk.sh --usb /dev/sdX --bios <iso>`,
    num NVMe antigo do Daniel numa caixa UGREEN USB-C 10 Gbps, ligada a uma porta USB-A (a USB-C Thunderbolt pode
    não arrancar pelo SeaBIOS). Antes de gravar: `smartctl` ao disco e o "podes gravar" do Daniel para esse disco.
+   **Gravado a 14/10/2026** (com a ordem do Daniel): SSD NVMe Lenovo 256 GB (`LENSE30256GMSP34MEAT3TA`, SMART
+   PASSED, 7% de desgaste, 0 erros de dados) numa caixa UGREEN (ponte Realtek RTL9210), com a `20261006.1` em
+   BIOS, em 33 s. A caixa diz-se "não removível", por isso o `mkslotdisk.sh --usb` passou a exigir só um disco
+   inteiro ligado por USB (`TRAN=usb`), não a flag `removable`. Falta: arrancar no T480s e ver a atualização
+   automática para a `20261012.1`.
 4. **Tamanho das imagens:** a ISO imutável de 02/10 tem 3,0 GiB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
