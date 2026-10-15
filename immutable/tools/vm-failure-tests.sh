@@ -33,9 +33,29 @@ check() {
 	if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi
 }
 
+# loop_parts <loop> <partition numbers...>: waits for the partitions' device
+# nodes. In a container without udev (GitHub Actions) they can come late or
+# not at all; then they are made from sysfs.
+loop_parts() {
+	local loop=$1 n _ sys
+	shift
+	for n in "$@"; do
+		for _ in $(seq 20); do
+			[ -b "${loop}p$n" ] && break
+			sleep 0.5
+		done
+		[ -b "${loop}p$n" ] && continue
+		sys=/sys/class/block/${loop##*/}p$n/dev
+		[ -r "$sys" ] || partx -a "$loop" 2>/dev/null || true
+		[ -r "$sys" ] || return 1
+		mknod "${loop}p$n" b "$(cut -d: -f1 "$sys")" "$(cut -d: -f2 "$sys")" || return 1
+	done
+}
+
 # The disk's partitions, mounted under $WORK while preparing or reading it.
 attach() {
 	LOOP=$(losetup -fP --show "$DISK") || return 1
+	loop_parts "$LOOP" 1 2 || return 1
 	mount "${LOOP}p1" "$WORK/esp" && mount "${LOOP}p2" "$WORK/d77"
 }
 detach() {

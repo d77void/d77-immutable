@@ -18,25 +18,7 @@ on:
 permissions:
   contents: write   # weekly-release.sh commits the account seed when it changes
 jobs:
-  # The build machine publishes until Sunday 18/10/2026 with the old key,
-  # which brings GitHub Actions' key to the installed machines; scheduled
-  # runs publish from 25/10/2026 on.
-  gate:
-    runs-on: ubuntu-24.04
-    outputs:
-      go: ${{ steps.date.outputs.go }}
-    steps:
-      - id: date
-        run: |
-          if [ "${{ github.event_name }}" = schedule ] && [ "$(date -u +%Y%m%d)" -lt 20261025 ]; then
-            echo "Scheduled runs start on 25/10/2026."
-            echo go=false >>"$GITHUB_OUTPUT"
-          else
-            echo go=true >>"$GITHUB_OUTPUT"
-          fi
   weekly:
-    needs: gate
-    if: needs.gate.outputs.go == 'true'
     # Pinned: ubuntu-latest moves to Ubuntu 26 from 19/10/2026, and the
     # disk cleanup below is tested on 24.04.
     runs-on: ubuntu-24.04

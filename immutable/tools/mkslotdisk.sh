@@ -50,6 +50,25 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# loop_parts <loop> <partition numbers...>: waits for the partitions' device
+# nodes. In a container without udev (GitHub Actions) they can come late or
+# not at all; then they are made from sysfs.
+loop_parts() {
+	local loop=$1 n _ sys
+	shift
+	for n in "$@"; do
+		for _ in $(seq 20); do
+			[ -b "${loop}p$n" ] && break
+			sleep 0.5
+		done
+		[ -b "${loop}p$n" ] && continue
+		sys=/sys/class/block/${loop##*/}p$n/dev
+		[ -r "$sys" ] || partx -a "$loop" 2>/dev/null || true
+		[ -r "$sys" ] || return 1
+		mknod "${loop}p$n" b "$(cut -d: -f1 "$sys")" "$(cut -d: -f2 "$sys")" || return 1
+	done
+}
+
 if [ -n "$USB" ]; then
 	# Only a whole disk on USB with nothing mounted: never an internal one.
 	# Not the "removable" flag: an SSD in a USB enclosure (the T480s's,
@@ -80,6 +99,8 @@ else
 fi
 if [ -z "$USB" ]; then
 	LOOP=$(losetup -fP --show "$DISK")
+	# shellcheck disable=SC2046 # one partition number per word
+	loop_parts "$LOOP" $(seq "$D77N")
 	PART=${LOOP}p
 	DEV=$LOOP
 else

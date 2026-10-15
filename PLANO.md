@@ -685,6 +685,13 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    até janeiro, em vez de 13.
    **Revisto pelo Daniel (15/10/2026):** com a publicação pelo GitHub Actions
    há versões a 25/10 e 01/11, nas férias; as 13 versões semanais mantêm-se.
+   O domingo é o ritmo normal, não um limite: pode haver versões a meio da
+   semana quando for preciso, como a `20261015.1` (passagem para as duas
+   chaves) ou uma correção de segurança (kernel ou aplicação da imagem com
+   uma falha conhecida já corrigida no repositório do Void). Uma versão extra
+   lança-se no GitHub (Actions → weekly → Run workflow, com "publish"), também
+   pelo telemóvel; passa pelas mesmas verificações e só publica se todas
+   passarem.
    **UEFI e coreboot em hardware real:** o Daniel vai arranjar um NovaCustom
    NV41 (Dasharo: coreboot com interface UEFI/edk2), que cobre os dois. Precisa
    do Secure Boot desligado (o GRUB não é assinado; um shim assinado fica para
@@ -804,10 +811,23 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    nova às máquinas; só depois de ela estar no NV41, no Librebox e no T480s
    o GitHub publica (uma máquina que fique numa versão anterior recusa as
    versões do GitHub e tem de receber uma do Acer).
-   **Calendário da passagem:** o GitHub publica sozinho a partir de domingo,
-   25/10 (horário no workflow, domingo às 22:00 UTC, que a partir de 25/10
-   são as 22:00 em Portugal; o workflow não publica por horário antes dessa
-   data). Até lá desliga-se o serviço semanal do Acer, que fica de reserva. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
+   **Passagem antecipada (15/10/2026, ideia do Daniel):** em vez de esperar
+   pelo domingo, o Acer publicou logo a `20261015.1` com a chave antiga (tudo
+   PASS; build em 12 min com a cache, envio de 2,8 GB em 4 min a ~12 MB/s,
+   já por cabo direto ao router a 1 Gb/s; a `20261005.2` saiu pela regra das
+   3). A imagem leva as duas chaves públicas. O GitHub publica sozinho a
+   partir de domingo, 18/10, às 22:00 UTC (23:00 em Portugal até 25/10, 22:00
+   depois), e o serviço semanal do Acer fica desligado
+   (`/etc/sv/d77-weekly-release` instalado, sem ligação em `/var/service`),
+   de reserva.
+   **Segunda corrida no GitHub (15/10/2026):** as duas chaves passaram
+   (assinatura confere com a pública, a SSH entra no SourceForge), o build e
+   o check-build também; o `vm-failure-tests.sh` falhou porque
+   `/dev/loop0p1` ainda não existia quando o `mkfs.vfat` correu (contentor
+   sem udev; na primeira corrida calhou a tempo). Correção: `loop_parts` no
+   `mkslotdisk.sh` e no `vm-failure-tests.sh` espera pelos nós das partições
+   e, se não aparecerem, cria-os a partir do `/sys`. Testado no Acer com os
+   nós apagados de propósito: recriados, `mkfs` funcionou. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
    completa (só a mais recente) entra quando houver autorização para a
    publicar.
 
