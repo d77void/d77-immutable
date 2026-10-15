@@ -1226,6 +1226,13 @@ CC BY-SA 4.0, gerado com mdBook e publicado em https://d77void.github.io/immutab
 única, só leitura, sem IA nem leitor próprio por agora). Primeira entrega: "What d77void Immutable is",
 "A/B slots and updates", "Checking an update" e "Where to install applications", confrontados com o código
 e a imagem `20261015.1`; correr uma AppImage numa instalação real está marcado como não verificado.
+Segunda entrega no mesmo dia: "What is kept", "Recovery", "Services" e "Common problems" (a recuperação pela
+entrada de fábrica marcada como não verificada). **Cópia na wiki do SourceForge** (pedido do Daniel): o workflow
+`wiki.yml` corre `tools/sf-wiki-sync.py` a cada mudança em `src/` no `main` e escreve cada página como
+"Immutable - <título>", mais o índice "Immutable Docs"
+(https://sourceforge.net/p/d77void/wiki/Immutable%20Docs/), com o token `SF_WIKI_TOKEN` criado pelo Daniel. Só
+num sentido: escreve-se no GitHub, a wiki é sobrescrita. A wiki põe `h-` antes dos ids das secções; o script
+converte as ligações, e todas foram verificadas nas páginas publicadas.
 **Regra:** uma mudança no d77-immutable que se veja do lado do utilizador (mensagens dos registos, avisos,
 menu do GRUB, comandos, caminhos) atualiza a página respetiva no mesmo dia.
 
