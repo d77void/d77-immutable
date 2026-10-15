@@ -54,5 +54,28 @@ cp "$REPO/immutable/keys/sourceforge-known_hosts" "$HOME_B/.ssh/known_hosts"
 chown -R builder:builder "$HOME_B/.minisign" "$HOME_B/.ssh"
 umask 022
 
+# With the secrets present (also with -n), check them before the long build:
+# the signing key matches immutable/keys/d77void-update-ci.pub, and the SSH
+# key logs in to SourceForge (a listing only, nothing is sent).
+if [ -n "${D77_UPDATE_KEY:-}" ]; then
+	t=$HOME_B/key-test
+	echo key-test >"$t"
+	if sudo -u builder minisign -S -s "$HOME_B/.minisign/d77void-update-ci.key" -m "$t" -t key-test >/dev/null &&
+		minisign -V -p "$REPO/immutable/keys/d77void-update-ci.pub" -m "$t" >/dev/null; then
+		echo "PASS  D77_UPDATE_KEY matches d77void-update-ci.pub"
+	else
+		echo "FAIL  D77_UPDATE_KEY does not match d77void-update-ci.pub"; exit 1
+	fi
+	rm -f "$t" "$t.minisig"
+fi
+if [ -n "${SF_SSH_KEY:-}" ]; then
+	if sudo -u builder -H rsync -e 'ssh -o BatchMode=yes' --list-only \
+		dani-77@frs.sourceforge.net:/home/frs/project/d77void/immutable/ >/dev/null; then
+		echo "PASS  SF_SSH_KEY logs in to SourceForge"
+	else
+		echo "FAIL  SF_SSH_KEY does not log in to SourceForge"; exit 1
+	fi
+fi
+
 exec sudo -u builder -H env D77_SIGN_KEY="$HOME_B/.minisign/d77void-update-ci.key" \
 	"$REPO/immutable/tools/weekly-release.sh" "$@"
