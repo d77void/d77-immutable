@@ -47,9 +47,11 @@ se possa confirmar sem ler código.
   dependa de systemd ou de patches de outras distros (por exemplo, o
   `increment` do GRUB do Fedora). O que não é preciso para a Technology Preview
   fica registado no plano para depois.
-- **Código novo em ficheiros novos** dentro de `immutable/`. Nos ficheiros
-  herdados do d77void (`mkd77.sh`, `mklive.sh`, `lib.sh`, `common/`, …) mexer o
-  mínimo, para os merges do `d77void/d77void` continuarem limpos.
+- **Código novo em ficheiros novos** dentro de `immutable/`. Desde 15/10/2026
+  (decisão do Daniel) não se fazem merges do `d77void/d77void`: o que interessa
+  de lá traz-se commit a commit (`git cherry-pick`) e adapta-se. Os ficheiros
+  herdados (`mklive.sh`, `lib.sh`, `common/`, …) podem ser limpos do que esta
+  imagem não usa; o `mkd77.sh` já só constrói o Plasma imutável.
 
 ## Parar e pedir ao Daniel
 
@@ -85,7 +87,7 @@ se possa confirmar sem ler código.
 - `PLANO.md`: plano, decisões e estado (português).
 - `docs/referencias-atualizacoes.md`: estudos de outros sistemas imutáveis
   que fundamentaram as decisões de atualização.
-- `mkd77.sh`: constrói as variantes (`-b plasma`, `-R AAAAMMDD.N` para a versão).
+- `mkd77.sh`: constrói a imagem Plasma imutável (`-b plasma`, `-R AAAAMMDD.N` para a versão).
 - `mklive.sh`: monta a rootfs, o initramfs e a ISO (`-A` para as contas estáveis).
 - `immutable/`: tudo o que é específico do sistema imutável.
   - `d77-install-slot`, `d77-calamares`, `calamares/`: instalação nos slots.

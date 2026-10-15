@@ -18,10 +18,19 @@ imagem read-only, trocada inteira nas atualizações, com rollback para a anteri
 
 - Repo privado `d77void/d77-immutable` (transferido de `dani-77/d77-immutable` a 15/10/2026, a pedido do Daniel:
   é na organização que vai ser servido), cópia com histórico de `d77void/d77void`.
-- Remotes: `origin` (este repo) e `d77void` (original, para trazer correções com fetch/merge).
+- Remotes: `origin` (este repo) e `d77void` (original, para trazer correções com `git cherry-pick`).
 - Tornar público no lançamento.
-- Regra: código novo em ficheiros novos (`immutable/`); mexer o mínimo nos ficheiros herdados para os merges do `d77void` continuarem limpos.
-- Exceção (04/10/2026): o `README.md` e o `INSTALL.md` foram reescritos para o sistema imutável, em inglês, porque são a documentação pública do repositório. Em merges do `d77void`, manter sempre as versões deste repositório.
+- Regra: código novo em ficheiros novos (`immutable/`).
+- ~~Mexer o mínimo nos ficheiros herdados para os merges do `d77void` continuarem limpos.~~ **Mudado a 15/10/2026
+  (decisão do Daniel):** sem merges do `d77void`; o que interessa traz-se commit a commit (`git cherry-pick`). Razões: as
+  pastas das outras variantes já tinham saído na poda de setembro, nunca houve um merge desde a cópia de 27/09, e os
+  commits do `d77void` desde então mexem quase só em variantes que aqui não existem. O `mkd77.sh` foi cortado para
+  só o Plasma imutável x86_64/glibc (de 862 para ~290 linhas; saíram as outras variantes, `--musl`, `--nc` (o
+  `installer.sh` já nem existia), aarch64/asahi e `-t`). Verificado com um `mklive.sh` falso que regista o que
+  recebe: pacotes, serviços, argumentos e os 4730 ficheiros incluídos (conteúdo, permissões, ligações) iguais
+  antes e depois do corte. Build de teste com o `mkd77.sh` cortado (`weekly-release.sh -n`, `20261015.1`, não
+  publicado): check, build, `check-update-build.sh` e os três casos do `vm-failure-tests.sh`, tudo PASS.
+- O `README.md` e o `INSTALL.md` (04/10/2026) são os deste repositório, reescritos para o sistema imutável em inglês.
 
 ## Modelo
 
