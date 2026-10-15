@@ -16,9 +16,10 @@ imagem read-only, trocada inteira nas atualizações, com rollback para a anteri
 
 ## Repositório
 
-- Repo privado `dani-77/d77-immutable`, cópia com histórico de `d77void/d77void`.
+- Repo privado `d77void/d77-immutable` (transferido de `dani-77/d77-immutable` a 15/10/2026, a pedido do Daniel:
+  é na organização que vai ser servido), cópia com histórico de `d77void/d77void`.
 - Remotes: `origin` (este repo) e `d77void` (original, para trazer correções com fetch/merge).
-- Tornar público ou transferir para a organização no lançamento.
+- Tornar público no lançamento.
 - Regra: código novo em ficheiros novos (`immutable/`); mexer o mínimo nos ficheiros herdados para os merges do `d77void` continuarem limpos.
 - Exceção (04/10/2026): o `README.md` e o `INSTALL.md` foram reescritos para o sistema imutável, em inglês, porque são a documentação pública do repositório. Em merges do `d77void`, manter sempre as versões deste repositório.
 

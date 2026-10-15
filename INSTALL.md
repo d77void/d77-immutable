@@ -22,7 +22,7 @@
 ### Getting the code
 
 ```sh
-git clone https://github.com/dani-77/d77-immutable
+git clone https://github.com/d77void/d77-immutable
 cd d77-immutable
 git submodule update --init --checkout
 ```
