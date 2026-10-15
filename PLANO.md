@@ -1138,7 +1138,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      `grub.cfg` antigo pelo GRUB intermédio arrancou o A com o B confirmado; o corrigido arrancou o B pelo
      GRUB intermédio e pelo nosso; uma experiência (`d77_try=B`) pelo GRUB intermédio arrancou o B e foi
      confirmada. Ou seja, não depende do USB: qualquer arranque pelo GRUB da Libreboot (ROMs que arrancam
-     logo pelo GRUB) tinha o erro. Nota: o `grub.cfg` só é escrito na instalação (o `d77-update`
+     logo pelo GRUB) tinha o erro. Build completo `20261015.2` (não publicado): tudo PASS, incluindo no
+     `vm-failure-tests.sh` "and refreshed grub.cfg from it" e os casos 2 e 3 com o `grub.cfg` renovado.
+     Chega às máquinas com a versão de domingo, 18/10 (a primeira feita pelo GitHub). Nota: o `grub.cfg` só é escrito na instalação (o `d77-update`
      não o muda), por isso uma correção nele só chega a instalações novas, a menos que se acrescente uma
      forma de o atualizar.
 
