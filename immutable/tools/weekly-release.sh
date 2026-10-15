@@ -71,7 +71,7 @@ main() {
 	}
 
 	say "Weekly release $version ($(date '+%Y-%m-%d %H:%M'))"
-	[ -s "$KEY" ] || { say "FAIL  no update key at $KEY"; exit 1; }
+	[ "$publish" -eq 0 ] || [ -s "$KEY" ] || { say "FAIL  no update key at $KEY"; exit 1; }
 	run check immutable/tools/check.sh
 	run build sudo ./mkd77.sh -d "$date" -R "$version" -r "$D77REPO" -b plasma -- -T d77void
 	run check-build immutable/tools/check-update-build.sh "$iso" "$version" "immutable/accounts/$CHANNEL"
