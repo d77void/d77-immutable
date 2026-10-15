@@ -104,7 +104,7 @@ wait_for_sddm() {
 
 # One pass over the boot; returns once there is nothing more to do.
 boot_ok() {
-	local slot env try trying
+	local slot env try trying confirmed
 	slot=$(cmdline_arg d77.slot)
 	if [ -z "$slot" ] || cmdline_flag d77.pristine; then
 		log "not a normal boot of an installed slot, nothing to do"
@@ -123,7 +123,12 @@ boot_ok() {
 
 	trying=$(env_get d77_trying "$env")
 	if [ -z "$trying" ]; then
-		log "slot $slot is the confirmed slot, nothing to do"
+		confirmed=$(env_get d77_slot "$env")
+		if [ "$confirmed" = "$slot" ]; then
+			log "slot $slot is the confirmed slot, nothing to do"
+		else
+			log "slot $slot chosen in the GRUB menu (previous version), the confirmed slot stays $confirmed, nothing to do"
+		fi
 		return 0
 	fi
 	if [ "$trying" != "$slot" ]; then

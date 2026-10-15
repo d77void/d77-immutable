@@ -52,6 +52,12 @@ setup d77.slot=A d77_slot=A
 boot_ok >"$T_TMP/log"
 t_eq "normal boot: grubenv untouched" "d77_slot=A " "$(envs)"
 t_no "normal boot: no failure recorded" test -e "$D77_RUN/update-failed"
+t_ok "normal boot: logged as the confirmed slot" grep -q 'slot A is the confirmed slot' "$T_TMP/log"
+
+setup d77.slot=A d77_slot=B
+boot_ok >"$T_TMP/log"
+t_eq "previous version from the menu: grubenv untouched" "d77_slot=B " "$(envs)"
+t_ok "and logged as such, not as the confirmed slot" grep -q 'slot A chosen in the GRUB menu (previous version), the confirmed slot stays B' "$T_TMP/log"
 
 setup "d77.slot=B d77.pristine" d77_slot=A d77_try=B
 boot_ok >"$T_TMP/log"
