@@ -774,6 +774,27 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    cortado aos 85 MB, retomado a partir daí, ficheiro final igual. Entram na
    versão de 19/10 (o `mkupdate.sh` já no próximo envio). Ao domingo o Acer
    fica por cabo e ligado à corrente.
+   **Versão semanal no GitHub Actions (15/10/2026):** para as versões saírem
+   sem depender do Acer ligado (férias ou doença do Daniel), o workflow
+   `.github/workflows/weekly.yml` corre o `weekly-release.sh` num contentor
+   Void privilegiado (`immutable/tools/ci-weekly.sh`) numa máquina do GitHub.
+   O disco tem 72 GB, mas só 13 GB livres; apagar as ferramentas que não
+   usamos (Android, .NET, …) deixa 45 GB, e no fim sobram 33 GB. Nada fica
+   entre corridas: a máquina é destruída, e só os registos ficam como
+   artefacto. Primeira corrida, à mão e sem publicar (`-n`), 52 min no total:
+   tudo PASS (check, build em 36 min, check-build, os três casos do
+   `vm-failure-tests.sh` com KVM em 12 min). Cabe nos 2000 min/mês grátis de
+   um repositório privado. Para publicar faltam dois segredos no GitHub:
+   - uma chave SSH do SourceForge só para o GitHub, que o Daniel junta à
+     conta;
+   - uma **segunda chave de assinatura**, só para o GitHub. Decisão do Daniel:
+     ficam as duas ativas, de reserva uma da outra. O `d77-update` passa a
+     aceitar mais de uma chave pública, e uma versão assinada pelo Acer leva
+     a nova às máquinas instaladas, sem lhes mexer à mão.
+   Quando o GitHub publicar, desliga-se o serviço semanal do Acer, que fica
+   de reserva. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
+   completa (só a mais recente) entra quando houver autorização para a
+   publicar.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
