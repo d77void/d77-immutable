@@ -1095,7 +1095,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      parecia um regresso automático. Passa a dizer "chosen in the GRUB menu (previous version), the
      confirmed slot stays B".
    - **O arranque das 00:26 foi a frio** (confirmado pelo Daniel: o T480s estava desligado). Os das 23:57 e
-     00:16 foram reinícios. **Por investigar:** vários arranques a frio do T480s depois da `20261015.1`, a
+     00:16 terão sido reinícios (não confirmado). **Por investigar:** vários arranques a frio do T480s depois da `20261015.1`, a
      ver qual o slot que arranca (`cat /proc/cmdline`). Nota: o `grub.cfg` só é escrito na instalação (o `d77-update`
      não o muda), por isso uma correção nele só chega a instalações novas, a menos que se acrescente uma
      forma de o atualizar.
