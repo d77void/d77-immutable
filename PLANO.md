@@ -1218,6 +1218,17 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - **Dezembro:** `d77-update` + boot-ok + rollback automático, publicação das imagens no SourceForge, hardware real (Z930, depois T480s), testes partindo coisas de propósito.
 - **Até 6 de janeiro:** uso diário, só correções, documentação mínima.
 
+## Documentação para utilizadores (15/10/2026)
+
+Repositório público `d77void/immutable-docs` (local em `~/Remaster/immutable-docs`), em inglês, licença
+CC BY-SA 4.0, gerado com mdBook e publicado em https://d77void.github.io/immutable-docs/ pelo GitHub Pages
+(workflow `pages.yml`). Segue o plano do Daniel (`PLANO_D77VOID_IMMUTABLE_DOCS.md`: Markdown como fonte
+única, só leitura, sem IA nem leitor próprio por agora). Primeira entrega: "What d77void Immutable is",
+"A/B slots and updates", "Checking an update" e "Where to install applications", confrontados com o código
+e a imagem `20261015.1`; correr uma AppImage numa instalação real está marcado como não verificado.
+**Regra:** uma mudança no d77-immutable que se veja do lado do utilizador (mensagens dos registos, avisos,
+menu do GRUB, comandos, caminhos) atualiza a página respetiva no mesmo dia.
+
 ## Próximos passos
 
 1. ~~Instalação em bare metal Legacy BIOS com a ISO limpa de 02/10~~ concluída:
