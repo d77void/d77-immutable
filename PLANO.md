@@ -1081,6 +1081,23 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    - **Encontrado pelo caminho:** o `d77-etc-diff --reset fstab` repunha o `fstab` da imagem (o do Void),
      que em UEFI perde a linha da ESP e com ela o `grubenv`. **Corrigido:** o `--reset` recusa o `fstab`,
      como já recusava as contas.
+13. **O T480s arrancou uma vez o slot A, a versão anterior, sem ninguém o escolher (15/10/2026, 00:26 UTC).**
+   Registos do boot-ok e do `d77-update` (UTC): a 14/10, às 23:37, ficou pronta a `20261012.1` no slot B; às
+   23:57 arrancou à experiência e foi confirmada (`d77_slot=B`); às 00:16 houve um arranque normal no B. Às
+   00:26 arrancou o **A** (`d77.slot=A`) sem experiência pendente, e às 00:36 o `d77-update` desse arranque
+   leu `d77_slot=B` no `grubenv`. Hoje, às 10:10, voltou a arrancar o B normalmente. O Daniel não escolheu
+   "previous version" no menu.
+   - **Hipótese principal:** nesse arranque o GRUB não conseguiu ler o `grubenv` (no T480s está em
+     `/boot/grub` da partição d77, num SSD por USB lido pelo SeaBIOS), e o `grub.cfg` usa então `A` por
+     omissão (`if [ -z "$d77_slot" ]; then set d77_slot=A; fi`). Não se perde nada (o `/etc`, o `/var` e a
+     `/home` são os mesmos nos dois slots), mas arranca a versão errada sem aviso.
+   - **Mensagem corrigida:** o boot-ok registava esse arranque como "slot A is the confirmed slot", o que
+     parecia um regresso automático. Passa a dizer "chosen in the GRUB menu (previous version), the
+     confirmed slot stays B".
+   - **Por investigar:** se o arranque das 00:26 foi a frio; vários arranques a frio do T480s a ver qual o
+     slot que arranca (`cat /proc/cmdline`). Nota: o `grub.cfg` só é escrito na instalação (o `d77-update`
+     não o muda), por isso uma correção nele só chega a instalações novas, a menos que se acrescente uma
+     forma de o atualizar.
 
 ## O que se aproveita do d77void
 
