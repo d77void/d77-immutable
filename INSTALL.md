@@ -2,7 +2,9 @@
 
 > [!WARNING]
 > Work in progress, heading for a Technology Preview in January 2027. Until
-> then a new test image is published every week: expect changes.
+> then a new test image is published every week as an update for installed
+> systems: expect changes. There is no ISO to download yet; build it as
+> described below.
 
 ## Building the ISO
 
@@ -10,6 +12,9 @@
 
 - A Void Linux x86_64 (glibc) machine with `sudo` access.
 - At least 20 GB free on the disk holding the clone; each build takes a while.
+  On btrfs, `build/` is created without copy-on-write (`chattr +C`), which the
+  build needs; if an existing `build/` lacks it, the build stops and says how
+  to fix it.
 - The d77void package repository, which provides Calamares and Distrobox (the
   latter is not in the Void repositories). The build command below already
   adds it with `-r`.
@@ -93,6 +98,8 @@ the firmware settings (and remove the old entry if it is no longer needed).
   ```
 
   Containers live in `~/.local/share/containers` and survive system updates.
+  More recipes (a separate home for the container, a file with all your
+  containers) are in the [README](README.md#command-line-tools-with-distrobox).
 - **`xbps-install` does not work** on the installed system: `/usr` is
   read-only. Anything missing from the system goes into a new image.
 - **Configuration in `/etc`:** changes are kept across reboots and updates.
@@ -106,27 +113,32 @@ the firmware settings (and remove the old entry if it is no longer needed).
   ```
 
   Account files (`passwd`, `shadow`, `group`...) always differ and are never
-  reset.
+  reset. Neither is `fstab`: the installer writes it for each machine (on UEFI
+  it mounts the EFI partition, where updates are recorded), so edit it instead.
 
 ### Recovery
 
-After the first update, the GRUB menu has a **previous version** entry that
-boots the other slot: use it if the new version starts but misbehaves.
+After the first update, the GRUB menu has a **d77void (previous version)**
+entry that boots the other slot: use it if the new version starts but
+misbehaves.
 
-The GRUB menu also has a **factory /etc** entry that boots with the factory `/etc`
-and `/var` while keeping the user accounts. Use it to log in and fix a broken
-configuration; changes made there are not kept, and the next normal boot
-returns to the previous state.
+The **d77void (factory /etc and /var, changes not kept)** entry boots with the
+factory `/etc` and `/var` while keeping the user accounts. Use it to log in
+when a broken configuration stops the normal boot, and to see what is wrong.
+Changes made there, including fixes, are not kept: the next normal boot
+returns to the previous state. To fix a file for good, compare it with the
+image's (`sudo d77-etc-diff <file>`), then boot normally and change it there.
 
 ## Updates
 
 Updates are automatic. Ten minutes after boot, and then every 6 hours, the
 system checks SourceForge for a newer image. When there is one:
 
-1. It downloads it to the slot that is not in use (about 2.8 GB; an interrupted
-   download resumes where it stopped, and the machine does not go to sleep
-   while it runs). The signature and checksum are verified; the system in use
-   is never touched.
+1. It downloads it to the slot that is not in use (about 2.8 GB). If the
+   connection drops it tries again for about 5 minutes, then every 30
+   minutes, always resuming where it stopped, also after a restart. The
+   machine does not go to sleep while it downloads. The signature and
+   checksum are verified; the system in use is never touched.
 2. Plasma shows **Update ready**, which stays on the screen until you close it.
    Restart when it suits you.
 3. The new version is tried once. If it reaches the login screen it is kept.
@@ -154,15 +166,20 @@ Portuguese).
 ## Testing without installing to a real disk
 
 For development, `immutable/tools/mkslotdisk.sh` installs from an ISO onto a
-disk image file in `build/` (to boot in QEMU) or onto a USB stick (to test real
-hardware without touching the internal disk):
+disk image file in `build/` (to boot in QEMU) or onto a USB disk (to test real
+hardware without touching the internal disk). The USB disk can be a stick or,
+much faster to use, an SSD in a USB enclosure; it is **wiped entirely**, and
+only whole disks connected by USB are accepted.
 
 ```sh
 sudo immutable/tools/mkslotdisk.sh d77void-live-x86_64-<date>-plasma.iso
 sudo immutable/tools/mkslotdisk.sh --usb /dev/sdX d77void-live-x86_64-<date>-plasma.iso
+sudo immutable/tools/mkslotdisk.sh --usb /dev/sdX --bios d77void-live-x86_64-<date>-plasma.iso
 ```
 
-The test user is `anon` / `voidlinux`, as in the live session.
+Without `--bios` the disk boots on UEFI; with it, on Legacy BIOS and SeaBIOS
+(for example a ThinkPad with Libreboot). The test user is `anon` /
+`voidlinux`, as in the live session.
 
 ## Credits
 

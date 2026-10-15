@@ -14,7 +14,8 @@
 > **Work in progress.** The goal is a Technology Preview on 6 January 2027.
 > It installs, boots and updates itself on real hardware (UEFI, Legacy BIOS
 > and coreboot), but it is still a test system: do not use it as your main
-> system.
+> system. There is no ISO to download yet: build it as described in
+> [`INSTALL.md`](INSTALL.md).
 
 > [!NOTE]
 > This project is **not affiliated with or endorsed by the Void Linux project**
@@ -41,9 +42,9 @@ the rest of the system does not change while it runs.
 
 ```
 GRUB (d77 theme)
-├── d77void                     → active slot (A or B)
-├── previous version           → the other slot (after the first update)
-└── factory /etc                → boot with factory /etc and /var
+├── d77void                                  → the confirmed slot (A or B)
+├── d77void (factory /etc and /var, …)       → recovery: factory configuration
+└── d77void (previous version)               → the other slot, after the first update
 
 d77 partition (ext4)
 ├── slots/A/root.sqfs, vmlinuz, initramfs
@@ -58,13 +59,29 @@ d77 partition (ext4)
   read-only, `/etc` and `/var` with the user's changes kept in `/state`, and a
   persistent `/home`.
 - Updates are whole images, signed with [minisign](https://jedisct1.github.io/minisign/)
-  and published on SourceForge. The system looks for one every 6 hours,
-  downloads it to the slot that is not in use and asks you to restart.
+  and published on SourceForge. The system looks for one 10 minutes after
+  boot and then every 6 hours, downloads it to the slot that is not in use
+  (resuming if the connection drops) and asks you to restart.
 - The new version is tried once. If it reaches the login screen it becomes
   the normal one; if it does not, the next boot goes back to the previous
   version on its own and tells you so. The previous version also stays in the
   GRUB menu.
 - Swap is compressed in RAM (zram); there is no swap partition.
+
+### Tested on
+
+Installed, then updated automatically to a newer test image and confirmed:
+
+| Machine | Firmware |
+|---|---|
+| NovaCustom NV41 | Dasharo (coreboot with UEFI) |
+| LibreTrend Librebox LT1000 | coreboot with SeaBIOS (Legacy) |
+| Lenovo T480s, from an SSD on USB | Libreboot with SeaBIOS (Legacy) |
+| Toshiba Z930 | Legacy BIOS |
+
+Before every published image, QEMU checks that a good update is booted and
+confirmed, and that a broken kernel or image falls back on its own. A power
+cut during the download and a wrong signature were also tested on purpose.
 
 ## Command-line tools with Distrobox
 
@@ -81,6 +98,11 @@ distrobox create --name void \
 distrobox enter void
 ```
 
+On d77void Immutable every new container already gets its own processes, as
+with `--unshare-process` (without it, `distrobox stop` hangs on a system
+without systemd), so that option is only there to make the recipe work
+elsewhere too.
+
 Inside it, `sudo xbps-install -S <package>` installs as on a regular Void.
 The first `create` downloads the image and the first `enter` sets the
 container up, so both take a while.
@@ -91,7 +113,7 @@ Useful options of `distrobox create` (all of them: `distrobox create --help`):
 |---|---|
 | `--home <dir>` | the container's home is `<dir>`, so its dotfiles stay out of yours |
 | `--volume <dir>:<dir>` | shares one more directory of the system with it |
-| `--unshare-process` | its own processes: `ps` inside shows only the container's |
+| `--unshare-process` | its own processes: `ps` inside shows only the container's (the default here) |
 | `--unshare-ipc` | its own shared memory |
 | `--unshare-netns` | its own network, separate from the system's |
 | `--unshare-devsys` | no access to the system's devices in `/dev` |
