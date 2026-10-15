@@ -7,7 +7,8 @@
 # Installs the ISO on build/slotdisk.raw (mkslotdisk.sh), then for each case
 # prepares the disk from the host, boots the VM (UEFI, with its own NVRAM),
 # powers it off and reads on the disk what the system did:
-#   1. a good update in the other slot is booted once and confirmed;
+#   1. a good update in the other slot is booted once and confirmed, and
+#      refreshes a grub.cfg written by an older version;
 #   2. an update whose initramfs is broken does not boot; after a reset, as a
 #      person would do, the machine is back on the confirmed slot by itself;
 #   3. the same with a broken image (root.sqfs).
@@ -117,11 +118,18 @@ main() {
 	cp -a "$WORK/d77/slots/A/." "$WORK/d77/slots/B/"
 	env_set d77_try=B
 	bootok_clear
+	# As installed by an older version (no "# d77-" lines): once the update
+	# is confirmed, d77-boot-ok rewrites it, and cases 2 and 3 then boot
+	# with the rewritten one.
+	sed -i '/^# d77-/d' "$WORK/esp/boot/grub/grub.cfg"
+	rm -f "$WORK/esp/boot/grub/grub.cfg.old"
 	detach
 	vm "$BOOT_SECONDS"
 	attach || exit 1
 	check "slot B is now the confirmed slot" test "$(env_list)" = "d77_slot=B "
 	check "d77-boot-ok confirmed it" grep -q 'slot B confirmed' <<<"$(bootok_log)"
+	check "and refreshed grub.cfg from it" grep -q '^# d77-uuid: ' "$WORK/esp/boot/grub/grub.cfg"
+	check "keeping the old one as grub.cfg.old" test -f "$WORK/esp/boot/grub/grub.cfg.old"
 	detach
 
 	step "2. An update with a broken initramfs falls back by itself"

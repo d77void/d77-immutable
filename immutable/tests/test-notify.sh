@@ -52,6 +52,22 @@ notify_once
 t_no "not announced once it is staged" grep -q 'Update available' "$shown"
 rm -f "$D77_RUN/update-available" "$D77_RUN/update-ready"
 
+# The previous version running instead of the confirmed one.
+rm -f "$D77_NOTIFIED"; : >"$shown"
+mkdir -p "$D77_DISK/slots/A"
+printf '{\n  "version": "20261012.1"\n}\n' >"$D77_DISK/slots/A/manifest.json"
+printf '{\n  "version": "20261015.1"\n}\n' >"$D77_DISK/slots/B/manifest.json"
+echo "A B" >"$D77_RUN/previous-version"
+notify_once
+t_ok "previous version in use announced" grep -q 'Previous version in use This computer started the previous version of d77void, 20261012.1, instead of the current one, 20261015.1. If you did not choose it in the startup menu, restart' "$shown"
+t_ok "as a critical notification too" grep -q -- '-u critical' "$shown"
+notify_once
+t_eq "previous version also only once" 1 "$(count)"
+rm -f "$D77_NOTIFIED" "$D77_DISK/slots/A/manifest.json"; : >"$shown"
+notify_once
+t_ok "without a manifest still announced" grep -q 'started the previous version instead of the current one, 20261015.1' "$shown"
+rm -f "$D77_RUN/previous-version" "$D77_NOTIFIED"; : >"$shown"
+
 # A notification that could not be shown is tried again next time.
 rm -f "$D77_NOTIFIED"; : >"$shown"
 # shellcheck disable=SC2317,SC2329

@@ -4,7 +4,10 @@
 # stage), that one is published but not downloaded because of POLICY=check
 # (/run/d77/update-available, idem), or that an update did not start and the
 # system went back to the previous version (/run/d77/update-failed, written
-# by d77-boot-ok); each stays on the screen until closed. Started by the Plasma session
+# by d77-boot-ok), or that the previous version is running instead of the
+# confirmed one (/run/d77/previous-version, idem: chosen in the GRUB menu,
+# or booted by another boot loader); each stays on the screen until closed.
+# Started by the Plasma session
 # (/etc/xdg/autostart/d77-update-notify.desktop); looks once a minute.
 
 # Overridable by tests.
@@ -30,11 +33,24 @@ pending() {
 	fi
 	if [ -s "$D77_RUN/update-failed" ]; then
 		slot=$(head -n 1 "$D77_RUN/update-failed")
-		v=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$D77_DISK/slots/$slot/manifest.json" 2>/dev/null | head -n 1)
+		v=$(slot_version "$slot")
 		key="failed-$slot-$v"
 		grep -qxF "$key" "$D77_NOTIFIED" 2>/dev/null ||
 			echo "$key|dialog-warning|critical|Update did not start|The update${v:+ to d77void $v} did not start correctly, so this computer went back to the previous version. Nothing was lost."
 	fi
+	if [ -s "$D77_RUN/previous-version" ]; then
+		read -r slot confirmed <"$D77_RUN/previous-version"
+		v=$(slot_version "$slot")
+		cv=$(slot_version "$confirmed")
+		key="previous-$slot-$v"
+		grep -qxF "$key" "$D77_NOTIFIED" 2>/dev/null ||
+			echo "$key|dialog-warning|critical|Previous version in use|This computer started the previous version${v:+ of d77void, $v,} instead of the current one${cv:+, $cv}. If you did not choose it in the startup menu, restart the computer."
+	fi
+}
+
+# The version in slot <X>, from its manifest; empty if unknown.
+slot_version() {
+	sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$D77_DISK/slots/$1/manifest.json" 2>/dev/null | head -n 1
 }
 
 # Shows one message and remembers it. Never expires (-t 0): it stays on the

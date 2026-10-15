@@ -15,6 +15,16 @@
 #  3. d77_trying names the running slot: once SDDM has been up for a while and
 #     every check in required.d passes, make it the confirmed slot. If not,
 #     nothing is written and the next boot falls back to d77_slot.
+#
+# A normal boot of the slot that is not the confirmed one (the previous
+# version) leaves /run/d77/previous-version ("<running> <confirmed>") for the
+# Plasma notice: nothing to do here, but the user should know.
+#
+# Whenever the running slot is the confirmed one (after 3, or on a normal
+# boot), grub.cfg is refreshed from this version (d77-install-slot
+# refresh-grub-cfg), so that a fix to it reaches installed systems; grub.cfg
+# is only written at installation otherwise. Never on a trial, a fallback, a
+# previous version chosen in the menu or a factory boot.
 
 # Overridable by tests.
 : "${D77_CMDLINE:=/proc/cmdline}"
@@ -24,6 +34,7 @@
 : "${D77_SDDM_UP:=15}"     # seconds SDDM must have been running
 : "${D77_POLL:=5}"         # seconds between looks at SDDM
 : "${D77_CHECK_TIMEOUT:=60}"
+: "${D77_INSTALL_SLOT:=d77-install-slot}"
 
 log() { echo "d77-boot-ok: $*"; }
 
@@ -64,6 +75,18 @@ env_get() {
 env_write() {
 	grub-editenv "$@" || return 1
 	sync -f "$1" 2>/dev/null || sync
+}
+
+# Refreshes grub.cfg next to grubenv $1; logs only a change or a failure,
+# which leaves the old grub.cfg in place.
+refresh_grub() {
+	local out
+	if out=$("$D77_INSTALL_SLOT" refresh-grub-cfg --grub-dir "${1%/*}" 2>&1); then
+		[ "$out" = updated ] && log "grub.cfg refreshed from this version (the old one is grub.cfg.old)"
+	else
+		log "grub.cfg not refreshed: $out"
+	fi
+	return 0
 }
 
 # Runs every executable in the required.d directories, in name order within
@@ -126,8 +149,13 @@ boot_ok() {
 		confirmed=$(env_get d77_slot "$env")
 		if [ "$confirmed" = "$slot" ]; then
 			log "slot $slot is the confirmed slot, nothing to do"
+			refresh_grub "$env"
 		else
-			log "slot $slot chosen in the GRUB menu (previous version), the confirmed slot stays $confirmed, nothing to do"
+			# Chosen in the GRUB menu, or booted by another GRUB that missed
+			# our grubenv (PLANO.md, known problem 13): left for the notice.
+			log "slot $slot booted, not the confirmed slot $confirmed (previous version chosen in the GRUB menu, or another boot loader), nothing to do"
+			mkdir -p "$D77_RUN"
+			echo "$slot $confirmed" >"$D77_RUN/previous-version"
 		fi
 		return 0
 	fi
@@ -147,6 +175,7 @@ boot_ok() {
 	fi
 	if env_write "$env" set "d77_slot=$slot" d77_trying=; then
 		log "slot $slot confirmed"
+		refresh_grub "$env"
 	else
 		log "cannot write $env, slot $slot not confirmed"
 		return 1

@@ -1085,12 +1085,13 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      que em UEFI perde a linha da ESP e com ela o `grubenv`. **Corrigido:** o `--reset` recusa o `fstab`,
      como já recusava as contas.
 13. **O T480s arrancou uma vez o slot A, a versão anterior, sem ninguém o escolher (15/10/2026, 00:26 UTC).**
+   **Resolvido (15/10/2026), ver "Causa encontrada" abaixo.**
    Registos do boot-ok e do `d77-update` (UTC): a 14/10, às 23:37, ficou pronta a `20261012.1` no slot B; às
    23:57 arrancou à experiência e foi confirmada (`d77_slot=B`); às 00:16 houve um arranque normal no B. Às
    00:26 arrancou o **A** (`d77.slot=A`) sem experiência pendente, e às 00:36 o `d77-update` desse arranque
    leu `d77_slot=B` no `grubenv`. Hoje, às 10:10, voltou a arrancar o B normalmente. O Daniel não escolheu
    "previous version" no menu.
-   - **Hipótese principal:** nesse arranque o GRUB não conseguiu ler o `grubenv` (no T480s está em
+   - **Primeira hipótese (errada quanto à causa):** nesse arranque o GRUB não conseguiu ler o `grubenv` (no T480s está em
      `/boot/grub` da partição d77, num SSD por USB lido pelo SeaBIOS), e o `grub.cfg` usa então `A` por
      omissão (`if [ -z "$d77_slot" ]; then set d77_slot=A; fi`). Não se perde nada (o `/etc`, o `/var` e a
      `/home` são os mesmos nos dois slots), mas arranca a versão errada sem aviso.
@@ -1102,7 +1103,42 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      ver qual o slot que arranca (`cat /proc/cmdline`).
    - **Termo de comparação, Librebox LT1000 (15/10/2026):** mesmo firmware (coreboot com SeaBIOS) e mesma
      instalação BIOS, mas disco interno. Atualizou do B (`20261012.1`) para o A (`20261015.1`) e, em 5
-     arranques a frio seguidos, arrancou sempre o A. Falta o mesmo teste no T480s. Nota: o `grub.cfg` só é escrito na instalação (o `d77-update`
+     arranques a frio seguidos, arrancou sempre o A. O T480s também: do B para o A, 5 arranques a frio no
+     A. Inconclusivo: depois desta atualização o confirmado é o A, que é também o que se arranca sem
+     `grubenv`.
+   - **Causa encontrada (15/10/2026, pista do Daniel):** a frio, o SeaBIOS do T480s nem sempre vê o SSD
+     por USB, e o Daniel arranca então pelo GRUB da Libreboot, que mostra um erro do `grubenv`. Esse GRUB
+     (`~/lbmk/config/data/grub/config/default`, `try_user_config`) procura o `grub.cfg` em cada disco e
+     carrega-o com `configfile`, mas o seu `$prefix` fica na ROM (`(memdisk)/boot/grub`). O nosso
+     `grub.cfg` fazia `load_env` sem caminho, ou seja, lia `$prefix/grubenv`, que não existe ali: sem
+     `d77_slot`, arrancava o A. Com o B confirmado, isso é a versão anterior. Reproduzido em QEMU (SeaBIOS,
+     disco BIOS com `d77_slot=B`, um GRUB intermédio que faz `search --label d77` e `configfile`):
+     arrancou o A.
+   - **Correção:** o `grub.cfg` lê tudo da sua própria pasta (`$config_directory`, ou `$prefix` num GRUB
+     sem ela): `load_env -f`, `save_env -f`, letras e tema. Em QEMU, pelo mesmo GRUB intermédio, arrancou
+     o B confirmado.
+   - **Decisão do Daniel (15/10/2026): as atualizações renovam o `grub.cfg`**, para a correção chegar às
+     máquinas instaladas. O `d77-boot-ok`, só quando o slot em uso é o confirmado (depois de confirmar
+     uma versão nova ou num arranque normal; nunca em experiência, recuo, versão anterior escolhida no
+     menu ou arranque de fábrica), corre `d77-install-slot refresh-grub-cfg`: gera o `grub.cfg` dessa
+     versão com o UUID e os argumentos extra do que está instalado (agora gravados em linhas
+     `# d77-uuid:` e `# d77-append:`; nos antigos, lidos da entrada principal), e só o troca se passar no
+     `grub-script-check` e mantiver o UUID, guardando o anterior em `grub.cfg.old`, numa única mudança
+     de nome. Se algo falhar, o `grub.cfg` antigo fica e o arranque segue. O `vm-failure-tests.sh` passa
+     a prová-lo em cada versão: o caso 1 começa com um `grub.cfg` "antigo", confirma que é renovado, e
+     os casos 2 e 3 arrancam com o renovado. Chega às máquinas com a primeira versão que o traga, depois
+     de confirmada.
+   - **Aviso no Plasma (decisão do Daniel, 15/10/2026):** um arranque normal do slot que não é o
+     confirmado (versão anterior escolhida no menu, ou outro GRUB) passava despercebido; o Daniel viu-o só
+     numa linha do registo e não sabia que slot era o esperado. O `d77-boot-ok` deixa
+     `/run/d77/previous-version` e o `d77-update-notify` mostra "Previous version in use", com as duas
+     versões e o conselho de reiniciar se não foi escolhido no menu.
+   - **Testado (15/10/2026):** `check.sh` com testes novos (renovação, recusa de um `grub.cfg` estranho ou
+     de um novo que falhe o `grub-script-check`, aviso). Em QEMU com SeaBIOS e disco interno (virtio): o
+     `grub.cfg` antigo pelo GRUB intermédio arrancou o A com o B confirmado; o corrigido arrancou o B pelo
+     GRUB intermédio e pelo nosso; uma experiência (`d77_try=B`) pelo GRUB intermédio arrancou o B e foi
+     confirmada. Ou seja, não depende do USB: qualquer arranque pelo GRUB da Libreboot (ROMs que arrancam
+     logo pelo GRUB) tinha o erro. Nota: o `grub.cfg` só é escrito na instalação (o `d77-update`
      não o muda), por isso uma correção nele só chega a instalações novas, a menos que se acrescente uma
      forma de o atualizar.
 

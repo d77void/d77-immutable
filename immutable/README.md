@@ -218,22 +218,27 @@ fica em `build/weekly/<versão>/summary.txt`; `-n` faz tudo menos publicar.
   `/run/d77/update-available` para o aviso; `sudo d77-update stage --now`
   descarrega mesmo assim. `POLICY=disabled` desliga.
 - **`d77-update-notify`** (sessão Plasma) mostra "Update ready", "Update
-  available" (com `POLICY=check`) e, depois de um regresso automático, "Update
-  did not start". Os avisos ficam no ecrã até
-  serem fechados.
+  available" (com `POLICY=check`), depois de um regresso automático "Update
+  did not start" e, quando arrancou a versão anterior em vez da confirmada,
+  "Previous version in use". Os avisos ficam no ecrã até serem fechados.
 - **`d77-boot-ok`** (serviço runit): num arranque em experiência, espera que o
   SDDM esteja ativo há 15 s, corre os scripts de
   `/usr/lib/d77/check/required.d` e `/etc/d77/check/required.d`, e confirma o
   slot (`d77_slot`). Se o GRUB voltou ao slot anterior, regista a falha e deixa
-  `/run/d77/update-failed`. Registo em `/var/log/d77-boot-ok`.
+  `/run/d77/update-failed`. Num arranque normal do slot que não é o confirmado
+  (escolhido no menu ou por outro GRUB) deixa `/run/d77/previous-version`.
+  Sempre que o slot em uso é o confirmado, renova o `grub.cfg` com o desta
+  versão (`d77-install-slot refresh-grub-cfg`; o anterior fica em
+  `grub.cfg.old`). Registo em `/var/log/d77-boot-ok`.
 - **`d77-etc-diff`** lista o que difere no `/etc` persistente em relação à
   imagem, mostra as diferenças de um ficheiro e, com `--reset`, repõe a versão
   da imagem.
 
 ## Ferramentas de teste
 
-- `immutable/tools/vm-failure-tests.sh <iso>` (sudo): atualização boa,
-  initramfs estragado e imagem estragada, em QEMU, com PASS/FAIL.
+- `immutable/tools/vm-failure-tests.sh <iso>` (sudo): atualização boa (que
+  também renova um `grub.cfg` antigo), initramfs estragado e imagem estragada,
+  em QEMU, com PASS/FAIL.
 - `immutable/tools/d77-trial-test.sh` (sudo, numa máquina instalada): testa a
   tentativa única em hardware real, em dois passos com um reinício.
 - `immutable/tools/mkslotdisk.sh`: instala uma ISO num disco de teste em
