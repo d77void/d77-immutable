@@ -827,7 +827,10 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    sem udev; na primeira corrida calhou a tempo). Correção: `loop_parts` no
    `mkslotdisk.sh` e no `vm-failure-tests.sh` espera pelos nós das partições
    e, se não aparecerem, cria-os a partir do `/sys`. Testado no Acer com os
-   nós apagados de propósito: recriados, `mkfs` funcionou. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
+   nós apagados de propósito: recriados, `mkfs` funcionou. **Terceira corrida
+   (15/10/2026), com a correção:** tudo PASS em 50 min (as duas chaves,
+   check, build, check-build e os três casos do `vm-failure-tests.sh`), sem
+   publicar. O GitHub fica pronto para publicar no domingo, 18/10. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
    completa (só a mais recente) entra quando houver autorização para a
    publicar.
 
