@@ -1024,7 +1024,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 
 ## Decisões em aberto
 
-- **Plymouth no initramfs:** é branding, mas pesa no initramfs e no limite do GRUB no T480s com coreboot. Medir antes de decidir.
+- ~~**Plymouth no initramfs:** é branding, mas pesa no initramfs e no limite do GRUB no T480s com coreboot. Medir antes de decidir.~~
+  **Fechado (15/10/2026):** o Plymouth (tema `d77-spinner`) já está no initramfs do slot (97 MiB na `20261012.1`)
+  e funciona; o T480s com Libreboot arrancou e atualizou-se com ele (14–15/10). Esta entrada estava desatualizada.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
@@ -1106,5 +1108,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    publicação, descoberta e rollback~~): lado do build em outubro, lado da
    máquina em novembro, testes de falha em VM em dezembro. A publicação real
    será feita no SourceForge.
-5. Testar em hardware real pela ordem definida: Z930, Legion e T480s; medir o
-   initramfs no T480s/coreboot antes de decidir sobre Plymouth.
+5. ~~Testar em hardware real pela ordem definida: Z930, Legion e T480s; medir o
+   initramfs no T480s/coreboot antes de decidir sobre Plymouth.~~ Feito com outras
+   máquinas (o Z930 e o Legion passaram a outros projetos): NV41, Librebox LT1000 e
+   T480s por USB, todos com a atualização automática confirmada; Plymouth incluído.
