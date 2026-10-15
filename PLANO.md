@@ -683,6 +683,8 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    As máquinas de teste saltam então várias versões de uma vez, o caso de um
    utilizador que passa semanas sem ligar o portátil. Ficam 11 versões semanais
    até janeiro, em vez de 13.
+   **Revisto pelo Daniel (15/10/2026):** com a publicação pelo GitHub Actions
+   há versões a 25/10 e 01/11, nas férias; as 13 versões semanais mantêm-se.
    **UEFI e coreboot em hardware real:** o Daniel vai arranjar um NovaCustom
    NV41 (Dasharo: coreboot com interface UEFI/edk2), que cobre os dois. Precisa
    do Secure Boot desligado (o GRUB não é assinado; um shim assinado fica para
@@ -772,7 +774,7 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    (`--partial-dir`) para a tentativa seguinte só enviar o resto, com
    `--timeout=300` para uma ligação parada. Testado com o `rsync` real: envio
    cortado aos 85 MB, retomado a partir daí, ficheiro final igual. Entram na
-   versão de 19/10 (o `mkupdate.sh` já no próximo envio). Ao domingo o Acer
+   versão de domingo, 18/10 (o `mkupdate.sh` já no próximo envio). Ao domingo o Acer
    fica por cabo e ligado à corrente.
    **Versão semanal no GitHub Actions (15/10/2026):** para as versões saírem
    sem depender do Acer ligado (férias ou doença do Daniel), o workflow
@@ -798,12 +800,14 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    lista (`D77_KEY`); a imagem leva as duas. As chaves do SourceForge
    (`frs.sourceforge.net`) ficam fixadas em
    `immutable/keys/sourceforge-known_hosts`. **Transição:** a versão de
-   19/10, publicada pelo Acer e assinada com a chave antiga, leva a chave
+   domingo, 18/10, publicada pelo Acer e assinada com a chave antiga, leva a chave
    nova às máquinas; só depois de ela estar no NV41, no Librebox e no T480s
    o GitHub publica (uma máquina que fique numa versão anterior recusa as
    versões do GitHub e tem de receber uma do Acer).
-   Quando o GitHub publicar, desliga-se o serviço semanal do Acer, que fica
-   de reserva. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
+   **Calendário da passagem:** o GitHub publica sozinho a partir de domingo,
+   25/10 (horário no workflow, domingo às 22:00 UTC, que a partir de 25/10
+   são as 22:00 em Portugal; o workflow não publica por horário antes dessa
+   data). Até lá desliga-se o serviço semanal do Acer, que fica de reserva. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
    completa (só a mais recente) entra quando houver autorização para a
    publicar.
 

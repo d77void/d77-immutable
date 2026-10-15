@@ -1,11 +1,14 @@
 # Weekly release of the x86_64/plasma channel on GitHub's machines, so it
-# does not depend on the build machine being on. Started by hand for now;
-# "publish" unticked builds and runs every test without publishing (-n).
+# does not depend on the build machine being on. Every Sunday at 22:00 UTC
+# it publishes; started by hand, "publish" unticked builds and runs every
+# test without publishing (-n).
 # Publishing signs with GitHub Actions' own key (d77void-update-ci.pub, a
 # backup of the build machine's) and uploads with its own SourceForge key,
 # both repository secrets. Logs are kept as an artifact.
 name: weekly
 on:
+  schedule:
+    - cron: '0 22 * * 0'
   workflow_dispatch:
     inputs:
       publish:
@@ -15,7 +18,25 @@ on:
 permissions:
   contents: write   # weekly-release.sh commits the account seed when it changes
 jobs:
+  # The build machine publishes until Sunday 18/10/2026 with the old key,
+  # which brings GitHub Actions' key to the installed machines; scheduled
+  # runs publish from 25/10/2026 on.
+  gate:
+    runs-on: ubuntu-24.04
+    outputs:
+      go: ${{ steps.date.outputs.go }}
+    steps:
+      - id: date
+        run: |
+          if [ "${{ github.event_name }}" = schedule ] && [ "$(date -u +%Y%m%d)" -lt 20261025 ]; then
+            echo "Scheduled runs start on 25/10/2026."
+            echo go=false >>"$GITHUB_OUTPUT"
+          else
+            echo go=true >>"$GITHUB_OUTPUT"
+          fi
   weekly:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     # Pinned: ubuntu-latest moves to Ubuntu 26 from 19/10/2026, and the
     # disk cleanup below is tested on 24.04.
     runs-on: ubuntu-24.04
@@ -43,7 +64,7 @@ jobs:
         env:
           D77_UPDATE_KEY: ${{ secrets.D77_UPDATE_KEY }}
           SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
-          OPTS: ${{ inputs.publish && ' ' || '-n' }}
+          OPTS: ${{ (github.event_name == 'schedule' || inputs.publish) && ' ' || '-n' }}
         run: |
           docker run --rm --privileged -v /dev:/dev -v "$PWD:$PWD" -w "$PWD" \
             -e D77_UPDATE_KEY -e SF_SSH_KEY \
