@@ -16,8 +16,9 @@
 #                        what that notice tells the user to run.
 #
 # Reads URL, CHANNEL and POLICY from /usr/share/d77/update.conf, each one
-# overridable in /etc/d77/update.conf. Trusts only files signed with the key
-# in /usr/share/d77/d77void-update.pub. Never writes to the running slot, and
+# overridable in /etc/d77/update.conf. Trusts only files signed with one of
+# the keys in /usr/share/d77: d77void-update.pub (the build machine's) and
+# d77void-update-ci.pub (GitHub Actions'), each a backup of the other. Never writes to the running slot, and
 # only stages while the running slot is the confirmed one (d77_slot): the
 # inactive slot is then the previous version, never a slot still needed to
 # fall back to.
@@ -25,7 +26,7 @@
 # Overridable by tests.
 : "${D77_CONF_SYS:=/usr/share/d77/update.conf}"
 : "${D77_CONF_ETC:=/etc/d77/update.conf}"
-: "${D77_KEY:=/usr/share/d77/d77void-update.pub}"
+: "${D77_KEY:=/usr/share/d77/d77void-update.pub /usr/share/d77/d77void-update-ci.pub}"   # trusted keys
 : "${D77_OS_RELEASE:=/etc/os-release}"
 : "${D77_CMDLINE:=/proc/cmdline}"
 : "${D77_DISK:=/run/d77/disk}"
@@ -87,10 +88,15 @@ fetch() {
 # trusted comment names <what>, so a file signed for another channel, version
 # or purpose is refused even with a valid signature.
 verify() { # <file> <expected trusted comment>
-	local out comment
-	[ -s "$D77_KEY" ] || die "no update key at $D77_KEY"
-	out=$(minisign -V -p "$D77_KEY" -m "$1" -x "$1.minisig" 2>&1) ||
-		die "bad signature on ${1##*/}"
+	local out comment key found=''
+	for key in $D77_KEY; do
+		[ -s "$key" ] || continue
+		found=1
+		out=$(minisign -V -p "$key" -m "$1" -x "$1.minisig" 2>&1) && break
+		out=''
+	done
+	[ -n "$found" ] || die "no update key at $D77_KEY"
+	[ -n "$out" ] || die "bad signature on ${1##*/}"
 	comment=$(sed -n 's/^Trusted comment: //p' <<<"$out")
 	[ "$comment" = "$2" ] || die "unexpected signed comment on ${1##*/}: '$comment'"
 }

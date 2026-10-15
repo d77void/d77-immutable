@@ -203,8 +203,9 @@ fica em `build/weekly/<versão>/summary.txt`; `-n` faz tudo menos publicar.
 - **`d77-update check`** diz se há uma versão mais recente publicada:
   `available <versão>`, `current <versão>` ou `disabled`. Lê o `URL`, o
   `CHANNEL` e a `POLICY` de `/usr/share/d77/update.conf` (podem ser mudados em
-  `/etc/d77/update.conf`) e só aceita ficheiros assinados com a chave de
-  `/usr/share/d77/d77void-update.pub`.
+  `/etc/d77/update.conf`) e só aceita ficheiros assinados com uma das duas
+  chaves de `/usr/share/d77`: `d77void-update.pub` (a do Acer) e
+  `d77void-update-ci.pub` (a do GitHub Actions), cada uma reserva da outra.
 - **`d77-update stage`** (root) descarrega a versão nova para o slot inativo,
   verifica a assinatura, o tamanho e o SHA-256, tira o kernel e o initramfs da
   imagem, escreve o manifesto em último lugar, pede ao GRUB para a experimentar

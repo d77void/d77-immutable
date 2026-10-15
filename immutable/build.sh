@@ -50,8 +50,10 @@ d77_include_updater() { # <arch> <variant>
 	install -Dm755 ./immutable/d77-update-notify "$INCLUDEDIR"/usr/libexec/d77-update-notify
 	install -Dm644 ./immutable/autostart/d77-update-notify.desktop \
 		"$INCLUDEDIR"/etc/xdg/autostart/d77-update-notify.desktop
+	# Both update keys, each a backup of the other: the build machine's and
+	# GitHub Actions' (d77void-update-ci.pub).
 	if [ -s ./immutable/keys/d77void-update.pub ]; then
-		install -m644 ./immutable/keys/d77void-update.pub "$INCLUDEDIR"/usr/share/d77/
+		install -m644 ./immutable/keys/d77void-update*.pub "$INCLUDEDIR"/usr/share/d77/
 	else
 		echo "$PROGNAME: WARNING: no immutable/keys/d77void-update.pub," \
 			"d77-update in this image will refuse every update" >&2

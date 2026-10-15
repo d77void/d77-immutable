@@ -791,6 +791,17 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
      ficam as duas ativas, de reserva uma da outra. O `d77-update` passa a
      aceitar mais de uma chave pública, e uma versão assinada pelo Acer leva
      a nova às máquinas instaladas, sem lhes mexer à mão.
+   **Chaves criadas pelo Daniel (15/10/2026):** `d77void-update-ci` (minisign,
+   pública em `immutable/keys/d77void-update-ci.pub`) e `~/.ssh/d77void-ci`
+   (SSH, juntada à conta do SourceForge), ambas nos segredos do repositório
+   (`D77_UPDATE_KEY`, `SF_SSH_KEY`). O `d77-update` aceita qualquer chave da
+   lista (`D77_KEY`); a imagem leva as duas. As chaves do SourceForge
+   (`frs.sourceforge.net`) ficam fixadas em
+   `immutable/keys/sourceforge-known_hosts`. **Transição:** a versão de
+   19/10, publicada pelo Acer e assinada com a chave antiga, leva a chave
+   nova às máquinas; só depois de ela estar no NV41, no Librebox e no T480s
+   o GitHub publica (uma máquina que fique numa versão anterior recusa as
+   versões do GitHub e tem de receber uma do Acer).
    Quando o GitHub publicar, desliga-se o serviço semanal do Acer, que fica
    de reserva. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
    completa (só a mais recente) entra quando houver autorização para a

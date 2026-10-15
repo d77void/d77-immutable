@@ -12,7 +12,8 @@ done
 
 minisign -G -W -p "$T_TMP/k.pub" -s "$T_TMP/k.key" >/dev/null
 minisign -G -W -p "$T_TMP/other.pub" -s "$T_TMP/other.key" >/dev/null
-D77_KEY=$T_TMP/k.pub
+minisign -G -W -p "$T_TMP/ci.pub" -s "$T_TMP/ci.key" >/dev/null
+D77_KEY="$T_TMP/k.pub $T_TMP/ci.pub"
 D77_CONF_SYS=$T_TMP/sys.conf D77_CONF_ETC=$T_TMP/etc.conf D77_OS_RELEASE=$T_TMP/os-release
 printf 'IMAGE_ID="d77void-plasma"\nIMAGE_VERSION="20261101.1"\n' >"$D77_OS_RELEASE"
 printf 'URL=file://%s/srv\nCHANNEL=x86_64/plasma\nPOLICY=stage\n' "$T_TMP" >"$D77_CONF_SYS"
@@ -50,6 +51,10 @@ sed -i 's/20261102.1/20261109.1/' "$T_TMP/srv/x86_64/plasma/latest.json"
 t_no "edited latest.json refused" check
 publish 20261102.1 "" "$T_TMP/other.key"
 t_no "latest.json signed with another key refused" check
+publish 20261102.1 "" "$T_TMP/ci.key"
+t_eq "the second trusted key is accepted too" "available 20261102.1" "$(check)"
+( D77_KEY="$T_TMP/missing.pub $T_TMP/ci.pub"; t_eq "a missing key file is skipped" "available 20261102.1" "$(check)" )
+( D77_KEY=$T_TMP/k.pub; t_no "a key not in the list is not trusted" check )
 publish 20261102.1 "d77void x86_64/niri 20261102.1 latest"
 t_no "latest.json signed for another channel refused" check
 publish 20261102.1 "d77void x86_64/plasma 20261102.1 manifest"
@@ -67,7 +72,7 @@ t_no "unknown POLICY refused" check
 echo 'CHANNEL=../../etc' >"$D77_CONF_ETC"
 t_no "invalid CHANNEL refused" check
 rm "$D77_CONF_ETC"
-( D77_KEY=$T_TMP/missing.pub; t_no "missing key refused" check )
+( D77_KEY="$T_TMP/missing.pub $T_TMP/missing2.pub"; t_no "missing key refused" check )
 printf 'IMAGE_VERSION="20261101.0x"\n' >"$T_TMP/bad-os-release"
 ( D77_OS_RELEASE=$T_TMP/bad-os-release; t_no "invalid running version refused" check )
 

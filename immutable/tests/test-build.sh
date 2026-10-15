@@ -57,6 +57,7 @@ t_eq "and its log's" /run/runit/supervise.acpi-gpe-guard-log "$(readlink "$INCLU
 t_no "services not in the image are skipped" test -e "$INCLUDEDIR/etc/sv/missing-service"
 if [ -s "$REPO/immutable/keys/d77void-update.pub" ]; then
 	t_ok "public key installed" test -s "$INCLUDEDIR/usr/share/d77/d77void-update.pub"
+	t_ok "GitHub Actions' key installed too" cmp -s "$REPO/immutable/keys/d77void-update-ci.pub" "$INCLUDEDIR/usr/share/d77/d77void-update-ci.pub"
 else
 	t_ok "warns when the public key is missing" grep -q 'no immutable/keys/d77void-update.pub' <<<"$warn"
 fi

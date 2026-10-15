@@ -1,17 +1,26 @@
 # Weekly release of the x86_64/plasma channel on GitHub's machines, so it
-# does not depend on the build machine being on. For now only started by
-# hand and without publishing (-n): build and every test, logs as an
-# artifact. Publishing needs the update key and the SourceForge key as
-# secrets, which is Daniel's decision.
+# does not depend on the build machine being on. Started by hand for now;
+# "publish" unticked builds and runs every test without publishing (-n).
+# Publishing signs with GitHub Actions' own key (d77void-update-ci.pub, a
+# backup of the build machine's) and uploads with its own SourceForge key,
+# both repository secrets. Logs are kept as an artifact.
 name: weekly
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to SourceForge when every check passes
+        type: boolean
+        default: false
+permissions:
+  contents: write   # weekly-release.sh commits the account seed when it changes
 jobs:
   weekly:
     # Pinned: ubuntu-latest moves to Ubuntu 26 from 19/10/2026, and the
     # disk cleanup below is tested on 24.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    concurrency: weekly
     steps:
       - name: Free disk space
         run: |
@@ -30,10 +39,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Build and test in a Void container
+      - name: Build, test and publish in a Void container
+        env:
+          D77_UPDATE_KEY: ${{ secrets.D77_UPDATE_KEY }}
+          SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+          OPTS: ${{ inputs.publish && ' ' || '-n' }}
         run: |
           docker run --rm --privileged -v /dev:/dev -v "$PWD:$PWD" -w "$PWD" \
-            ghcr.io/void-linux/void-glibc-full:latest immutable/tools/ci-weekly.sh -n
+            -e D77_UPDATE_KEY -e SF_SSH_KEY \
+            ghcr.io/void-linux/void-glibc-full:latest immutable/tools/ci-weekly.sh $OPTS
       - name: Disk space left
         if: always()
         run: df -h /

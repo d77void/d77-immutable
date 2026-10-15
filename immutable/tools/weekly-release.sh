@@ -22,7 +22,8 @@ CHANNEL=x86_64/plasma
 D77REPO=https://sourceforge.net/projects/d77void/files/d77void-repo
 DEST=dani-77@frs.sourceforge.net:/home/frs/project/d77void/immutable
 PUBLIC=https://downloads.sourceforge.net/project/d77void/immutable
-KEY=$HOME/.minisign/d77void-update.key
+# The build machine's key; GitHub Actions passes its own (ci-weekly.sh).
+KEY=${D77_SIGN_KEY:-$HOME/.minisign/d77void-update.key}
 
 # next_version <date> <published versions...>: <date>.<N>, one past the
 # highest N already used that day (published or built here).
@@ -84,7 +85,7 @@ main() {
 	printf 'URL=%s\nCHANNEL=%s\nPOLICY=check\n' "$PUBLIC" "$CHANNEL" >"$out/public.conf"
 	printf 'IMAGE_ID="d77void-plasma"\nIMAGE_VERSION="%s.0"\n' "$date" >"$out/os-release"
 	run public-check bash -c "D77_CONF_SYS='$out/public.conf' D77_CONF_ETC=/nonexistent \
-		D77_KEY='$REPO/immutable/keys/d77void-update.pub' D77_OS_RELEASE='$out/os-release' \
+		D77_KEY='$REPO/immutable/keys/d77void-update.pub $REPO/immutable/keys/d77void-update-ci.pub' D77_OS_RELEASE='$out/os-release' \
 		immutable/d77-update check | grep -qx 'available $version'"
 
 	if ! git diff --quiet -- "immutable/accounts/$CHANNEL"; then
