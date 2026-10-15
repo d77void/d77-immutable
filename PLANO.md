@@ -932,8 +932,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    **Gravado a 14/10/2026** (com a ordem do Daniel): SSD NVMe Lenovo 256 GB (`LENSE30256GMSP34MEAT3TA`, SMART
    PASSED, 7% de desgaste, 0 erros de dados) numa caixa UGREEN (ponte Realtek RTL9210), com a `20261006.1` em
    BIOS, em 33 s. A caixa diz-se "não removível", por isso o `mkslotdisk.sh --usb` passou a exigir só um disco
-   inteiro ligado por USB (`TRAN=usb`), não a flag `removable`. Falta: arrancar no T480s e ver a atualização
-   automática para a `20261012.1`.
+   inteiro ligado por USB (`TRAN=usb`), não a flag `removable`.
+   **Testado a 14–15/10/2026 (Daniel):** o T480s arrancou do SSD por USB pelo SeaBIOS da Libreboot, a frio;
+   descarregou sozinho a `20261012.1`, que arrancou e ficou em uso. Terceiro firmware com a atualização
+   automática confirmada em hardware real (UEFI/Dasharo no NV41, coreboot/SeaBIOS no Librebox e no T480s).
 4. **Tamanho das imagens:** a ISO imutável de 02/10 tem 3,0 GiB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
@@ -1029,7 +1031,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   Firefox e Calamares aparecem na live e ficam fora da base instalada.
 - **Encriptação (LUKS):** fora da Technology Preview.
 - ~~**Assinatura das imagens:** para a Technology Preview basta um checksum~~ → decidido a 04/10/2026: assinatura `minisign` desde a primeira publicação (decisão 5 das "Decisões fechadas").
-- **`e2fsck -p` em cada arranque:** o `d77-mount-root.sh` verifica a partição d77 sempre que arranca. É o comportamento correto, mas falta medir quanto atrasa o arranque no T480s; só se muda alguma coisa com números.
+- ~~**`e2fsck -p` em cada arranque:** o `d77-mount-root.sh` verifica a partição d77 sempre que arranca. É o comportamento correto, mas falta medir quanto atrasa o arranque no T480s; só se muda alguma coisa com números.~~
+  **Fica como está (15/10/2026):** no T480s, com o sistema num SSD por USB, o Daniel não notou diferença
+  significativa no arranque (no máximo 5–10 s, a olho). Numa partição limpa o `e2fsck -p` só lê o superbloco.
 
 ## Máquinas
 
