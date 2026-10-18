@@ -190,9 +190,11 @@ O procedimento completo de validação numa máquina real está em
 
 ## Versão semanal
 
-Até janeiro sai uma versão por semana, ao domingo às 22:00, pelo
-`immutable/tools/weekly-release.sh` (serviço runit `d77-weekly-release` com
-`snooze` na máquina de build; instalação em `immutable/tools/weekly-release-sv/`).
+Até janeiro sai uma versão por semana, na segunda-feira de madrugada, pelo
+GitHub Actions (`.github/workflows/weekly.yml`), que corre o
+`immutable/tools/weekly-release.sh`. De reserva fica o serviço runit
+`d77-weekly-release` com `snooze` na máquina de build (domingo à noite;
+instalação em `immutable/tools/weekly-release-sv/`).
 O script faz, por ordem, e para no primeiro FAIL sem publicar: `check.sh`,
 build com a versão do dia, `check-update-build.sh`, `vm-failure-tests.sh`,
 publicação com o `mkupdate.sh` e verificação pelo endereço público. O resumo

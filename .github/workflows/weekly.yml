@@ -1,6 +1,7 @@
 # Weekly release of the x86_64/plasma channel on GitHub's machines, so it
-# does not depend on the build machine being on. Every Sunday at 22:00 UTC
-# it publishes; started by hand, "publish" unticked builds and runs every
+# does not depend on the build machine being on. Every Monday at 03:18 UTC
+# it publishes (off the busy top of the hour, when GitHub delays or drops
+# scheduled runs); started by hand, "publish" unticked builds and runs every
 # test without publishing (-n).
 # Publishing signs with GitHub Actions' own key (d77void-update-ci.pub, a
 # backup of the build machine's) and uploads with its own SourceForge key,
@@ -8,7 +9,7 @@
 name: weekly
 on:
   schedule:
-    - cron: '0 22 * * 0'
+    - cron: '18 3 * * 1'
   workflow_dispatch:
     inputs:
       publish:

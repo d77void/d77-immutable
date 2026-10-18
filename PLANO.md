@@ -833,6 +833,16 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    publicar. O GitHub fica pronto para publicar no domingo, 18/10. Regra das 3 atualizações igual (o mesmo `mkupdate.sh`). A ISO
    completa (só a mais recente) entra quando houver autorização para a
    publicar.
+   **Primeiro domingo agendado (18/10/2026):** mais de uma hora depois da
+   hora marcada, o GitHub ainda não tinha começado a corrida agendada, nem a
+   tinha em fila. O workflow estava ativo e no
+   `main`. O GitHub atrasa as corridas agendadas, e às vezes salta-as, quando
+   há muita carga, sobretudo à hora certa (minuto :00).
+   **Decisão do Daniel (18/10/2026): a versão semanal passa para segunda-feira
+   de madrugada** (a hora exata fica só no `weekly.yml`), fora da hora certa e
+   quando há menos carga na Europa e nos EUA. A versão leva a data de
+   segunda-feira. O serviço do Acer, de reserva e desligado, fica com o
+   domingo à noite.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
