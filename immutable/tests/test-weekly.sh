@@ -18,4 +18,5 @@ t_eq "across a month" 4 "$(days_since 20261029 20261102)"
 ( D77_MIN_DAYS=4; t_ok "3 days ago is recent" recent_release 20261016.2 20261019 )
 ( D77_MIN_DAYS=4; t_no "4 days ago is not" recent_release 20261015.1 20261019 )
 ( D77_MIN_DAYS=4; t_no "nothing published: publish" recent_release "" 20261019 )
+( D77_MIN_DAYS=four; t_no "a D77_MIN_DAYS that is not a number is ignored" recent_release 20261019.1 20261019 2>/dev/null )
 t_done

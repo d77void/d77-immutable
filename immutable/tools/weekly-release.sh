@@ -58,6 +58,7 @@ days_since() {
 # only the first one publishes.
 recent_release() {
 	[ -n "${D77_MIN_DAYS:-}" ] && [ -n "$1" ] || return 1
+	[[ $D77_MIN_DAYS =~ ^[0-9]+$ ]] || { echo "ignoring D77_MIN_DAYS='$D77_MIN_DAYS': not a number" >&2; return 1; }
 	[ "$(days_since "${1%%.*}" "$2")" -lt "$D77_MIN_DAYS" ]
 }
 

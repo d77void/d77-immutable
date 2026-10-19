@@ -196,7 +196,10 @@ Até janeiro sai uma versão por semana, na segunda-feira, pelo GitHub Actions
 agendadas, por isso há três horários (segunda às 03:18 e 15:18 UTC, terça às
 03:18 UTC): só publica a primeira a correr, porque uma corrida agendada não
 faz nada se a versão publicada tiver menos de 4 dias (`D77_MIN_DAYS`). À
-mão, com "publish" marcado, publica sempre; sem ele, só constrói e testa. De reserva fica o serviço runit
+mão, com "publish" marcado, publica sempre (a não ser que se dê "min_days");
+sem ele, só constrói e testa. Para a hora ser certa, o cron-job.org lança-o
+todas as segundas às 03:18 UTC pela API (`publish=true`, `min_days=4`):
+estes pedidos o GitHub corre logo. De reserva fica o serviço runit
 `d77-weekly-release` com `snooze` na máquina de build (domingo à noite;
 instalação em `immutable/tools/weekly-release-sv/`).
 O script faz, por ordem, e para no primeiro FAIL sem publicar: `check.sh`,

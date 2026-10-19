@@ -858,6 +858,15 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `weekly-release.sh`, com testes), por isso publica a primeira a correr e as
    outras param logo (alguns minutos de máquina). Uma corrida manual com
    "publish" publica sempre.
+   **Hora certa com o cron-job.org (decisão do Daniel, 19/10/2026):** as
+   corridas lançadas por pedido (`workflow_dispatch`) arrancam logo; as
+   agendadas não. Uma tarefa gratuita no cron-job.org, conta do Daniel, faz
+   todas as segundas às 03:18 UTC o pedido à API do GitHub com
+   `publish=true` e `min_days=4` (entrada nova do workflow, a mesma regra
+   dos 4 dias). A chave é uma "fine-grained" do Daniel só para o
+   `d77-immutable` e só "Actions: read and write"; tem prazo, e quando
+   expirar troca-se no cron-job.org. Os três horários do GitHub ficam de
+   reserva.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
