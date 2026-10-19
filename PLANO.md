@@ -867,6 +867,16 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    `d77-immutable` e só "Actions: read and write"; tem prazo, e quando
    expirar troca-se no cron-job.org. Os três horários do GitHub ficam de
    reserva.
+   **Resultados (19/10/2026):** a `20261019.1` foi publicada pelo GitHub
+   (lançada à mão com "publish", 08:14–09:08 UTC, tudo PASS), a primeira
+   assinada com a chave do GitHub. A corrida agendada das 03:18 UTC chegou
+   às 08:58 UTC (5h40 de atraso) e parou com "SKIPPED: 20261019.1 was
+   published 0 day(s) ago". O "Test run" do cron-job.org teve resposta 204 e
+   a corrida apareceu, mas o GitHub cancelou-a ainda em espera quando chegou
+   a agendada (no grupo `concurrency` só fica uma corrida em espera, a mais
+   recente). O mesmo pedido repetido (`publish=true`, `min_days=4`) arrancou
+   logo e parou em 4 min com "SKIPPED". Falta ver nas máquinas a
+   `20261019.1`, assinada pela chave do GitHub, a ser aceite.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
