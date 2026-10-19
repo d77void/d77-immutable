@@ -843,6 +843,21 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    quando há menos carga na Europa e nos EUA. A versão leva a data de
    segunda-feira. O serviço do Acer, de reserva e desligado, fica com o
    domingo à noite.
+   **Segunda-feira, 19/10/2026: nenhuma corrida agendada, e a corrida manual
+   não publicou.** A corrida manual (06:08 UTC) foi lançada sem a caixa
+   "publish": tudo PASS (as duas chaves, build em 34 min, check-build, os três
+   casos do `vm-failure-tests.sh`) e terminou em "Not published (-n)", como
+   deve. As corridas agendadas nunca chegaram a existir no repositório. O
+   `srcpkgs-d77`, também na organização e com horário às 04:00 UTC, começou
+   sempre entre as 04:25 e as 15:49 UTC: no plano gratuito o GitHub atrasa as
+   corridas agendadas horas a fio, ou salta-as. A de domingo ainda estaria em
+   fila quando o horário foi mudado (23:28 UTC), o que a tirou da fila.
+   **Correção:** três horários de reserva (segunda às 03:18 e às 15:18 UTC,
+   terça às 03:18 UTC). Uma corrida agendada só publica se a versão publicada
+   tiver pelo menos 4 dias (`D77_MIN_DAYS=4`, `recent_release` no
+   `weekly-release.sh`, com testes), por isso publica a primeira a correr e as
+   outras param logo (alguns minutos de máquina). Uma corrida manual com
+   "publish" publica sempre.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 

@@ -1,8 +1,12 @@
 # Weekly release of the x86_64/plasma channel on GitHub's machines, so it
-# does not depend on the build machine being on. Every Monday at 03:18 UTC
-# it publishes (off the busy top of the hour, when GitHub delays or drops
-# scheduled runs); started by hand, "publish" unticked builds and runs every
-# test without publishing (-n).
+# does not depend on the build machine being on. Scheduled on Monday at
+# 03:18 and 15:18 UTC and Tuesday at 03:18 UTC: GitHub starts scheduled runs
+# hours late or drops them (srcpkgs-d77's 04:00 run started between 04:25
+# and 15:49), so the later ones are backups. A scheduled run publishes only
+# when the published version is at least 4 days old (D77_MIN_DAYS), so the
+# first one to run publishes and the others stop at once. Started by hand,
+# "publish" unticked builds and runs every test without publishing (-n);
+# ticked, it publishes whatever the date of the last version.
 # Publishing signs with GitHub Actions' own key (d77void-update-ci.pub, a
 # backup of the build machine's) and uploads with its own SourceForge key,
 # both repository secrets. Logs are kept as an artifact.
@@ -10,6 +14,8 @@ name: weekly
 on:
   schedule:
     - cron: '18 3 * * 1'
+    - cron: '18 15 * * 1'
+    - cron: '18 3 * * 2'
   workflow_dispatch:
     inputs:
       publish:
@@ -48,9 +54,10 @@ jobs:
           D77_UPDATE_KEY: ${{ secrets.D77_UPDATE_KEY }}
           SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
           OPTS: ${{ (github.event_name == 'schedule' || inputs.publish) && ' ' || '-n' }}
+          D77_MIN_DAYS: ${{ github.event_name == 'schedule' && '4' || '' }}
         run: |
           docker run --rm --privileged -v /dev:/dev -v "$PWD:$PWD" -w "$PWD" \
-            -e D77_UPDATE_KEY -e SF_SSH_KEY \
+            -e D77_UPDATE_KEY -e SF_SSH_KEY -e D77_MIN_DAYS \
             ghcr.io/void-linux/void-glibc-full:latest immutable/tools/ci-weekly.sh $OPTS
       - name: Disk space left
         if: always()

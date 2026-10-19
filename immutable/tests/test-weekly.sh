@@ -11,4 +11,11 @@ t_eq "one past the day's highest" 20261011.3 "$(next_version 20261011 20261011.1
 t_eq "numbers compared as numbers" 20261011.11 "$(next_version 20261011 20261011.9 20261011.10)"
 t_eq "a version listed twice (here and published)" 20261011.2 "$(next_version 20261011 20261011.1 20261011.1)"
 t_ok "publishing needs every check first" bash -c "grep -n 'run ' '$REPO/immutable/tools/weekly-release.sh' | grep -B10 'run publish' | grep -q 'run vm-failure-tests'"
+t_eq "days between two dates" 7 "$(days_since 20261012 20261019)"
+t_eq "across a month" 4 "$(days_since 20261029 20261102)"
+( unset D77_MIN_DAYS; t_no "without D77_MIN_DAYS nothing is recent" recent_release 20261019.1 20261019 )
+( D77_MIN_DAYS=4; t_ok "published today is recent" recent_release 20261019.1 20261019 )
+( D77_MIN_DAYS=4; t_ok "3 days ago is recent" recent_release 20261016.2 20261019 )
+( D77_MIN_DAYS=4; t_no "4 days ago is not" recent_release 20261015.1 20261019 )
+( D77_MIN_DAYS=4; t_no "nothing published: publish" recent_release "" 20261019 )
 t_done

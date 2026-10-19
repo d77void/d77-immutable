@@ -78,4 +78,5 @@ if [ -n "${SF_SSH_KEY:-}" ]; then
 fi
 
 exec sudo -u builder -H env D77_SIGN_KEY="$HOME_B/.minisign/d77void-update-ci.key" \
+	D77_MIN_DAYS="${D77_MIN_DAYS:-}" \
 	"$REPO/immutable/tools/weekly-release.sh" "$@"

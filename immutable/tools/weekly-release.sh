@@ -12,6 +12,8 @@
 #   4. vm-failure-tests.sh          install, boot, confirm, fall back (QEMU)
 #   5. mkupdate.sh -u <SourceForge> sign and publish (skipped with -n)
 #   6. d77-update check             the public address offers the new version
+# With D77_MIN_DAYS=<n> (GitHub Actions' scheduled runs) it does nothing
+# when the published version is less than <n> days old.
 # Then commits the account seed if mkupdate.sh changed it. Logs and a
 # PASS/FAIL summary go to build/weekly/<version>/; exits 1 on any failure.
 # Publishing needs nothing else: Daniel gave a standing authorization for
@@ -43,12 +45,33 @@ used_versions() {
 	curl -fsSL --max-time 30 "$PUBLIC/$CHANNEL/latest.json" 2>/dev/null | jq -r '.version // empty' 2>/dev/null
 }
 
+# days_since <YYYYMMDD> <YYYYMMDD>: whole days from the first date to the
+# second.
+days_since() {
+	echo $(( ($(date -ud "$2" +%s) - $(date -ud "$1" +%s)) / 86400 ))
+}
+
+# recent_release <published version> <today>: 0 when that version (its
+# date, YYYYMMDD.N) is less than D77_MIN_DAYS days old. GitHub Actions'
+# scheduled runs set D77_MIN_DAYS: they come several times a week as
+# backups for each other (GitHub delays them by hours, or drops them), and
+# only the first one publishes.
+recent_release() {
+	[ -n "${D77_MIN_DAYS:-}" ] && [ -n "$1" ] || return 1
+	[ "$(days_since "${1%%.*}" "$2")" -lt "$D77_MIN_DAYS" ]
+}
+
 main() {
-	local publish=1 date version out iso summary
+	local publish=1 date version out iso summary published
 	[ "${1:-}" = -n ] && publish=0
 	[ "$(id -u)" -ne 0 ] || { echo "run it as yourself, not root" >&2; exit 1; }
 	cd "$REPO" || exit 1
 	date=$(date +%Y%m%d)
+	published=$(curl -fsSL --max-time 30 "$PUBLIC/$CHANNEL/latest.json" 2>/dev/null | jq -r '.version // empty' 2>/dev/null)
+	if recent_release "$published" "$date"; then
+		echo "SKIPPED: $published was published $(days_since "${published%%.*}" "$date") day(s) ago (less than $D77_MIN_DAYS)."
+		exit 0
+	fi
 	# shellcheck disable=SC2046 # one version per line
 	version=$(next_version "$date" $(used_versions))
 	out=$REPO/build/weekly/$version
