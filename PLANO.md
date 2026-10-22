@@ -875,8 +875,10 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    a corrida apareceu, mas o GitHub cancelou-a ainda em espera quando chegou
    a agendada (no grupo `concurrency` só fica uma corrida em espera, a mais
    recente). O mesmo pedido repetido (`publish=true`, `min_days=4`) arrancou
-   logo e parou em 4 min com "SKIPPED". Falta ver nas máquinas a
-   `20261019.1`, assinada pela chave do GitHub, a ser aceite.
+   logo e parou em 4 min com "SKIPPED".
+   **Resultado (22/10/2026):** o NV41, o Librebox e o T480s atualizaram para
+   a `20261019.1` sem problemas (Daniel): a chave do GitHub é aceite nas
+   máquinas reais.
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
