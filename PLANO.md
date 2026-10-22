@@ -1131,7 +1131,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      que em UEFI perde a linha da ESP e com ela o `grubenv`. **Corrigido:** o `--reset` recusa o `fstab`,
      como já recusava as contas.
 13. **O T480s arrancou uma vez o slot A, a versão anterior, sem ninguém o escolher (15/10/2026, 00:26 UTC).**
-   **Resolvido (15/10/2026), ver "Causa encontrada" abaixo.**
+   **Resolvido (15/10/2026), ver "Causa encontrada" abaixo; confirmado no T480s a 22/10/2026.**
    Registos do boot-ok e do `d77-update` (UTC): a 14/10, às 23:37, ficou pronta a `20261012.1` no slot B; às
    23:57 arrancou à experiência e foi confirmada (`d77_slot=B`); às 00:16 houve um arranque normal no B. Às
    00:26 arrancou o **A** (`d77.slot=A`) sem experiência pendente, e às 00:36 o `d77-update` desse arranque
@@ -1186,9 +1186,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      confirmada. Ou seja, não depende do USB: qualquer arranque pelo GRUB da Libreboot (ROMs que arrancam
      logo pelo GRUB) tinha o erro. Build completo `20261015.2` (não publicado): tudo PASS, incluindo no
      `vm-failure-tests.sh` "and refreshed grub.cfg from it" e os casos 2 e 3 com o `grub.cfg` renovado.
-     Chega às máquinas com a versão de domingo, 18/10 (a primeira feita pelo GitHub). Nota: o `grub.cfg` só é escrito na instalação (o `d77-update`
-     não o muda), por isso uma correção nele só chega a instalações novas, a menos que se acrescente uma
-     forma de o atualizar.
+     Chega às máquinas com a `20261019.1` (a primeira feita pelo GitHub).
+   - **Confirmado no T480s (22/10/2026):** depois de confirmada a `20261019.1`, o registo do boot-ok diz
+     "grub.cfg refreshed from this version" e o `grub.cfg` tem a linha `# d77-uuid:` (Daniel). O
+     problema 13 está fechado também nas máquinas instaladas.
 
 ## O que se aproveita do d77void
 
