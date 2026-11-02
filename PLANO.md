@@ -1190,6 +1190,20 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    - **Confirmado no T480s (22/10/2026):** depois de confirmada a `20261019.1`, o registo do boot-ok diz
      "grub.cfg refreshed from this version" e o `grub.cfg` tem a linha `# d77-uuid:` (Daniel). O
      problema 13 está fechado também nas máquinas instaladas.
+14. **Download retomado com SHA-256 errado depois de um reinício forçado (02/11/2026, Librebox LT1000).**
+   Registo do `d77-update` (hora local): às 17:17 começou a `20261102.1` (2713 MiB); sem nenhuma linha de
+   erro a seguir, a máquina ficou "suspensa" e o Daniel reiniciou-a; às 18:28 o `stage` retomou nos
+   1487 MiB; às 19:02 acabou com "root.sqfs of 20261102.1 does not match its SHA-256". O `.part` foi
+   apagado, nada foi instalado, e às 19:32 recomeçou do zero, como previsto. Perderam-se 1,5 GB.
+   - **Verificado:** a `20261102.1` foi publicada uma só vez (manifesto `published` 04:03 UTC; a execução
+     das 11:16 UTC do GitHub não publicou), por isso o ficheiro do servidor não mudou a meio.
+   - **Hipótese:** o reinício a partir do estado "suspenso" foi forçado (botão), e o fim do `.part`, ainda
+     em cache, ficou mal gravado no disco; a retoma continuou por cima. Um mirror com dados errados é
+     menos provável.
+   - **Por esclarecer:** o Librebox não tem tampa, e o inibidor do elogind devia impedir a suspensão
+     durante o download. Ou o inibidor não estava ativo, ou a máquina bloqueou em vez de suspender.
+   - **Melhoria proposta (não feita):** ao retomar, cortar os últimos MiB do `.part` antes de continuar,
+     para não se perder o download inteiro quando o fim ficou estragado.
 
 ## O que se aproveita do d77void
 
