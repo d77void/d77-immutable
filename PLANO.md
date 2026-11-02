@@ -1205,7 +1205,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      notificação não mexe no download.
    - **Por esclarecer:** o Librebox não tem tampa, e o inibidor do elogind devia impedir a suspensão
      durante o download. Ou o inibidor não estava ativo, ou a máquina bloqueou em vez de suspender.
-     Confirmar com `elogind-inhibit --list` durante um download.
+     Confirmar com `elogind-inhibit --list` durante um download. A 02/11, depois da atualização, a lista não tinha
+     `d77-update`, como esperado sem download a correr. O Daniel prefere confirmar no próximo download
+     real (a linha `d77-update` com `block`, e `loginctl suspend` recusado).
    - **Feito (02/11/2026), para os cortes de energia:** durante o download, de 10 em 10 s, o `d77-update`
      força o `.part` para o disco e anota em `<part>.ok` quantos bytes estão garantidamente gravados. Ao
      retomar, corta o `.part` até esse ponto (regista "dropping N MiB not known to be on disk"); sem
