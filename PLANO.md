@@ -1197,13 +1197,29 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    apagado, nada foi instalado, e às 19:32 recomeçou do zero, como previsto. Perderam-se 1,5 GB.
    - **Verificado:** a `20261102.1` foi publicada uma só vez (manifesto `published` 04:03 UTC; a execução
      das 11:16 UTC do GitHub não publicou), por isso o ficheiro do servidor não mudou a meio.
-   - **Hipótese:** o reinício a partir do estado "suspenso" foi forçado (botão), e o fim do `.part`, ainda
-     em cache, ficou mal gravado no disco; a retoma continuou por cima. Um mirror com dados errados é
-     menos provável.
+   - **O reinício foi pelo menu do Plasma** (Daniel), não pelo botão. Um reinício limpo grava tudo no disco
+     (o `/etc/runit/3` faz `umount -r -a` e `sync`), por isso a hipótese de um corte de energia fica fraca.
+     A causa continua desconhecida: um mirror do SourceForge com dados errados, ou algo ligado ao estado
+     "suspenso" em que a máquina ficou. Durante o download apareceu uma notificação que o Daniel fechou sem
+     querer; não era do d77void (com `POLICY=stage` não há avisos durante o download) e fechar uma
+     notificação não mexe no download.
    - **Por esclarecer:** o Librebox não tem tampa, e o inibidor do elogind devia impedir a suspensão
      durante o download. Ou o inibidor não estava ativo, ou a máquina bloqueou em vez de suspender.
-   - **Melhoria proposta (não feita):** ao retomar, cortar os últimos MiB do `.part` antes de continuar,
-     para não se perder o download inteiro quando o fim ficou estragado.
+     Confirmar com `elogind-inhibit --list` durante um download.
+   - **Feito (02/11/2026), para os cortes de energia:** durante o download, de 10 em 10 s, o `d77-update`
+     força o `.part` para o disco e anota em `<part>.ok` quantos bytes estão garantidamente gravados. Ao
+     retomar, corta o `.part` até esse ponto (regista "dropping N MiB not known to be on disk"); sem
+     anotação válida, recomeça do zero. Um `.part` maior do que a imagem recomeça do zero (antes ficava
+     preso a falhar), e um `.part` já completo só é verificado. Não teria salvo este caso se a causa foi
+     um mirror: aí continua a valer a verificação final, que apaga e recomeça. Testado em
+     `tests/test-update.sh` (fim estragado com e sem anotação, anotação estragada ou maior do que o
+     ficheiro, anotação que confia no lixo falha o SHA-256, o ciclo de fundo atualiza a anotação). Os
+     testes apanharam um erro pelo caminho: o ciclo de fundo, morto logo ao nascer, corria o `trap` de
+     saída herdado e apagava a pasta de trabalho; o `trap` passou a só atuar no processo que o criou.
+     Falta: um build real e o download numa máquina.
+   - **Esperado, não é erro:** enquanto o slot inativo está a ser substituído, o GRUB só mostra o slot em
+     uso e o "factory": o manifesto do outro slot é apagado no início do download e só volta no fim. No
+     Librebox, depois da falha das 19:02, o segundo slot desapareceu do menu por isso.
 
 ## O que se aproveita do d77void
 

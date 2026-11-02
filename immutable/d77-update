@@ -33,6 +33,7 @@
 : "${D77_RUN:=/run/d77}"
 : "${D77_GRUBENVS:=/boot/efi/boot/grub/grubenv /boot/grub/grubenv}"
 : "${D77_SPARE_MB:=256}"   # room kept free on the d77 partition
+: "${D77_DURABLE_EVERY:=10}"   # seconds between records of what is on disk
 
 die() {
 	echo "d77-update: $*" >&2
@@ -214,6 +215,33 @@ fetch_big() { # <url> <file>
 		die "cannot download $1"
 }
 
+# While a large download runs: every D77_DURABLE_EVERY seconds, forces
+# <part> to disk and records in <part>.ok how many bytes are safely there.
+# After a power cut or forced reboot, what lay past that point may be
+# garbage (Librebox, 02/11/2026: a resumed download failed its SHA-256);
+# the next run cuts the file back to it before resuming. Stops by itself
+# when the d77-update that started it is gone.
+keep_durable() { # <part>
+	local s parent=$$
+	trap - EXIT
+	while sleep "$D77_DURABLE_EVERY"; do
+		kill -0 "$parent" 2>/dev/null || return 0
+		s=$(stat -c %s "$1" 2>/dev/null) || continue
+		sync "$1" && echo "$s" >"$1.ok.new" && sync "$1.ok.new" && mv "$1.ok.new" "$1.ok"
+	done
+}
+
+# How much of <part> to keep when resuming: the size recorded in <part>.ok,
+# never more than the file holds; 0 without a valid record.
+durable_size() { # <part>
+	local have ok
+	have=$(stat -c %s "$1" 2>/dev/null) || { echo 0; return; }
+	ok=$(cat "$1.ok" 2>/dev/null)
+	[[ $ok =~ ^[0-9]+$ ]] || ok=0
+	[ "$ok" -lt "$have" ] && have=$ok
+	echo "$have"
+}
+
 # Opens an image read-only at <dir> and closes it again. Tests replace
 # these two, since mounting needs root.
 open_image() { mount -o loop,ro "$1" "$2"; }   # <root.sqfs> <dir>
@@ -254,8 +282,10 @@ cmd_stage() {
 	slot=$D77_DISK/slots/$(other_slot "$booted")
 
 	work=$(mktemp -d)
-	# shellcheck disable=SC2064 # expand $work now, while it is set
-	trap "rm -rf '$work'" EXIT
+	# Only in this process: a background job (keep_durable) killed right
+	# after it starts can still run the EXIT trap it inherited.
+	# shellcheck disable=SC2064 # expand $work and $BASHPID now
+	trap "[ \"\$BASHPID\" = $BASHPID ] && rm -rf '$work'" EXIT
 	version=$(published_version "$url" "$channel" "$work") || exit 1
 	if ! newer "$version" "$current"; then
 		rm -f "$D77_RUN/update-available"
@@ -296,9 +326,17 @@ cmd_stage() {
 	mkdir -p "$slot"
 	rm -f "$slot/manifest.json" "$slot"/*.new
 	part=$slot/root.sqfs.$version.part
-	find "$slot" -maxdepth 1 -name 'root.sqfs.*.part' ! -name "${part##*/}" -delete
-	local have=0 need
-	[ -f "$part" ] && have=$(stat -c %s "$part")
+	find "$slot" -maxdepth 1 \( -name 'root.sqfs.*.part' -o -name 'root.sqfs.*.part.ok*' \) \
+		! -name "${part##*/}" ! -name "${part##*/}.ok" -delete
+	local have=0 need kd rc=0
+	if [ -f "$part" ]; then
+		have=$(durable_size "$part")
+		[ "$have" -le "$size" ] || have=0   # longer than the image: not this image
+		if [ "$have" -lt "$(stat -c %s "$part")" ]; then
+			note "downloading $version: dropping $(( ($(stat -c %s "$part") - have) / 1048576 )) MiB not known to be on disk"
+			truncate -s "$have" "$part" || die "cannot cut $part"
+		fi
+	fi
 	need=$(( (size - have) / 1048576 + 200 + D77_SPARE_MB ))
 	if [ "$(free_mb)" -lt "$need" ]; then
 		rm -f "$slot/root.sqfs" "$slot/vmlinuz" "$slot/initramfs"
@@ -310,7 +348,15 @@ cmd_stage() {
 	else
 		note "downloading $version: $((size / 1048576)) MiB"
 	fi
-	fetch_big "$url/$channel/$version/root.sqfs" "$part"
+	if [ "$have" -lt "$size" ]; then
+		keep_durable "$part" </dev/null >/dev/null 2>&1 9>&- &
+		kd=$!
+		(fetch_big "$url/$channel/$version/root.sqfs" "$part") || rc=$?
+		kill "$kd" 2>/dev/null
+		wait "$kd" 2>/dev/null
+		[ "$rc" -eq 0 ] || exit 1
+	fi
+	rm -f "$part.ok" "$part.ok.new"
 	[ "$(stat -c %s "$part")" = "$size" ] || { rm -f "$part"; die "root.sqfs of $version has the wrong size"; }
 	[ "$(sha256sum "$part" | cut -d' ' -f1)" = "$sha" ] || { rm -f "$part"; die "root.sqfs of $version does not match its SHA-256"; }
 

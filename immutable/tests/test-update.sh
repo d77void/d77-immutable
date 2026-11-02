@@ -183,12 +183,45 @@ t_ok "with the new image" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
 
 # Interrupted download: resumed, then verified.
 fresh_disk
-mkdir -p "$B"; head -c 1000 "$pub/root.sqfs" >"$B/root.sqfs.20261103.1.part"
+mkdir -p "$B"; head -c 1000 "$pub/root.sqfs" >"$B/root.sqfs.20261103.1.part"; echo 1000 >"$B/root.sqfs.20261103.1.part.ok"
 echo stale >"$B/root.sqfs.20261020.1.part"
 t_eq "a partial download is resumed" "staged 20261103.1" "$(stage)"
 t_ok "the resumed download is logged with where it starts" grep -qx 'd77-update: downloading 20261103.1: resuming at 0 of [0-9]* MiB' "$T_TMP/stage.note"
 t_ok "and the result is the published image" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
 t_no "parts of other versions removed" test -e "$B/root.sqfs.20261020.1.part"
+
+# A forced reboot left garbage past what was on disk: cut back, then resumed.
+damaged_part() { # <good bytes> <garbage bytes>
+	fresh_disk
+	mkdir -p "$B"
+	{ head -c "$1" "$pub/root.sqfs"; head -c "$2" /dev/zero | tr '\000' 'x'; } >"$B/root.sqfs.20261103.1.part"
+}
+t_ok "the test image is big enough" test "$(stat -c %s "$pub/root.sqfs")" -gt 3000
+damaged_part 2000 500; echo 2000 >"$B/root.sqfs.20261103.1.part.ok"
+t_eq "garbage past the recorded size is dropped" "staged 20261103.1" "$(stage)"
+t_ok "and the result is the published image" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
+t_ok "the cut is logged" grep -q 'dropping 0 MiB not known to be on disk' "$T_TMP/stage.note"
+t_no "the record is removed once downloaded" test -e "$B/root.sqfs.20261103.1.part.ok"
+damaged_part 2000 500
+t_eq "without a record, the download starts over" "staged 20261103.1" "$(stage)"
+t_ok "from the start" grep -qx 'd77-update: downloading 20261103.1: [0-9]* MiB' "$T_TMP/stage.note"
+t_ok "and the result is the published image" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
+damaged_part 2000 500; echo 2500 >"$B/root.sqfs.20261103.1.part.ok"
+t_no "a record that trusts the garbage fails the SHA-256 (the cut is what helps)" stage
+damaged_part "$(stat -c %s "$pub/root.sqfs")" 500; echo 99999 >"$B/root.sqfs.20261103.1.part.ok"
+t_eq "a part longer than the image starts over" "staged 20261103.1" "$(stage)"
+t_ok "and the result is the published image" cmp -s "$pub/root.sqfs" "$B/root.sqfs"
+fresh_disk; mkdir -p "$B"; cp "$pub/root.sqfs" "$B/root.sqfs.20261103.1.part"; stat -c %s "$pub/root.sqfs" >"$B/root.sqfs.20261103.1.part.ok"
+t_eq "a part already complete is only verified" "staged 20261103.1" "$(stage)"
+t_ok "the trap of the work folder runs only in its own process" grep -q 'BASHPID' <<<"$(declare -f cmd_stage)"
+echo 'junk' >"$T_TMP/p.ok"; head -c 100 /dev/zero >"$T_TMP/p"
+t_eq "a damaged record counts as nothing" 0 "$(durable_size "$T_TMP/p")"
+echo 999 >"$T_TMP/p.ok"
+t_eq "a record bigger than the file keeps the file" 100 "$(durable_size "$T_TMP/p")"
+t_eq "no file, nothing kept" 0 "$(durable_size "$T_TMP/missing")"
+( D77_DURABLE_EVERY=0.2; keep_durable "$T_TMP/p" & kd=$!; sleep 1; kill "$kd"; wait "$kd" 2>/dev/null )
+t_eq "the background record follows the file" 100 "$(cat "$T_TMP/p.ok")"
+rm -f "$T_TMP/p" "$T_TMP/p.ok"
 
 # A damaged image on the server is refused and nothing is left to boot.
 fresh_disk
