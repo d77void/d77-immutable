@@ -1221,7 +1221,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      corre a `20261102.1` (`IMAGE_VERSION` no `/etc/os-release`, Daniel).
    - **Esperado, não é erro:** enquanto o slot inativo está a ser substituído, o GRUB só mostra o slot em
      uso e o "factory": o manifesto do outro slot é apagado no início do download e só volta no fim. No
-     Librebox, depois da falha das 19:02, o segundo slot desapareceu do menu por isso.
+     Librebox, depois da falha das 19:02, o segundo slot desapareceu do menu por isso; voltou depois de
+     confirmada a `20261102.1` (Daniel, 02/11/2026).
 
 ## O que se aproveita do d77void
 
