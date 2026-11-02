@@ -1217,6 +1217,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      testes apanharam um erro pelo caminho: o ciclo de fundo, morto logo ao nascer, corria o `trap` de
      saída herdado e apagava a pasta de trabalho; o `trap` passou a só atuar no processo que o criou.
      Falta: um build real e o download numa máquina.
+   - **Resultado (02/11/2026):** o download recomeçado às 19:32 terminou, e depois do reinício o Librebox
+     corre a `20261102.1` (`IMAGE_VERSION` no `/etc/os-release`, Daniel).
    - **Esperado, não é erro:** enquanto o slot inativo está a ser substituído, o GRUB só mostra o slot em
      uso e o "factory": o manifesto do outro slot é apagado no início do download e só volta no fim. No
      Librebox, depois da falha das 19:02, o segundo slot desapareceu do menu por isso.
