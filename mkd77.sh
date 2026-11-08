@@ -36,6 +36,7 @@ usage() {
 	EOH
 }
 
+ORIG_ARGS=("$@")
 while getopts "b:d:R:hr:V" opt; do
 case $opt in
 	b) VARIANT="$OPTARG";;
@@ -48,6 +49,8 @@ case $opt in
 esac
 done
 shift $((OPTIND - 1))
+
+d77_guard_host_boot "$0" "${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}"
 
 if [ "$VARIANT" != plasma ]; then
 	echo "Unknown variant $VARIANT: this repository only builds plasma" >&2

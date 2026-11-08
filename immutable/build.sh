@@ -1,5 +1,30 @@
 # Helpers for mkd77.sh that only the immutable images need.
 
+# Keeps the build away from the host's boot files. mklive.sh installs memtest86+
+# into a helper root that has no /bin/sh, so XBPS runs the package's post-install
+# script on the host, and that script runs the host's grub-mkconfig on
+# /boot/grub/grub.cfg (os-prober included). Re-runs mkd77.sh in a private mount
+# namespace with an empty tmpfs over /boot: the script then finds no /boot/grub
+# and does nothing, and build mounts stay inside the namespace. Fails if the
+# host's grub.cfg changes anyway. Does not return, except inside the namespace.
+d77_guard_host_boot() { # <mkd77.sh> <its arguments...>
+	[ -z "${D77_BUILD_NS:-}" ] || return 0
+	if [ "$(id -u)" -ne 0 ]; then
+		echo "$PROGNAME: must be run as root" >&2
+		exit 1
+	fi
+	local grubcfg=${D77_HOST_GRUBCFG:-/boot/grub/grub.cfg} before rc=0
+	before=$(stat -c '%Y %s' "$grubcfg" 2>/dev/null || echo absent)
+	# shellcheck disable=SC2016 # expanded by the inner sh, not here
+	D77_BUILD_NS=1 unshare --mount --propagation private -- \
+		sh -c 'mount -t tmpfs -o mode=0755,size=16m tmpfs /boot && exec "$0" "$@"' "$@" || rc=$?
+	if [ "$(stat -c '%Y %s' "$grubcfg" 2>/dev/null || echo absent)" != "$before" ]; then
+		echo "$PROGNAME: ERROR: the host's $grubcfg changed during the build" >&2
+		rc=1
+	fi
+	exit "$rc"
+}
+
 # Appends the image identity d77-update reads to the os-release that
 # _include_identity installed: IMAGE_ID names the variant and IMAGE_VERSION
 # the release, AAAAMMDD.N. N=0 marks a build that is never published (the

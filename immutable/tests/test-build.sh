@@ -19,6 +19,24 @@ for bad in 20261103.01 2026110.1 20261103 x 20261103.1x; do
 	t_no "invalid release $bad refused" identity "$bad"
 done
 
+# d77_guard_host_boot: runs the build in a namespace and fails if grub.cfg changes.
+guard() { # <id -u> <what the fake unshare does>
+	local bin=$T_TMP/guard$RANDOM
+	mkdir -p "$bin"
+	printf '#!/bin/sh\necho %s\n' "$1" >"$bin/id"
+	printf '#!/bin/sh\necho "ns=$D77_BUILD_NS args=$*"\n%s\n' "$2" >"$bin/unshare"
+	chmod +x "$bin/id" "$bin/unshare"
+	echo before >"$T_TMP/grub.cfg"
+	touch -d '2026-01-01' "$T_TMP/grub.cfg"
+	PATH=$bin:$PATH D77_HOST_GRUBCFG=$T_TMP/grub.cfg d77_guard_host_boot ./mkd77.sh -b plasma
+}
+t_ok "guard: already in the namespace, carries on" env D77_BUILD_NS=1 bash -c ". '$REPO/immutable/build.sh'; d77_guard_host_boot x"
+t_no "guard: refuses without root" guard 1000 'exit 0'
+t_ok "guard: a clean build passes" guard 0 'exit 0'
+t_no "guard: a failed build fails" guard 0 'exit 3'
+t_no "guard: a changed grub.cfg fails" guard 0 "echo changed >'$T_TMP/grub.cfg'"
+t_eq "guard: re-runs mkd77.sh with its arguments" 1 "$(guard 0 'exit 0' | grep -c 'ns=1 .*./mkd77.sh -b plasma')"
+
 cd "$T_TMP" && mkdir -p immutable/accounts/x86_64/plasma
 t_eq "no seed, no directory" "" "$(d77_accounts_dir x86_64 plasma)"
 echo 'root:x:0:0::/root:/bin/sh' >immutable/accounts/x86_64/plasma/passwd

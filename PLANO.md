@@ -1226,6 +1226,13 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      Librebox, depois da falha das 19:02, o segundo slot desapareceu do menu por isso; voltou depois de
      confirmada a `20261102.1` (Daniel, 02/11/2026).
 
+15. **O build reescrevia o `grub.cfg` do computador que o corre (08/11/2026).** Encontrado no d77orphaned, que herda o mesmo `mklive.sh`.
+   - **Causa:** o `mklive.sh` instala o `memtest86+` numa pasta auxiliar sem `/bin/sh`. Sem shell não há `chroot`, por isso o XBPS corre no próprio computador o script de pós-instalação desse pacote, e esse script corre `grub-mkconfig -o /boot/grub/grub.cfg` (com `os-prober`). Vem do void-mklive. Reproduzido numa VM do d77orphaned com um `grub-mkconfig` falso.
+   - **O que acontecia:** o `grub.cfg` era regenerado com o que já há no computador, igual a um `update-grub`, por isso nunca se notou. Só perde quem tenha editado o ficheiro à mão.
+   - **Correção:** `d77_guard_host_boot` (`immutable/build.sh`) corre o `mkd77.sh` num namespace de montagem privado com um `tmpfs` vazio em `/boot`: o script não encontra `/boot/grub` e não faz nada. O build falha se o `grub.cfg` mudar na mesma.
+   - **Como se confirma:** `immutable/tests/test-build.sh` (6 verificações novas, `check.sh` passa) e um build real de 08/11/2026 (`d77void-live-x86_64-20261108-plasma.iso`, versão `.0`, não publicada): `grub.cfg` do Acer igual e nenhum "Generating grub" no log.
+   - **Por testar:** o build no GitHub Actions (`weekly.yml`), que corre num contentor privilegiado; o `unshare` tem de funcionar lá. A verificação acontece na próxima versão semanal. A ISO construída não foi arrancada: a alteração só muda onde o build corre, não o conteúdo da imagem.
+
 ## O que se aproveita do d77void
 
 - **Tal como está:** lógica de variantes do `mkd77.sh` (listas de pacotes, `include_*`, serviços); skel do plasma; `common/`; tema do GRUB, SDDM e plymouth; `mklive.sh` e módulo dracut `vmklive` para a ISO live.
