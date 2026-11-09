@@ -881,8 +881,8 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    máquinas reais.
    **Resultados até 09/11/2026:** o pedido do cron-job.org às 03:18 UTC publicou
    todas as segundas (`20261026.1`, `20261102.1`, `20261109.1`, a de 09/11
-   pronta às 04:07 de Lisboa); as corridas agendadas chegaram entre 6 e 20
-   horas depois e pararam todas com "SKIPPED". A `20261109.1` entrou no NV41,
+   pronta às 04:07 de Lisboa); as corridas agendadas chegaram com 5 a 8 horas
+   de atraso e pararam todas com "SKIPPED". A `20261109.1` entrou no NV41,
    no Librebox e no T480s sem problemas (Daniel, 09/11/2026).
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
