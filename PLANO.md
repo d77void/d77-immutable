@@ -879,6 +879,11 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    **Resultado (22/10/2026):** o NV41, o Librebox e o T480s atualizaram para
    a `20261019.1` sem problemas (Daniel): a chave do GitHub é aceite nas
    máquinas reais.
+   **Resultados até 09/11/2026:** o pedido do cron-job.org às 03:18 UTC publicou
+   todas as segundas (`20261026.1`, `20261102.1`, `20261109.1`, a de 09/11
+   pronta às 04:07 de Lisboa); as corridas agendadas chegaram entre 6 e 20
+   horas depois e pararam todas com "SKIPPED". A `20261109.1` entrou no NV41,
+   no Librebox e no T480s sem problemas (Daniel, 09/11/2026).
 
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
@@ -1232,6 +1237,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    - **Correção:** `d77_guard_host_boot` (`immutable/build.sh`) corre o `mkd77.sh` num namespace de montagem privado com um `tmpfs` vazio em `/boot`: o script não encontra `/boot/grub` e não faz nada. O build falha se o `grub.cfg` mudar na mesma.
    - **Como se confirma:** `immutable/tests/test-build.sh` (6 verificações novas, `check.sh` passa) e um build real de 08/11/2026 (`d77void-live-x86_64-20261108-plasma.iso`, versão `.0`, não publicada): `grub.cfg` do Acer igual e nenhum "Generating grub" no log.
    - **Por testar:** o build no GitHub Actions (`weekly.yml`), que corre num contentor privilegiado; o `unshare` tem de funcionar lá. A verificação acontece na próxima versão semanal. A ISO construída não foi arrancada: a alteração só muda onde o build corre, não o conteúdo da imagem.
+   - **Confirmado (09/11/2026):** a versão semanal `20261109.1`, construída no GitHub Actions com esta correção, passou tudo (o `unshare` funciona no contentor; se falhasse, o build falhava) e arrancou nas três máquinas do Daniel.
 
 ## O que se aproveita do d77void
 
