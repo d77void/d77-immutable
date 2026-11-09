@@ -1214,7 +1214,7 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      `d77-update`, como esperado sem download a correr. O Daniel prefere confirmar no próximo download
      real (a linha `d77-update` com `block`, e `loginctl suspend` recusado).
      **Confirmado (09/11/2026):** durante o download da `20261109.1` o Librebox não suspendeu (Daniel).
-     O inibidor funciona; o reinício forçado de 02/11 não foi uma suspensão durante o download.
+     O inibidor funciona.
    - **Feito (02/11/2026), para os cortes de energia:** durante o download, de 10 em 10 s, o `d77-update`
      força o `.part` para o disco e anota em `<part>.ok` quantos bytes estão garantidamente gravados. Ao
      retomar, corta o `.part` até esse ponto (regista "dropping N MiB not known to be on disk"); sem
