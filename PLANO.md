@@ -969,9 +969,14 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   (commit `b38242b`, build de 37 min, `vm-failure-tests` de 20 min, contra os ~12 min dos três casos antigos):
   `PASS check`, `PASS build`, `PASS check-build`, `PASS vm-failure-tests`, `Not published (-n)`. O script só
   sai com sucesso se todas as verificações dos quatro casos passarem; as linhas de cada verificação e o
-  `delta-test.log` (os tempos de cada fase no guest) estão só no artefacto `weekly-logs`, que esta sessão não
-  consegue descarregar, por isso o tempo do caso 4 ainda não foi lido (a diferença de ~8 min nos testes de VM
-  é compatível com a espera de 30 s, a reconstrução e o arranque extra). A primeira corrida (`28b2c11`) tinha
+  `delta-test.log` estão no artefacto `weekly-logs`, que esta sessão não consegue descarregar; o Daniel colou
+  o `vm-failure-tests.log`: **o caso 4 passou as 8 verificações** (o `d77-update` da VM terminou com
+  `staged 20261112.2`, "delta from 20200101.1" e "rebuilding the image", `exit=0`; a imagem do slot A igual à
+  publicada, manifesto escrito, `d77_try=A`, o slot A reconstruído arrancou e o boot-ok confirmou-o). **Tempo
+  dentro da VM (KVM, disco virtio): 38 s** entre o início do `stage` e o fim (reconstruir, confirmar o
+  SHA-256 de 2714 MiB, montar, tirar o kernel, gravar), com o delta lido do disco; é a medida mais próxima de
+  uma máquina real que temos até ao T480s. A linha do registo diz "0 MiB instead of 2714 MiB" porque o delta
+  deste caso tem poucos bytes (duas imagens iguais). A primeira corrida (`28b2c11`) tinha
   falhado antes, no build, por um timeout do SourceForge; a segunda já levava a repetição do build, que não
   chegou a ser precisa (não há linha `RETRY` no resumo). Passou ao `main` com o aval do Daniel.
 - **Tempos do serviço (decisão do Daniel, 12/11/2026):** a primeira verificação passa de 10 para **3 minutos**
