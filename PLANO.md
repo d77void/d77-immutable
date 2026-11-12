@@ -956,7 +956,7 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   do SourceForge funciona). Os 3 manifestos públicos continuam a ser aceites pelo formato (`deltas: []` nos
   antigos). Por ver: a primeira atualização por delta numa máquina real (a `20261116.1`, depois de as máquinas
   passarem à `20261112.1` com o empurrão do problema 16).
-- **Caso 4 do `vm-failure-tests.sh` (12/11/2026, escrito, ainda não corrido numa VM):** o `d77-update` da
+- **Caso 4 do `vm-failure-tests.sh` (12/11/2026):** o `d77-update` da
   própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
   local, na partição d77 (`file://`, chave de teste, que só esse serviço aceita); a imagem diz ser de uma versão
   antiga (`20200101.1`) e o servidor não tem `root.sqfs`, só um delta a partir dela: se o delta não for usado,
@@ -965,9 +965,15 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   montagens, troca de slot), não o tamanho. Corre depois do caso 3, por isso também repara o slot A que o
   caso 3 deixou estragado. Peças em `immutable/tools/vm-delta-case.sh`; `immutable/tests/test-vmdelta.sh` corre
   o servidor e o lado da máquina com o `d77-update` verdadeiro numa imagem pequena (20 verificações, sem VM).
-  **Por validar:** numa VM com uma ISO real (o `weekly.yml` sem "publish" faz isso; ou `sudo
-  immutable/tools/vm-failure-tests.sh <iso>` no Acer). Enquanto não passar, não vai para o `main`: um erro
-  no caso bloquearia a publicação de segunda-feira.
+  **Validado numa VM com uma ISO real (12/11/2026):** a corrida do GitHub sem "publish", a partir do ramo
+  (commit `b38242b`, build de 37 min, `vm-failure-tests` de 20 min, contra os ~12 min dos três casos antigos):
+  `PASS check`, `PASS build`, `PASS check-build`, `PASS vm-failure-tests`, `Not published (-n)`. O script só
+  sai com sucesso se todas as verificações dos quatro casos passarem; as linhas de cada verificação e o
+  `delta-test.log` (os tempos de cada fase no guest) estão só no artefacto `weekly-logs`, que esta sessão não
+  consegue descarregar, por isso o tempo do caso 4 ainda não foi lido (a diferença de ~8 min nos testes de VM
+  é compatível com a espera de 30 s, a reconstrução e o arranque extra). A primeira corrida (`28b2c11`) tinha
+  falhado antes, no build, por um timeout do SourceForge; a segunda já levava a repetição do build, que não
+  chegou a ser precisa (não há linha `RETRY` no resumo). Passou ao `main` com o aval do Daniel.
 - **Tempos do serviço (decisão do Daniel, 12/11/2026):** a primeira verificação passa de 10 para **3 minutos**
   depois do arranque e o recomeço depois de uma falha de 30 para **10 minutos** (`sv/d77-update/run`; o intervalo
   normal de 6 horas fica). Os 10 minutos nunca tiveram uma razão medida: o comentário dizia só "esperar que a
