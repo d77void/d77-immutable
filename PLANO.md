@@ -977,7 +977,18 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   do tempo até ao aviso "Update ready". Testado só no `check.sh` (o texto do serviço); por ver numa máquina real
   (registo do `d77-update`: a primeira linha deve aparecer ~3 min depois do arranque). Chega às máquinas com a
   primeira versão que o traga e se veja na atualização seguinte.
-- **Para o portátil que fica meses parado:** descarrega a imagem inteira, como sempre. Um delta a partir de
+- **Corrida sem "publish" do caso 4 falhou no build (12/11/2026, 13:58 UTC):** o `build.log` termina com
+  `failed to download calamares-3.4.3_1 signature from …/d77void-repo: Connection timed out` e
+  `Failed to install live-only packages`: o SourceForge deixou a ligação expirar a meio da instalação dos
+  pacotes da camada live, e o `xbps` não repete. Não era do código (o mesmo código tinha construído a
+  `20261112.1` de manhã). **Correção (decisão do Daniel, 12/11/2026):** o `weekly-release.sh` repete o
+  **build** uma só vez, ao fim de 60 s, quando o fim do log mostra um erro de rede (timeout, ligação reposta,
+  DNS, rede inalcançável, ligação recusada); o primeiro log fica em `build-1.log` e o resumo diz `RETRY build:
+  network error (…)` e depois `PASS  build (second try)`. Nenhum outro passo repete, e um erro que não seja de
+  rede falha logo, como antes. 23 verificações novas em `test-weekly.sh` (o fim do log, o que não conta, uma
+  só repetição, o log da primeira tentativa). **Por ver num build real:** a segunda tentativa começa na mesma
+  pasta de trabalho; se sobrar estado da primeira, falha e o resumo diz FAIL como hoje.
+ descarrega a imagem inteira, como sempre. Um delta a partir de
   uma versão mais antiga (por exemplo de há um mês) é possível, mas obriga a guardar essa imagem; por decidir.
 - **Limites da medição:** três semanas calmas (sem Qt, KDE ou mesa novos); numa semana dessas o delta será
   bem maior, por medir. Aplicar o delta num disco lento (HDD, SSD por USB) não foi medido. Quem ficar mais de

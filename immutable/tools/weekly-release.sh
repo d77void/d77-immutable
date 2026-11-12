@@ -76,6 +76,44 @@ delta_summary() {
 	fi
 }
 
+# network_failure <log>: 0 when the end of the log says a download failed for
+# a network reason (a timeout, a reset, no DNS), and prints that line. The
+# build fetches packages from SourceForge, which drops connections now and
+# then (12/11/2026: "failed to download calamares signature ... Connection
+# timed out" stopped a build after 22 minutes); xbps does not try again. Only
+# the last lines count, so an early harmless error does not.
+network_failure() {
+	tail -n 60 "$1" | grep -m 1 -i -E 'connection timed out|connection reset|operation timed out|could not resolve|temporary failure in name resolution|network is unreachable|connection refused|unexpected eof'
+}
+
+# say <text>: to the screen and to the summary ($summary, set by main).
+say() { echo "$*" | tee -a "$summary"; }
+
+# run <name> <command...>: logs to $out/<name>.log, PASS or FAIL line,
+# stops everything on FAIL. With D77_NET_RETRY=1 in front, a step that
+# failed for a network reason (network_failure) is tried once more after
+# D77_RETRY_DELAY seconds (default 60); the first log is kept as
+# <name>-1.log and the summary says so.
+run() {
+	local name=$1 line; shift
+	if "$@" >"$out/$name.log" 2>&1; then
+		say "PASS  $name"
+		return 0
+	fi
+	if [ -n "${D77_NET_RETRY:-}" ] && line=$(network_failure "$out/$name.log"); then
+		say "RETRY $name: network error ($line), trying again in ${D77_RETRY_DELAY:-60} s"
+		mv "$out/$name.log" "$out/$name-1.log"
+		sleep "${D77_RETRY_DELAY:-60}"
+		if "$@" >"$out/$name.log" 2>&1; then
+			say "PASS  $name (second try)"
+			return 0
+		fi
+	fi
+	say "FAIL  $name (see $out/$name.log)"
+	say "STOPPED: $version was not published."
+	exit 1
+}
+
 main() {
 	local publish=1 date version out iso summary published
 	[ "${1:-}" = -n ] && publish=0
@@ -95,24 +133,10 @@ main() {
 	iso=$REPO/d77void-live-x86_64-$date-plasma.iso
 	: >"$summary"
 
-	say() { echo "$*" | tee -a "$summary"; }
-	# run <name> <command...>: logs to $out/<name>.log, PASS or FAIL line,
-	# stops everything on FAIL.
-	run() {
-		local name=$1; shift
-		if "$@" >"$out/$name.log" 2>&1; then
-			say "PASS  $name"
-		else
-			say "FAIL  $name (see $out/$name.log)"
-			say "STOPPED: $version was not published."
-			exit 1
-		fi
-	}
-
 	say "Weekly release $version ($(date '+%Y-%m-%d %H:%M'))"
 	[ "$publish" -eq 0 ] || [ -s "$KEY" ] || { say "FAIL  no update key at $KEY"; exit 1; }
 	run check immutable/tools/check.sh
-	run build sudo ./mkd77.sh -d "$date" -R "$version" -r "$D77REPO" -b plasma -- -T d77void
+	D77_NET_RETRY=1 run build sudo ./mkd77.sh -d "$date" -R "$version" -r "$D77REPO" -b plasma -- -T d77void
 	run check-build immutable/tools/check-update-build.sh "$iso" "$version" "immutable/accounts/$CHANNEL"
 	run vm-failure-tests sudo immutable/tools/vm-failure-tests.sh "$iso"
 	if [ "$publish" -eq 0 ]; then
