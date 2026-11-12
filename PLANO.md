@@ -1379,6 +1379,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
      responde nada: repete-se o comando. Se disser "another d77-update is running", espera-se uns minutos.
      A imagem é verificada pelo SHA-256 assinado como sempre; o comando só diz ao script que o ficheiro
      está todo no disco. Experimentado com o script da `20261109.1` no contentor: `staged`.
+   - **Confirmado numa máquina real (12/11/2026, T480s, Daniel):** a `20261112.1` foi descarregada, não
+     apareceu o aviso "Update ready" e foi preciso o comando do empurrão para a instalar. É o comportamento
+     descrito acima, por isso o erro era o do script e não do aviso do Plasma. A partir da `20261112.1` a
+     máquina já tem o `d77-update` corrigido.
    - **A versão seguinte tem de levar a correção** (tem de estar no `main` antes da versão semanal), senão
      repete-se o mesmo na semana a seguir.
 
