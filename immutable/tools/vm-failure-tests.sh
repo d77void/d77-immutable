@@ -11,17 +11,23 @@
 #      refreshes a grub.cfg written by an older version;
 #   2. an update whose initramfs is broken does not boot; after a reset, as a
 #      person would do, the machine is back on the confirmed slot by itself;
-#   3. the same with a broken image (root.sqfs).
-# Takes about 15 minutes. Needs qemu-system-x86_64 with KVM, python3 and the
+#   3. the same with a broken image (root.sqfs);
+#   4. an update offered as a delta only (vm-delta-case.sh): the image's own
+#      d77-update, inside the VM, rebuilds the broken slot from the running
+#      one, and the rebuilt slot is booted once and confirmed.
+# Takes about 20 minutes. Needs qemu-system-x86_64 with KVM, python3 and the
 # edk2 firmware in /usr/share/qemu.
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd -P)
+# shellcheck source=immutable/tools/vm-delta-case.sh
+. "$REPO/immutable/tools/vm-delta-case.sh"
 WORK=$REPO/build/vm-failure
 DISK=$REPO/build/slotdisk.raw
 CODE=/usr/share/qemu/edk2-x86_64-code.fd
 VARS=/usr/share/qemu/edk2-i386-vars.fd
 BOOT_SECONDS=150    # boot, SDDM, and boot-ok's 15 s with margin
 HANG_SECONDS=90     # a broken boot is stuck by then
+DELTA_SECONDS=330   # boot, 30 s wait, a 2.7 GB image rebuilt and verified (virtio disk)
 FAILED=0
 
 pass() { echo "PASS  $*"; }
@@ -158,7 +164,35 @@ main() {
 	attach || exit 1
 	check "back on slot B, still the confirmed slot" test "$(env_list)" = "d77_slot=B "
 	check "d77-boot-ok saw the failed trial" grep -q 'slot A failed its trial' <<<"$(bootok_log)"
-	# Slot A is left broken on the throwaway test disk.
+	# Slot A is left broken on the throwaway test disk; case 4 repairs it.
+	detach
+
+	step "4. An update offered as a delta is rebuilt in the VM and confirmed"
+	attach || exit 1
+	local dver dsha
+	dver=$(delta_server_build "$WORK/d77/slots/B/root.sqfs" "$WORK/d77/testsrv" "$WORK/deltakeys") ||
+		{ fail "could not build the test server for the delta case"; detach; exit 1; }
+	dsha=$(jq -r .files.root.sha256 "$WORK/d77/testsrv/x86_64/plasma/$dver/manifest.json")
+	delta_guest_install "$WORK/d77"
+	rm -f "$WORK/d77/delta-test.log"
+	bootok_clear
+	detach
+	vm "$DELTA_SECONDS"
+	attach || exit 1
+	sed 's/^/      /' "$WORK/d77/delta-test.log" 2>/dev/null
+	check "the VM's d77-update staged the update" grep -q "^staged $dver\$" "$WORK/d77/delta-test.log"
+	check "through the delta, not the whole image" grep -q "delta from $DELTA_FROM" "$WORK/d77/delta-test.log"
+	check "and exited cleanly" grep -qx 'exit=0' "$WORK/d77/delta-test.log"
+	check "the rebuilt image is the published one" test "$(sha256sum "$WORK/d77/slots/A/root.sqfs" | cut -d' ' -f1)" = "$dsha"
+	check "its manifest is written, so GRUB offers the slot" test -s "$WORK/d77/slots/A/manifest.json"
+	check "GRUB is asked to try it once" test "$(env_list)" = "d77_slot=B d77_try=A "
+	delta_guest_remove "$WORK/d77"
+	bootok_clear
+	detach
+	vm "$BOOT_SECONDS"
+	attach || exit 1
+	check "the rebuilt slot A boots and is confirmed" test "$(env_list)" = "d77_slot=A "
+	check "d77-boot-ok confirmed it" grep -q 'slot A confirmed' <<<"$(bootok_log)"
 	detach
 
 	echo

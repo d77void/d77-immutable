@@ -956,6 +956,18 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   do SourceForge funciona). Os 3 manifestos públicos continuam a ser aceites pelo formato (`deltas: []` nos
   antigos). Por ver: a primeira atualização por delta numa máquina real (a `20261116.1`, depois de as máquinas
   passarem à `20261112.1` com o empurrão do problema 16).
+- **Caso 4 do `vm-failure-tests.sh` (12/11/2026, escrito, ainda não corrido numa VM):** o `d77-update` da
+  própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
+  local, na partição d77 (`file://`, chave de teste, que só esse serviço aceita); a imagem diz ser de uma versão
+  antiga (`20200101.1`) e o servidor não tem `root.sqfs`, só um delta a partir dela: se o delta não for usado,
+  o caso falha. O delta é entre duas imagens iguais (a do slot em uso), por isso é minúsculo e o caso é rápido
+  (+5 min no total); o que prova é a integração na imagem real (o `d77-update` e o `xdelta3` que lá estão,
+  montagens, troca de slot), não o tamanho. Corre depois do caso 3, por isso também repara o slot A que o
+  caso 3 deixou estragado. Peças em `immutable/tools/vm-delta-case.sh`; `immutable/tests/test-vmdelta.sh` corre
+  o servidor e o lado da máquina com o `d77-update` verdadeiro numa imagem pequena (20 verificações, sem VM).
+  **Por validar:** numa VM com uma ISO real (o `weekly.yml` sem "publish" faz isso; ou `sudo
+  immutable/tools/vm-failure-tests.sh <iso>` no Acer). Enquanto não passar, não vai para o `main`: um erro
+  no caso bloquearia a publicação de segunda-feira.
 - **Para o portátil que fica meses parado:** descarrega a imagem inteira, como sempre. Um delta a partir de
   uma versão mais antiga (por exemplo de há um mês) é possível, mas obriga a guardar essa imagem; por decidir.
 - **Limites da medição:** três semanas calmas (sem Qt, KDE ou mesa novos); numa semana dessas o delta será
