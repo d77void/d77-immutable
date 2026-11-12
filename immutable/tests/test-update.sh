@@ -134,8 +134,13 @@ fresh_disk() {
 # Output and errors; the "downloading" progress line is kept apart in
 # $T_TMP/stage.note so the results compare exactly.
 stage() {
-	local rc=0
-	(cmd_stage) 2>"$T_TMP/stage.err" || rc=$?
+	local rc
+	# Under the same "set -euo pipefail" as the installed script: a command
+	# whose failure is harmless must not end the update (20261109.1 died
+	# after every whole-image download, on the wait for a killed job).
+	# Not "(...) || rc=$?": bash ignores "set -e" in a command followed by ||.
+	(set -euo pipefail; cmd_stage) 2>"$T_TMP/stage.err"
+	rc=$?
 	grep -v '^d77-update: downloading ' "$T_TMP/stage.err"
 	grep '^d77-update: downloading ' "$T_TMP/stage.err" >"$T_TMP/stage.note"
 	return "$rc"

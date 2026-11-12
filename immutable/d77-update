@@ -352,8 +352,12 @@ cmd_stage() {
 		keep_durable "$part" </dev/null >/dev/null 2>&1 9>&- &
 		kd=$!
 		(fetch_big "$url/$channel/$version/root.sqfs" "$part") || rc=$?
-		kill "$kd" 2>/dev/null
-		wait "$kd" 2>/dev/null
+		# "|| true": the script runs under "set -e", and wait returns the
+		# status of the job just killed (143). Without it every whole-image
+		# download ended here, before being verified (the 20261109.1 image
+		# has that bug).
+		kill "$kd" 2>/dev/null || true
+		wait "$kd" 2>/dev/null || true
 		[ "$rc" -eq 0 ] || exit 1
 	fi
 	rm -f "$part.ok" "$part.ok.new"
