@@ -327,8 +327,9 @@ o **SteamOS** é o mais parecido connosco: imagens inteiras em slots A/B (RAUC),
   → marca boot-once no grubenv → notificação no Plasma ("Atualização pronta, reinicia").
 - **Arranque:** o serviço de boot-ok confirma que o sistema chegou ao SDDM; sem confirmação, o GRUB volta sozinho ao slot anterior.
 - **Apps:** o Flatpak atualiza-se à parte, a qualquer momento, sem esperar pela imagem; o notificador do Discover avisa.
-- **Depois de janeiro:** downloads com deltas. O casync no SourceForge é complicado (milhares de blocos pequenos);
-  alternativa mais simples: publicar um delta entre versões seguidas com `zstd --patch-from`. Medir o ganho numa SquashFS real antes de decidir.
+- ~~**Depois de janeiro:** downloads com deltas.~~ **Adiantado a 12/11/2026 (decisão do Daniel), com o `xdelta3`:**
+  ver "Deltas" mais abaixo. O casync no SourceForge é complicado (milhares de blocos pequenos) e o
+  `zstd --patch-from`, a alternativa que aqui estava, não aguenta ficheiros de 2,8 GB.
 
 #### Manifesto de atualização (decisão fechada, revista a 04/10/2026)
 
@@ -537,6 +538,13 @@ pequenos. Sem servidor, deltas nem contadores até à Technology Preview.
     instalação e limita o espaço ocupado, com ou sem camadas. A limpeza fica
     a cargo do `mkupdate.sh`, depois de o `latest.json` novo estar enviado.
 
+13. **Deltas (12/11/2026, decisão do Daniel; revê o "sem deltas" do princípio acima e o "um ficheiro por
+    versão" da decisão 1).** A imagem inteira continua a ser publicada e é sempre o recurso. Ao lado dela, só
+    na versão mais recente, ficam deltas `xdelta3` a partir das 2 versões anteriores, listados no manifesto
+    assinado (`deltas`, com `schema: 1`: os clientes antigos ignoram a lista). Quem está numa dessas versões
+    descarrega o delta e reconstrói a imagem; o que arranca é verificado pelo mesmo tamanho e SHA-256.
+    Pormenores em "Deltas".
+
 **Verificações rápidas (05/10/2026):** `immutable/tools/check.sh` corre o
 `shellcheck`, a verificação de sintaxe e os testes de `immutable/tests/` em
 segundos, sem build nem root, e o GitHub Actions corre-o em cada push. Os
@@ -557,7 +565,7 @@ mount-root` (que o Calamares e o `mkslotdisk.sh` chamam). O
 regista as chamadas e compara as montagens feitas na raiz, em UEFI e em Legacy
 BIOS. Se um deles mudar sem o outro, o teste falha e mostra a diferença.
 
-**Fica para depois de janeiro:** deltas, ostree, contador no GRUB, junção a
+**Fica para depois de janeiro:** ~~deltas~~ (feitos a 12/11/2026, decisão 13), ostree, contador no GRUB, junção a
 três vias do `/etc`, os três passos do health-checker, outras variantes além
 do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
 
@@ -885,11 +893,11 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    de atraso e pararam todas com "SKIPPED". A `20261109.1` entrou no NV41,
    no Librebox e no T480s sem problemas (Daniel, 09/11/2026).
 
-#### Deltas: medição em imagens publicadas (12/11/2026)
+#### Deltas (medição e implementação, 12/11/2026)
 
 Pergunta do Daniel: dá para descarregar menos em cada atualização sem mexer nos slots? Medido com as três
 versões publicadas (`20261026.1`, `20261102.1`, `20261109.1`, descarregadas do SourceForge e conferidas pelo
-SHA-256 dos manifestos), num contentor, sem build nem máquina real. **Nada foi implementado; fica por decidir.**
+SHA-256 dos manifestos), num contentor, sem build nem máquina real.
 
 - **A imagem nova é ~90% igual à anterior, byte a byte**, tal como o build a produz hoje (xz, blocos de
   128 KiB): 2452 de 2713 MiB da `20261109.1` existem na `20261102.1`. Não é preciso mudar o build.
@@ -904,17 +912,43 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real. **Nada foi 
 - **`zstd --patch-from` (a ideia registada acima) não serve:** recusa ficheiros de referência acima de 2 GB
   (testado, sai com erro) e pediria 2 GB de RAM na máquina. `casync`/`desync` não existem no Void; o `zsync`
   do Void (0.6.2) não fala HTTPS, que o SourceForge e o `d77-update` exigem.
-- **Proposta (por decidir pelo Daniel, porque "deltas" está em "Fica para depois de janeiro"):**
-  - Publicação: o `mkupdate.sh` gera, além da `root.sqfs` inteira, um delta a partir de cada uma das versões
-    ainda publicadas (as 2 anteriores), aplica-o para confirmar o SHA-256 e lista-os no manifesto assinado
-    (lista `deltas` ao lado de `files`; o `d77-update` de hoje aceita esse manifesto e ignora a lista,
-    verificado com o `check_manifest` atual). No GitHub Actions é preciso descarregar as 2 imagens anteriores
-    (~10 min a mais, 6 GB de disco dos 33 GB livres). No SourceForge: ~0,6 GB a mais por versão.
-  - Máquina: o `d77-update stage`, se houver delta a partir da versão em uso, descarrega-o (mesmo código de
-    retoma), reconstrói a `root.sqfs` nova no slot inativo lendo a do slot em uso (nunca escreve nela) e segue
-    o caminho de hoje: tamanho e SHA-256 do manifesto assinado, kernel e initramfs, manifesto, `d77_try`. Se
-    faltar o delta ou algo falhar, descarrega a imagem inteira como hoje. O `xdelta3` entra na imagem.
-  - Não muda: slots, GRUB, boot-ok, arranque, instalador, rollback, formato da imagem.
+- **Decisão do Daniel (12/11/2026): fazer já**, antes de janeiro, com uma condição: sem um extra grande no
+  SourceForge. Por isso os deltas ficam **só na versão mais recente** (as máquinas só atualizam para essa): o
+  extra é fixo, 2 deltas, ~0,6 GB no total, e não cresce com as versões guardadas.
+- **Feito (12/11/2026):**
+  - Publicação (`mkupdate.sh`, opção `-D`, por omissão 2): para cada uma das 2 versões anteriores publicadas,
+    vai buscar a imagem (à pasta `release-updates/` ou, se lá não estiver, ao SourceForge por `rsync`),
+    confere-a pelo SHA-256 do manifesto dela, gera `delta-<versão>.xd3`, aplica-o para confirmar que dá a
+    imagem nova e lista-o no manifesto assinado (`deltas`: `from`, `name`, `size`, `sha256`). Um delta que
+    não se consiga fazer, que não reconstrua a imagem ou que passe de metade dela fica de fora com um aviso:
+    a versão é publicada na mesma. Depois de publicar, apaga os deltas das versões anteriores (no servidor
+    e em `release-updates/`). O resumo semanal ganha uma linha: `PASS  deltas from …` ou `WARN  no deltas`.
+  - Máquina (`d77-update stage`): se o manifesto listar um delta a partir da versão em uso e não houver já um
+    download da imagem inteira a meio, descarrega o delta (mesma retoma), reconstrói a imagem nova no slot
+    inativo com o `xdelta3`, lendo a do slot em uso (nunca escreve nela), e confere tamanho e SHA-256 do
+    manifesto assinado. Daí em diante é o caminho de sempre. Delta que já não está no servidor, sem espaço,
+    estragado ou que dê outra imagem: descarrega a imagem inteira, na mesma corrida; um delta que falhou
+    fica marcado (`delta.<versão>.failed`) para não ser tentado outra vez.
+  - Imagem: entra o `xdelta3` (`mkd77.sh`); o `check-update-build.sh` falha se faltar.
+  - Não muda: slots, GRUB, boot-ok, arranque, instalador, rollback, formato da imagem, `schema: 1`.
+- **Testado (12/11/2026):** `check.sh` com 69 verificações novas (delta publicado, listado e exato; atualização
+  por delta; retoma; máquina sem delta; download inteiro já a meio; imagem em uso diferente da publicada; delta
+  desaparecido, estragado; delta e imagem estragados, nada fica para arrancar; 2 versões atrás; deltas antigos
+  apagados; imagem anterior estragada na publicação). **À escala real, num contentor,** com a `20261102.1` e a
+  `20261109.1` publicadas: o `mkupdate.sh` gerou o delta de 255 MiB (62 s ao todo) e o `d77-update stage`
+  reconstruiu no slot B a `20261109.1` igual byte a byte (9 s, com o delta lido do disco), sem tocar no slot A.
+  Repetido com o script tal e qual (root, `set -e`, montagem real da imagem): por delta e por imagem inteira,
+  os dois com o slot B igual à imagem publicada. Foi este ensaio que encontrou o problema 16.
+  O pedido de 1 byte que o cliente faz antes do delta foi experimentado no SourceForge real (206 para um
+  ficheiro que existe, 404 para um que não).
+- **Por testar:** um build real com o `xdelta3` na imagem; a publicação pelo GitHub Actions (ir buscar as 2
+  imagens anteriores ao SourceForge por `rsync`, ~6 GB; se falhar, a versão sai sem deltas e o resumo diz
+  `WARN`); a limpeza dos deltas antigos no `rsync` 3.1.4 do SourceForge (testada só com o `rsync` local);
+  uma atualização por delta numa máquina real, por rede. **Calendário natural:** a primeira versão semanal
+  com este código já publica deltas, que as máquinas (ainda com o `d77-update` antigo) ignoram, e é
+  descarregada inteira; a seguinte é a primeira que as três máquinas recebem por delta.
+- **Para o portátil que fica meses parado:** descarrega a imagem inteira, como sempre. Um delta a partir de
+  uma versão mais antiga (por exemplo de há um mês) é possível, mas obriga a guardar essa imagem; por decidir.
 - **Limites da medição:** três semanas calmas (sem Qt, KDE ou mesa novos); numa semana dessas o delta será
   bem maior, por medir. Aplicar o delta num disco lento (HDD, SSD por USB) não foi medido. Quem ficar mais de
   2 versões para trás descarrega a imagem inteira.
@@ -1095,7 +1129,8 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 4. **Tamanho das imagens:** a ISO imutável de 02/10 tem 3,0 GiB, portanto contar com imagens nessa ordem.
    Publicação no **SourceForge** (como o d77void), não no GitHub. Consequências: o `d77-update` descarrega
    por mirrors do SourceForge (seguir redirects, verificar checksum); cada atualização são ~3 GB de download;
-   e o disco precisa de espaço para dois slots (~6 GB) + `/state` + `/home`. Deltas ficam fora do âmbito.
+   e o disco precisa de espaço para dois slots (~6 GB) + `/state` + `/home`. ~~Deltas ficam fora do âmbito.~~
+   **12/11/2026:** com deltas, quem está até 2 versões atrás descarrega ~250–300 MiB (decisão 13).
 5. ~~**sshd desativado por omissão:** fica instalado, mas uma imagem para iniciantes (e a ISO live) não deve expor ssh.~~ → confirmado a 10/10/2026 na imagem `20261006`: `/etc/sv/sshd` existe mas não está em `runsvdir/default`.
 6. ~~**Menu do GRUB sem contagem visível**~~ → não é problema (05/10/2026): o menu espera 5 s antes de arrancar e o tema mostra essa contagem numa barra de progresso. O aspeto fica como está, por decisão do Daniel.
 7. **`chpasswd` do Void sem `--crypt-method`** vai pelo PAM e, num chroot, devolve sucesso sem escrever a password.
@@ -1276,6 +1311,35 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
    - **Como se confirma:** `immutable/tests/test-build.sh` (6 verificações novas, `check.sh` passa) e um build real de 08/11/2026 (`d77void-live-x86_64-20261108-plasma.iso`, versão `.0`, não publicada): `grub.cfg` do Acer igual e nenhum "Generating grub" no log.
    - **Por testar:** o build no GitHub Actions (`weekly.yml`), que corre num contentor privilegiado; o `unshare` tem de funcionar lá. A verificação acontece na próxima versão semanal. A ISO construída não foi arrancada: a alteração só muda onde o build corre, não o conteúdo da imagem.
    - **Confirmado (09/11/2026):** a versão semanal `20261109.1`, construída no GitHub Actions com esta correção, passou tudo (o `unshare` funciona no contentor; se falhasse, o build falhava) e arrancou nas três máquinas do Daniel.
+
+16. **A `20261109.1` não consegue instalar a atualização seguinte (encontrado a 12/11/2026).**
+   - **O que acontece:** o `d77-update` dessa versão descarrega a imagem inteira e termina logo a seguir
+     (saída 143), antes de a verificar e instalar. Trinta minutos depois retoma, descarrega o fim que faltava
+     e termina outra vez no mesmo ponto, sem parar. O sistema em uso não é afetado, mas a máquina nunca
+     chega a mostrar "Update ready".
+   - **Causa:** a correção de 02/11 (problema 14, `a6c156d`) pôs um ciclo de fundo a anotar o que já está
+     gravado; no fim do download o script mata esse ciclo e espera por ele (`wait`), que devolve 143, e o
+     script corre com `set -e`, que o termina aí. A `20261102.1` foi construída antes dessa correção e por
+     isso instalou a `20261109.1` sem problemas; a `20261109.1` é a primeira versão com o erro, e ainda não
+     teve de instalar nenhuma. Os testes não o apanhavam porque corriam as funções sem `set -e`, e os
+     testes em VM não fazem downloads.
+   - **Como se confirmou:** com o `d77-update` tirado da própria `20261109.1` publicada, num contentor, sobre
+     imagens reais: saída 143 depois do download, três vezes seguidas; o da `20261102.1`, no mesmo ensaio,
+     instala. Não foi visto numa máquina real (a próxima versão ainda não saiu).
+   - **Correção:** `|| true` nesses dois comandos. Os testes do `stage` passam a correr com o mesmo
+     `set -euo pipefail` do script instalado: sem a correção falham 36, com ela passam todos. O script
+     corrigido, corrido tal e qual (root, `set -e`, montagem real) sobre as imagens reais, instala pelos dois
+     caminhos (imagem inteira e delta).
+   - **As máquinas na `20261109.1` precisam de um empurrão à mão, uma vez** (o script com o erro está na
+     imagem em uso e só uma atualização o troca). Depois de o registo (`/var/log/d77-update/current`) mostrar
+     um download da versão nova:
+     `sudo sh -c 'p=$(ls /run/d77/disk/slots/*/root.sqfs.*.part) && stat -c %s "$p" >"$p.ok" && d77-update stage'`
+     Se responder `staged <versão>`, reinicia-se como sempre. Se o download ainda não tinha acabado, não
+     responde nada: repete-se o comando. Se disser "another d77-update is running", espera-se uns minutos.
+     A imagem é verificada pelo SHA-256 assinado como sempre; o comando só diz ao script que o ficheiro
+     está todo no disco. Experimentado com o script da `20261109.1` no contentor: `staged`.
+   - **A versão seguinte tem de levar a correção** (tem de estar no `main` antes da versão semanal), senão
+     repete-se o mesmo na semana a seguir.
 
 ## O que se aproveita do d77void
 

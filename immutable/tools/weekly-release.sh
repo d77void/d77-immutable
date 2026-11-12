@@ -10,7 +10,8 @@
 #   2. mkd77.sh -R <version>        build, version <today>.<N>
 #   3. check-update-build.sh        version, kernel, initramfs, accounts
 #   4. vm-failure-tests.sh          install, boot, confirm, fall back (QEMU)
-#   5. mkupdate.sh -u <SourceForge> sign and publish (skipped with -n)
+#   5. mkupdate.sh -u <SourceForge> sign and publish, with deltas from the
+#                                   two versions before (skipped with -n)
 #   6. d77-update check             the public address offers the new version
 # With D77_MIN_DAYS=<n> (GitHub Actions' scheduled runs) it does nothing
 # when the published version is less than <n> days old.
@@ -62,6 +63,19 @@ recent_release() {
 	[ "$(days_since "${1%%.*}" "$2")" -lt "$D77_MIN_DAYS" ]
 }
 
+# delta_summary <manifest.json>: one line for the summary saying which
+# versions can update to this one through a delta, and how big each is.
+# Without deltas the update still works: machines download the whole image.
+delta_summary() {
+	local list
+	list=$(jq -r '[.deltas[]? | "\(.from) (\(.size / 1048576 | floor) MiB)"] | join(", ")' "$1" 2>/dev/null)
+	if [ -n "$list" ]; then
+		echo "PASS  deltas from $list"
+	else
+		echo "WARN  no deltas: every machine downloads the whole image (see publish.log)"
+	fi
+}
+
 main() {
 	local publish=1 date version out iso summary published
 	[ "${1:-}" = -n ] && publish=0
@@ -106,6 +120,7 @@ main() {
 		exit 0
 	fi
 	run publish env RSYNC_RSH="ssh -o BatchMode=yes" immutable/tools/mkupdate.sh -k "$KEY" -u "$DEST" "$iso"
+	say "$(delta_summary "release-updates/$CHANNEL/$version/manifest.json")"
 	printf 'URL=%s\nCHANNEL=%s\nPOLICY=check\n' "$PUBLIC" "$CHANNEL" >"$out/public.conf"
 	printf 'IMAGE_ID="d77void-plasma"\nIMAGE_VERSION="%s.0"\n' "$date" >"$out/os-release"
 	run public-check bash -c "D77_CONF_SYS='$out/public.conf' D77_CONF_ETC=/nonexistent \

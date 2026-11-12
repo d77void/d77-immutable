@@ -27,6 +27,18 @@ t_eq "never prunes the version being published" \
 KEEP=3 VERSION=20261201.1
 t_eq "empty listing" "" "$(to_prune </dev/null)"
 
+# delta_bases: the newest $NDELTA versions older than the one being
+# published, whatever else is listed.
+VERSION=20261201.1 NDELTA=2
+t_eq "deltas from the two versions before" "$(printf '20261001.10\n20261102.1')" "$(delta_bases <<<"$list")"
+NDELTA=1
+t_eq "or only from the one before" 20261102.1 "$(delta_bases <<<"$list")"
+VERSION=20261001.2 NDELTA=2
+t_eq "never from a newer version or from itself" 20261001.1 "$(delta_bases <<<"$list")"
+VERSION=20261001.1
+t_eq "nothing older, no deltas" "" "$(delta_bases <<<"$list")"
+VERSION=20261201.1
+
 # osrel: reads a key without sourcing the file, with or without quotes.
 cat >"$T_TMP/os-release" <<'OS'
 NAME="d77void"

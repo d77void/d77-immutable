@@ -7,6 +7,7 @@
 #   - IMAGE_ID and IMAGE_VERSION in the image's os-release, and that the
 #     version is <version> when given;
 #   - a kernel and an initramfs in /boot;
+#   - xdelta3 in /usr/bin, which d77-update needs to update through deltas;
 #   - no passwd.new-* or group.new-* left in /etc by the account seed;
 #   - when a seed dir is given, that every account in it kept its UID/GID
 #     (new accounts are listed, not an error).
@@ -14,7 +15,7 @@
 
 set -u
 
-[ $# -ge 1 ] && [ $# -le 3 ] || { sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2; }
+[ $# -ge 1 ] && [ $# -le 3 ] || { sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 2; }
 ISO=$1 WANT=${2:-} SEED=${3:-}
 for tool in xorriso unsquashfs; do
 	command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 2; }
@@ -51,6 +52,9 @@ grep -q '^squashfs-root/etc/os-release$' "$WORK/list" && pass "/etc/os-release p
 grep -q '^squashfs-root/boot/vmlinuz-' "$WORK/list" && pass "kernel in /boot" || fail "no kernel in /boot"
 grep -q '^squashfs-root/boot/initramfs-.*\.img$' "$WORK/list" && pass "initramfs in /boot" ||
 	fail "no initramfs in /boot"
+
+grep -q '^squashfs-root/usr/bin/xdelta3$' "$WORK/list" && pass "xdelta3 in the image (delta updates)" ||
+	fail "no xdelta3 in the image: updates would always download the whole image"
 
 left=$(grep -E '^squashfs-root/etc/(passwd|group)\.new-' "$WORK/list")
 [ -z "$left" ] && pass "no passwd/group .new-* left" || fail "left in /etc: ${left//squashfs-root/}"

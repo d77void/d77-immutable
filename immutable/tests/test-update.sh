@@ -286,6 +286,154 @@ t_ok "for about 5 minutes (10 tries, 30 s apart)" grep -q -- '--retry 10 .*--ret
 curl --help all 2>/dev/null | grep -q -- '--retry-all-errors' &&
 	t_pass "this curl knows --retry-all-errors" || t_fail "this curl lacks --retry-all-errors"
 
+# Deltas: mkupdate.sh publishes them, d77-update uses them. Three versions
+# sharing a large file, as real images share most of their blocks.
+head -c 300000 /dev/urandom >"$T_TMP/big"
+mkiso() { # <version>: $T_TMP/d-<version>.iso
+	local r=$T_TMP/d-root-$1 i=$T_TMP/d-iso-$1
+	mkdir -p "$r/usr/lib" "$r/etc" "$r/boot" "$i/LiveOS"
+	printf 'NAME="d77void"\nIMAGE_ID="d77void-plasma"\nIMAGE_VERSION="%s"\n' "$1" >"$r/usr/lib/d77void-os-release"
+	printf 'root:x:0:0::/root:/bin/sh\n' >"$r/etc/passwd"
+	printf 'root:x:0:\n' >"$r/etc/group"
+	echo "k$1" >"$r/boot/vmlinuz-6.12.1_1"; echo "i$1" >"$r/boot/initramfs-6.12.1_1.img"
+	cp "$T_TMP/big" "$r/usr/lib/big"
+	mksquashfs "$r" "$i/LiveOS/squashfs.img" -quiet -noappend >/dev/null
+	xorriso -as mkisofs -quiet -o "$T_TMP/d-$1.iso" -V T "$i" 2>/dev/null
+}
+mkupdate() { "$T_TMP/repo/immutable/tools/mkupdate.sh" -k "$T_TMP/k.key" "$@" 2>&1; }
+if ! command -v xdelta3 >/dev/null; then
+	t_fail "xdelta3 is not installed (sudo xbps-install xdelta3)"
+	t_done
+fi
+for v in 20261110.1 20261117.1 20261124.1 20261201.1; do mkiso "$v"; done
+dch=$T_TMP/dpub/x86_64/plasma
+v1=$dch/20261110.1 v2=$dch/20261117.1 v3=$dch/20261124.1
+
+mkupdate -o "$T_TMP/dpub" "$T_TMP/d-20261110.1.iso" >/dev/null
+t_eq "a first version has no deltas" 0 "$(jq '.deltas | length' "$v1/manifest.json")"
+out=$(mkupdate -o "$T_TMP/dpub" "$T_TMP/d-20261117.1.iso")
+t_ok "the second version gets a delta from the first" test -s "$v2/delta-20261110.1.xd3"
+t_eq "listed in its manifest" "20261110.1 delta-20261110.1.xd3" "$(jq -r '.deltas[] | "\(.from) \(.name)"' "$v2/manifest.json")"
+t_eq "with its real size" "$(stat -c %s "$v2/delta-20261110.1.xd3")" "$(jq '.deltas[0].size' "$v2/manifest.json")"
+t_eq "and SHA-256" "$(sha256sum "$v2/delta-20261110.1.xd3" | cut -d' ' -f1)" "$(jq -r '.deltas[0].sha256' "$v2/manifest.json")"
+t_ok "the delta is much smaller than the image" test "$(($(stat -c %s "$v2/delta-20261110.1.xd3") * 4))" -lt "$(stat -c %s "$v2/root.sqfs")"
+t_ok "the delta rebuilds the published image exactly" cmp -s "$v2/root.sqfs" <(xdelta3 -d -c -s "$v1/root.sqfs" "$v2/delta-20261110.1.xd3")
+t_ok "a client without delta support still accepts the manifest" jq -e '.schema == 1 and (.files | keys) == ["root"]' "$v2/manifest.json"
+cp -r "$T_TMP/dpub" "$T_TMP/dpub2"   # two versions, the newest with its delta
+cp "$v1/root.sqfs" "$T_TMP/v1.sqfs"
+
+# The machine: running 20261110.1 from slot A, 20261117.1 published.
+delta_disk() { fresh_disk; cp "$T_TMP/v1.sqfs" "$D77_DISK/slots/A/root.sqfs"; }
+running() { printf 'IMAGE_ID="d77void-plasma"\nIMAGE_VERSION="%s"\n' "$1" >"$T_TMP/os-release"; }
+serve() { printf 'URL=file://%s\n' "$1" >"$D77_CONF_ETC"; }
+running 20261110.1
+t_eq "the delta listed for the running version" "delta-20261110.1.xd3" "$(manifest_delta "$v2/manifest.json" 20261110.1 | cut -d' ' -f1)"
+t_eq "no delta listed for another version" "" "$(manifest_delta "$v2/manifest.json" 20261101.1)"
+jq '.deltas[0].name = "../../../etc/passwd"' "$v2/manifest.json" >"$T_TMP/m.json"
+t_eq "a delta with another file name is ignored" "" "$(manifest_delta "$T_TMP/m.json" 20261110.1)"
+jq '.deltas[0].size = "big"' "$v2/manifest.json" >"$T_TMP/m.json"
+t_eq "a delta with a bad size is ignored" "" "$(manifest_delta "$T_TMP/m.json" 20261110.1)"
+jq '.deltas = "none"' "$v2/manifest.json" >"$T_TMP/m.json"
+t_eq "a deltas list that is not a list is ignored" "" "$(manifest_delta "$T_TMP/m.json" 20261110.1)"
+
+serve "$T_TMP/dpub2"; pub2=$T_TMP/dpub2/x86_64/plasma/20261117.1
+delta_disk
+t_eq "stage updates through the delta" "staged 20261117.1" "$(stage)"
+t_ok "the log says a delta is being downloaded" grep -q '^d77-update: downloading 20261117.1: delta from 20261110.1, ' "$T_TMP/stage.note"
+t_no "and the whole image is not" grep -qx 'd77-update: downloading 20261117.1: [0-9]* MiB' "$T_TMP/stage.note"
+t_ok "the rebuilt image is the published one" cmp -s "$v2/root.sqfs" "$B/root.sqfs"
+t_eq "kernel taken from the rebuilt image" k20261117.1 "$(cat "$B/vmlinuz" 2>/dev/null)"
+t_ok "manifest written to the slot" cmp -s "$pub2/manifest.json" "$B/manifest.json"
+t_eq "GRUB asked to try slot B once" "d77_slot=A d77_try=B " "$(genv_list)"
+t_eq "nothing of the delta is left in the slot" "" "$(cd "$B" && ls -- delta.* *.part 2>/dev/null)"
+t_ok "the running slot's image is untouched" cmp -s "$T_TMP/v1.sqfs" "$D77_DISK/slots/A/root.sqfs"
+
+delta_disk
+mkdir -p "$B"; head -c 1000 "$pub2/delta-20261110.1.xd3" >"$B/delta.20261117.1.part"; echo 1000 >"$B/delta.20261117.1.part.ok"
+echo stale >"$B/delta.20261103.1.part"
+t_eq "an interrupted delta download is resumed" "staged 20261117.1" "$(stage)"
+t_ok "from where it stopped" grep -q 'delta from 20261110.1, resuming at 0 of' "$T_TMP/stage.note"
+t_ok "and gives the published image" cmp -s "$v2/root.sqfs" "$B/root.sqfs"
+
+delta_disk
+running 20261101.1
+t_eq "a machine on a version with no delta downloads the whole image" "staged 20261117.1" "$(stage)"
+t_ok "as before" grep -qx 'd77-update: downloading 20261117.1: [0-9]* MiB' "$T_TMP/stage.note"
+t_ok "and gets the published image" cmp -s "$v2/root.sqfs" "$B/root.sqfs"
+running 20261110.1
+
+delta_disk
+mkdir -p "$B"; head -c 1000 "$pub2/root.sqfs" >"$B/root.sqfs.20261117.1.part"; echo 1000 >"$B/root.sqfs.20261117.1.part.ok"
+t_eq "a whole-image download already under way goes on" "staged 20261117.1" "$(stage)"
+t_no "without the delta" grep -q 'delta' "$T_TMP/stage.note"
+
+# Every way a delta can fail ends in the whole image, never in a bad slot.
+delta_disk; echo "not the published image" >"$D77_DISK/slots/A/root.sqfs"
+t_eq "a running image that is not the published one: whole image" "staged 20261117.1" "$(stage)"
+t_ok "said in the log" grep -q 'the delta did not give the published image' "$T_TMP/stage.note"
+t_ok "and the result is the published image" cmp -s "$v2/root.sqfs" "$B/root.sqfs"
+
+cp -r "$T_TMP/dpub2" "$T_TMP/dbad"; serve "$T_TMP/dbad"; bad=$T_TMP/dbad/x86_64/plasma/20261117.1
+rm "$bad/delta-20261110.1.xd3"
+delta_disk
+t_eq "a delta no longer on the server: whole image" "staged 20261117.1" "$(stage)"
+t_ok "said in the log" grep -q 'no delta from 20261110.1 on the server' "$T_TMP/stage.note"
+t_ok "and the result is the published image" cmp -s "$v2/root.sqfs" "$B/root.sqfs"
+
+cp "$pub2/delta-20261110.1.xd3" "$bad/"
+printf 'XXXX' | dd of="$bad/delta-20261110.1.xd3" bs=1 seek=200 conv=notrunc status=none
+delta_disk
+t_eq "a damaged delta: whole image, in the same run" "staged 20261117.1" "$(stage)"
+t_ok "said in the log" grep -q 'the delta arrived damaged' "$T_TMP/stage.note"
+t_ok "and the result is the published image" cmp -s "$v2/root.sqfs" "$B/root.sqfs"
+
+head -c 1000 "$pub2/root.sqfs" >"$bad/root.sqfs"
+delta_disk
+t_no "damaged delta and damaged image: nothing staged" stage
+t_no "no manifest, so the slot is not offered" test -e "$B/manifest.json"
+t_eq "GRUB not asked to try anything" "d77_slot=A " "$(genv_list)"
+t_ok "the failed delta is remembered" test -e "$B/delta.20261117.1.failed"
+cp "$pub2/delta-20261110.1.xd3" "$pub2/root.sqfs" "$bad/"
+t_eq "the next run goes straight to the whole image" "staged 20261117.1" "$(stage)"
+t_no "without trying the delta again" grep -q 'delta' "$T_TMP/stage.note"
+t_no "and the reminder is gone once staged" test -e "$B/delta.20261117.1.failed"
+
+# Publishing, continued: two deltas at most, only on the newest version.
+out=$(mkupdate -o "$T_TMP/dpub" "$T_TMP/d-20261124.1.iso")
+t_eq "the third version has deltas from the two before" "20261110.1 20261117.1 " "$(jq -r '.deltas[].from' "$v3/manifest.json" | tr '\n' ' ')"
+t_no "and the second version's delta is removed" test -e "$v2/delta-20261110.1.xd3"
+t_ok "but not its image" test -s "$v2/root.sqfs"
+out=$(mkupdate -D 0 -o "$T_TMP/dpub" "$T_TMP/d-20261201.1.iso")
+t_eq "-D 0 publishes no deltas" 0 "$(jq '.deltas | length' "$dch/20261201.1/manifest.json")"
+
+# With -u the older images come from the server when they are not here, and
+# the server keeps deltas only on the newest version.
+mkdir -p "$T_TMP/dsf"
+mkupdate -o "$T_TMP/o1" -u "$T_TMP/dsf" "$T_TMP/d-20261110.1.iso" >/dev/null
+mkupdate -o "$T_TMP/o1" -u "$T_TMP/dsf" "$T_TMP/d-20261117.1.iso" >/dev/null
+sf=$T_TMP/dsf/x86_64/plasma
+t_ok "the delta is uploaded with the version" test -s "$sf/20261117.1/delta-20261110.1.xd3"
+out=$(mkupdate -o "$T_TMP/o2" -u "$T_TMP/dsf" "$T_TMP/d-20261124.1.iso")
+t_eq "deltas made from images fetched from the server" "20261110.1 20261117.1 " "$(jq -r '.deltas[].from' "$sf/20261124.1/manifest.json" | tr '\n' ' ')"
+t_ok "both uploaded" test -s "$sf/20261124.1/delta-20261110.1.xd3" -a -s "$sf/20261124.1/delta-20261117.1.xd3"
+t_no "the older version's delta is removed from the server" test -e "$sf/20261117.1/delta-20261110.1.xd3"
+t_ok "and nothing else of it" test -s "$sf/20261117.1/root.sqfs" -a -s "$sf/20261117.1/manifest.json" -a -s "$sf/20261117.1/manifest.json.minisig"
+t_ok "the first version is untouched too" test -s "$sf/20261110.1/root.sqfs"
+serve "$T_TMP/dsf"; running 20261110.1
+delta_disk
+t_eq "a machine two versions behind updates through its delta" "staged 20261124.1" "$(stage)"
+t_ok "from its own version" grep -q 'delta from 20261110.1, ' "$T_TMP/stage.note"
+t_ok "to the published image" cmp -s "$sf/20261124.1/root.sqfs" "$B/root.sqfs"
+
+# An older image that is not what its manifest says gives no delta, and the
+# version is published all the same.
+echo "bit rot" >>"$T_TMP/o2/x86_64/plasma/20261124.1/root.sqfs"
+out=$(mkupdate -D 1 -o "$T_TMP/o2" -u "$T_TMP/dsf" "$T_TMP/d-20261201.1.iso")
+t_ok "a damaged older image gives a warning" grep -q 'WARNING: no delta from 20261124.1' <<<"$out"
+t_eq "and no delta" 0 "$(jq '.deltas | length' "$sf/20261201.1/manifest.json")"
+t_ok "but the version is published" grep -q '"version": "20261201.1"' "$sf/latest.json"
+running 20261101.1
+
 # Not an installed system.
 fresh_disk
 echo "BOOT_IMAGE=/boot/vmlinuz root=live:CDLABEL=x" >"$D77_CMDLINE"

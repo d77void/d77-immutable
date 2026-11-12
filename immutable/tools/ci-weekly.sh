@@ -18,7 +18,7 @@
 set -eu
 
 REPO=$(cd "$(dirname "$0")/../.." && pwd -P)
-PKGS="bash sudo git curl jq minisign rsync openssh xz squashfs-tools xorriso
+PKGS="bash sudo git curl jq minisign rsync openssh xz xdelta3 squashfs-tools xorriso
 grub grub-x86_64-efi grub-i386-efi gptfdisk dosfstools e2fsprogs util-linux
 eudev qemu-system-amd64 qemu-firmware python3 shellcheck"
 HOME_B=/home/builder

@@ -61,7 +61,8 @@ d77 partition (ext4)
 - Updates are whole images, signed with [minisign](https://jedisct1.github.io/minisign/)
   and published on SourceForge. The system looks for one 10 minutes after
   boot and then every 6 hours, downloads it to the slot that is not in use
-  (resuming if the connection drops) and asks you to restart.
+  (resuming if the connection drops) and asks you to restart. A machine one
+  or two versions behind downloads only a delta, about a tenth of the image.
 - The new version is tried once. If it reaches the login screen it becomes
   the normal one; if it does not, the next boot goes back to the previous
   version on its own and tells you so. The previous version also stays in the

@@ -94,7 +94,8 @@ se possa confirmar sem ler código.
   - `dracut/90d77-immutable/`: composição da raiz no arranque.
   - `build.sh`, `accounts.sh`, `accounts/`: versão na imagem e UIDs estáveis.
   - `keys/`: chave pública das atualizações.
-  - `tools/mkupdate.sh`: gera, assina e publica uma atualização.
+  - `tools/mkupdate.sh`: gera, assina e publica uma atualização, com deltas
+    (`xdelta3`) a partir das duas versões anteriores.
   - `tools/check-update-build.sh`, `tools/VALIDAR-PASSO1.md`: validação do
     lado do build das atualizações; `tools/validar-passo1.sh` corre o runbook
     sozinho (dois builds reais, sem ninguém presente).

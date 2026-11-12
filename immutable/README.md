@@ -220,7 +220,13 @@ fica em `build/weekly/<versão>/summary.txt`; `-n` faz tudo menos publicar.
   imagem, escreve o manifesto em último lugar, pede ao GRUB para a experimentar
   uma vez (`d77_try`) e deixa `/run/d77/update-ready`. Só o faz quando o slot
   em uso é o confirmado. O download retoma onde parou e, enquanto corre, a
-  máquina não adormece por inatividade.
+  máquina não adormece por inatividade. Se o manifesto listar um delta a
+  partir da versão em uso (`delta-<versão>.xd3`, feito pelo `mkupdate.sh` para
+  as duas versões anteriores), descarrega só o delta e reconstrói a imagem
+  nova com o `xdelta3`, lendo a do slot em uso; o resultado passa pela mesma
+  verificação de tamanho e SHA-256. Sem delta, ou se ele falhar, descarrega a
+  imagem inteira. No registo: `downloading <versão>: delta from <versão>, N MiB
+  instead of M MiB`.
 - **Serviço `d77-update`:** corre o `stage` 10 minutos depois do arranque e
   depois de 6 em 6 horas (30 minutos depois de uma falha). Registo em
   `/var/log/d77-update`. `POLICY=check` só verifica e deixa

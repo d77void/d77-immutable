@@ -7,8 +7,8 @@
 # then the tests in immutable/tests/. Prints one PASS or FAIL line per check
 # and a summary; exits 1 if anything failed. Takes a few seconds: run it
 # before every commit. Needs shellcheck, minisign, jq, curl, xorriso,
-# squashfs-tools and grub-editenv (sudo xbps-install shellcheck minisign jq curl
-# xorriso squashfs-tools grub).
+# squashfs-tools, xdelta3 and grub-editenv (sudo xbps-install shellcheck
+# minisign jq curl xorriso squashfs-tools xdelta3 grub).
 
 set -u
 cd "$(dirname "$0")/../.." || exit 2

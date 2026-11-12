@@ -2,7 +2,7 @@
 # mkupdate.sh: turns a d77void Immutable ISO into a signed update.
 #
 #   mkupdate.sh -k <minisign secret key> [-a <arch>] [-o <dir>] [-u <rsync dest>]
-#               [-n <versions to keep>] <iso>
+#               [-n <versions to keep>] [-D <deltas>] <iso>
 #
 # The ISO's LiveOS/squashfs.img is the slot's root.sqfs. Its version and
 # variant come from IMAGE_VERSION and IMAGE_ID in the image's os-release
@@ -10,6 +10,7 @@
 # ./release-updates):
 #
 #   <arch>/<variant>/<version>/root.sqfs
+#   <arch>/<variant>/<version>/delta-<older version>.xd3
 #   <arch>/<variant>/<version>/manifest.json{,.minisig}
 #   <arch>/<variant>/latest.json{,.minisig}
 #
@@ -21,6 +22,16 @@
 # Then keeps only the newest -n versions (default 3, 0 keeps all) of the
 # channel, on the server and in <dir>: clients only download the newest one,
 # and a rollback uses the other slot, already on disk.
+#
+# Deltas: for each of the newest -D (default 2, 0 for none) older versions,
+# an xdelta3 file that turns that version's root.sqfs into this one, listed
+# in the manifest. A machine running that version downloads the delta, about
+# a tenth of the image, instead of root.sqfs (d77-update). The older images
+# come from <dir> or, with -u, are fetched from the server. A delta that
+# cannot be made, does not rebuild the image exactly or is over half its size
+# is left out with a warning: the update is published all the same, and
+# machines download the whole image. Only the newest version keeps its
+# deltas; those of the older ones are removed, on the server and in <dir>.
 
 die() {
 	echo "mkupdate: $*" >&2
@@ -28,7 +39,7 @@ die() {
 }
 
 usage() {
-	sed -n '2,24s/^# \{0,1\}//p' "$0"
+	sed -n '2,35s/^# \{0,1\}//p' "$0"
 	exit 1
 }
 
@@ -65,18 +76,68 @@ upload() {
 	done
 }
 
+# Among the version names on stdin, the newest $NDELTA older than $VERSION:
+# the versions to make deltas from.
+delta_bases() {
+	grep -E '^[0-9]{8}\.(0|[1-9][0-9]*)$' | sort -u -t. -k1,1n -k2,2n |
+		while read -r v; do
+			if newer "$VERSION" "$v"; then echo "$v"; fi
+		done | tail -n "$NDELTA"
+}
+
+# Makes $DIR/delta-<base version>.xd3, from that version's root.sqfs to
+# $DIR/root.sqfs (whose SHA-256 is $sha and size $size), and prints its
+# manifest entry. The base image comes from $OUT or, failing that, from
+# $DEST, and must match the SHA-256 in its own manifest: a delta from other
+# bytes would be useless to the machines. Fails, leaving no file, when the
+# delta cannot be made, does not rebuild the image or saves under half of it.
+make_delta() { # <base version>
+	local bdir=$OUT/$CHANNEL/$1 name=delta-$1.xd3 bsha dsize
+	if [ ! -s "$bdir/root.sqfs" ] || [ ! -s "$bdir/manifest.json" ]; then
+		[ -n "$DEST" ] || return 1
+		mkdir -p "$bdir"
+		upload -a "$DEST/$CHANNEL/$1/manifest.json" "$DEST/$CHANNEL/$1/root.sqfs" "$bdir/" >&2 || return 1
+	fi
+	bsha=$(sed -n 's/.*"sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$bdir/manifest.json" | head -n 1)
+	[ -n "$bsha" ] && [ "$(sha256sum "$bdir/root.sqfs" | cut -d' ' -f1)" = "$bsha" ] || return 1
+	# No compression: the image is compressed already. These are the options
+	# measured on real images (PLANO.md, "Deltas").
+	if xdelta3 -e -f -0 -S none -s "$bdir/root.sqfs" "$DIR/root.sqfs" "$DIR/$name" >&2 &&
+		[ "$(xdelta3 -d -c -s "$bdir/root.sqfs" "$DIR/$name" | sha256sum | cut -d' ' -f1)" = "$sha" ]; then
+		dsize=$(stat -c %s "$DIR/$name")
+		if [ $((dsize * 2)) -lt "$size" ]; then
+			printf '{ "from": "%s", "name": "%s", "size": %s, "sha256": "%s" }' \
+				"$1" "$name" "$dsize" "$(sha256sum "$DIR/$name" | cut -d' ' -f1)"
+			return 0
+		fi
+		echo "mkupdate: the delta from $1 is over half the image" >&2
+	fi
+	rm -f "$DIR/$name"
+	return 1
+}
+
+# Removes delta-*.xd3 from version <version> of the channel on $DEST and
+# nothing else: the version's folder exists in the (otherwise empty) source,
+# so it stays, and everything but the deltas is excluded, so it is protected.
+drop_remote_deltas() { # <version>
+	mkdir -p "$WORK/keep/$1"
+	rsync -r --delete --include="/$1/" --include="/$1/delta-*.xd3" --exclude='*' \
+		"$WORK/keep/" "$DEST/$CHANNEL/"
+}
+
 # Tests source this file with D77_SOURCED=1 to get only the functions.
 [ "${D77_SOURCED:-}" = 1 ] && return 0
 set -eu
 
-KEY='' ARCH=x86_64 OUT=./release-updates DEST='' KEEP=3
-while getopts "k:a:o:u:n:h" opt; do
+KEY='' ARCH=x86_64 OUT=./release-updates DEST='' KEEP=3 NDELTA=2
+while getopts "k:a:o:u:n:D:h" opt; do
 	case $opt in
 		k) KEY=$OPTARG ;;
 		a) ARCH=$OPTARG ;;
 		o) OUT=$OPTARG ;;
 		u) DEST=$OPTARG ;;
 		n) KEEP=$OPTARG ;;
+		D) NDELTA=$OPTARG ;;
 		*) usage ;;
 	esac
 done
@@ -87,6 +148,7 @@ ISO=$1
 [ -f "$KEY" ] || die "no minisign secret key at '$KEY'"
 [[ $ARCH =~ ^[a-z0-9_-]+$ ]] || die "invalid architecture '$ARCH'"
 [[ $KEEP =~ ^[0-9]+$ ]] || die "invalid number of versions to keep '$KEEP'"
+[[ $NDELTA =~ ^[0-9]+$ ]] || die "invalid number of deltas '$NDELTA'"
 for tool in xorriso unsquashfs sha256sum minisign; do
 	command -v "$tool" >/dev/null || die "$tool is required"
 done
@@ -141,6 +203,29 @@ mv "$WORK/root.sqfs" "$DIR/root.sqfs"
 size=$(stat -c %s "$DIR/root.sqfs")
 sha=$(sha256sum "$DIR/root.sqfs" | cut -d' ' -f1)
 
+# Deltas from the older versions still published (see the top of this file).
+DELTAS=''
+if [ "$NDELTA" -gt 0 ] && ! command -v xdelta3 >/dev/null; then
+	echo "mkupdate: WARNING: xdelta3 is not installed, publishing without deltas" >&2
+elif [ "$NDELTA" -gt 0 ]; then
+	if [ -n "$DEST" ]; then
+		bases=$(rsync --list-only "$DEST/$CHANNEL/" 2>/dev/null | awk '{ print $NF }' | delta_bases)
+	else
+		bases=$(find "$OUT/$CHANNEL" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | delta_bases)
+	fi
+	for base in $bases; do
+		echo "Making the delta from $base..."
+		if entry=$(make_delta "$base"); then
+			DELTAS="$DELTAS${DELTAS:+,}
+    $entry"
+		else
+			echo "mkupdate: WARNING: no delta from $base; machines on it download the whole image" >&2
+		fi
+	done
+	[ -z "$DELTAS" ] || DELTAS="$DELTAS
+  "
+fi
+
 cat >"$DIR/manifest.json" <<-EOF
 {
   "schema": 1,
@@ -154,7 +239,8 @@ cat >"$DIR/manifest.json" <<-EOF
       "size": $size,
       "sha256": "$sha"
     }
-  }
+  },
+  "deltas": [$DELTAS]
 }
 EOF
 
@@ -198,7 +284,16 @@ if [ -n "$DEST" ]; then
 					"$WORK/empty/" "$DEST/$CHANNEL/"
 			done
 	fi
+	# Machines only update to the newest version: the deltas of the others
+	# would never be downloaded again.
+	rsync --list-only "$DEST/$CHANNEL/" | awk '{ print $NF }' |
+		grep -E '^[0-9]{8}\.(0|[1-9][0-9]*)$' | grep -vxF "$VERSION" |
+		while read -r old; do
+			drop_remote_deltas "$old" ||
+				echo "mkupdate: WARNING: could not remove the deltas of $old from $DEST" >&2
+		done
 fi
+find "$OUT/$CHANNEL" -mindepth 2 -maxdepth 2 -name 'delta-*.xd3' ! -path "$DIR/*" -delete
 
 if [ "$KEEP" -gt 0 ]; then
 	find "$OUT/$CHANNEL" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | to_prune |

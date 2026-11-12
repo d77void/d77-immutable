@@ -22,6 +22,12 @@
 # only stages while the running slot is the confirmed one (d77_slot): the
 # inactive slot is then the previous version, never a slot still needed to
 # fall back to.
+#
+# When the manifest lists a delta from the running version (xdelta3, made by
+# mkupdate.sh), stage downloads that instead, about a tenth of the image, and
+# rebuilds the new image from the running slot's, which it only reads. The
+# result must match the same signed size and SHA-256; with no delta, or if
+# anything about it fails, the whole image is downloaded as before.
 
 # Overridable by tests.
 : "${D77_CONF_SYS:=/usr/share/d77/update.conf}"
@@ -45,7 +51,7 @@ die() {
 note() { echo "d77-update: $*" >&2; }
 
 usage() {
-	sed -n '2,23s/^# \{0,1\}//p' "$0"
+	sed -n '2,30s/^# \{0,1\}//p' "$0"
 	exit 1
 }
 
@@ -242,6 +248,112 @@ durable_size() { # <part>
 	echo "$have"
 }
 
+# Where to resume a partial download <part> of a <size>-byte file: cuts off
+# what is not known to be on disk and prints how many bytes are kept.
+resume_from() { # <part> <size> <version>
+	local have
+	[ -f "$1" ] || { echo 0; return 0; }
+	have=$(durable_size "$1")
+	[ "$have" -le "$2" ] || have=0   # longer than the file: not this file
+	if [ "$have" -lt "$(stat -c %s "$1")" ]; then
+		note "downloading $3: dropping $(( ($(stat -c %s "$1") - have) / 1048576 )) MiB not known to be on disk"
+		truncate -s "$have" "$1" || die "cannot cut $1"
+	fi
+	echo "$have"
+}
+
+# Downloads what is missing of <part> (<have> of <size> bytes are there),
+# recording as it goes what is safely on disk. Exits when the download fails:
+# the next run resumes it.
+fetch_rest() { # <url> <part> <have> <size>
+	local kd rc=0
+	[ "$3" -lt "$4" ] || return 0
+	keep_durable "$2" </dev/null >/dev/null 2>&1 9>&- &
+	kd=$!
+	(fetch_big "$1" "$2") || rc=$?
+	# "|| true": the script runs under "set -e", and wait returns the status
+	# of the job just killed (143). Without it every whole-image download
+	# ended here, before being verified (the 20261109.1 image has that bug).
+	kill "$kd" 2>/dev/null || true
+	wait "$kd" 2>/dev/null || true
+	[ "$rc" -eq 0 ] || exit 1
+}
+
+# Makes sure <MiB> are free on the d77 partition, giving up the old image of
+# the inactive slot <slot dir> only when it is the only way.
+make_room() { # <slot dir> <MiB>
+	[ "$(free_mb)" -ge "$2" ] && return 0
+	rm -f "$1/root.sqfs" "$1/vmlinuz" "$1/initramfs"
+	[ "$(free_mb)" -ge "$2" ]
+}
+
+# The delta from version <from> listed in a verified manifest, as
+# "<name> <size> <sha256>"; nothing when there is none or its entry breaks
+# the rules (the only name accepted is delta-<from>.xd3).
+manifest_delta() { # <manifest.json> <from>
+	jq -r --arg f "$2" '
+		[.deltas[]? | select(.from == $f)][0] // empty
+		| select(.name == "delta-" + $f + ".xd3"
+			and (.size | type == "number" and . > 0 and . == floor)
+			and (.sha256 | type == "string" and test("^[0-9a-f]{64}$")))
+		| "\(.name) \(.size) \(.sha256)"' "$1" 2>/dev/null
+}
+
+# Tries to build the new image at <part> from a delta and the running slot's
+# image <base> (version <from>), which is only read. Returns 0 with <part>
+# complete and matching <size> and <sha256>; 1 when the whole image has to be
+# downloaded instead: no delta for this version, no room, or a delta that is
+# damaged or gives another image (then <slot>/delta.<version>.failed keeps
+# later runs from trying it again). A download that fails exits, to be
+# resumed by the next run.
+stage_delta() { # <manifest> <version url> <slot dir> <part> <base> <from> <version> <size> <sha256>
+	local slot=$3 part=$4 base=$5 from=$6 version=$7 size=$8 sha=$9
+	local entry name dsize dsha dpart have
+	command -v xdelta3 >/dev/null && [ -f "$base" ] || return 1
+	[ ! -e "$slot/delta.$version.failed" ] || return 1
+	entry=$(manifest_delta "$1" "$from")
+	[ -n "$entry" ] || return 1
+	read -r name dsize dsha <<<"$entry"
+	dpart=$slot/delta.$version.part
+
+	# A quick look first: a delta the server no longer has (or cannot serve
+	# right now) is not worth the retries of a large download.
+	if ! curl -fsSL --proto '=https,file' --proto-redir '=https' --max-time 60 --retry 2 \
+		-r 0-0 -o /dev/null "$2/$name" 2>/dev/null; then
+		note "downloading $version: no delta from $from on the server, getting the whole image"
+		return 1
+	fi
+	rm -f "$part" "$part.ok" "$part.ok.new"
+	have=$(resume_from "$dpart" "$dsize" "$version") || exit 1
+	if ! make_room "$slot" $(( (dsize - have + size) / 1048576 + 200 + D77_SPARE_MB )); then
+		note "downloading $version: no room for the delta, getting the whole image"
+		rm -f "$dpart" "$dpart.ok" "$dpart.ok.new"
+		return 1
+	fi
+	if [ "$have" -gt 0 ]; then
+		note "downloading $version: delta from $from, resuming at $((have / 1048576)) of $((dsize / 1048576)) MiB"
+	else
+		note "downloading $version: delta from $from, $((dsize / 1048576)) MiB instead of $((size / 1048576)) MiB"
+	fi
+	fetch_rest "$2/$name" "$dpart" "$have" "$dsize"
+
+	if [ "$(stat -c %s "$dpart")" = "$dsize" ] && [ "$(sha256sum "$dpart" | cut -d' ' -f1)" = "$dsha" ]; then
+		note "downloading $version: rebuilding the image from $from"
+		if xdelta3 -d -f -s "$base" "$dpart" "$part" >/dev/null 2>&1 &&
+			[ "$(stat -c %s "$part")" = "$size" ] &&
+			[ "$(sha256sum "$part" | cut -d' ' -f1)" = "$sha" ]; then
+			rm -f "$dpart" "$dpart.ok" "$dpart.ok.new"
+			return 0
+		fi
+		note "downloading $version: the delta did not give the published image, getting the whole image"
+	else
+		note "downloading $version: the delta arrived damaged, getting the whole image"
+	fi
+	rm -f "$part" "$dpart" "$dpart.ok" "$dpart.ok.new"
+	: >"$slot/delta.$version.failed"
+	return 1
+}
+
 # Opens an image read-only at <dir> and closes it again. Tests replace
 # these two, since mounting needs root.
 open_image() { mount -o loop,ro "$1" "$2"; }   # <root.sqfs> <dir>
@@ -328,41 +440,29 @@ cmd_stage() {
 	part=$slot/root.sqfs.$version.part
 	find "$slot" -maxdepth 1 \( -name 'root.sqfs.*.part' -o -name 'root.sqfs.*.part.ok*' \) \
 		! -name "${part##*/}" ! -name "${part##*/}.ok" -delete
-	local have=0 need kd rc=0
-	if [ -f "$part" ]; then
-		have=$(durable_size "$part")
-		[ "$have" -le "$size" ] || have=0   # longer than the image: not this image
-		if [ "$have" -lt "$(stat -c %s "$part")" ]; then
-			note "downloading $version: dropping $(( ($(stat -c %s "$part") - have) / 1048576 )) MiB not known to be on disk"
-			truncate -s "$have" "$part" || die "cannot cut $part"
-		fi
-	fi
-	need=$(( (size - have) / 1048576 + 200 + D77_SPARE_MB ))
-	if [ "$(free_mb)" -lt "$need" ]; then
-		rm -f "$slot/root.sqfs" "$slot/vmlinuz" "$slot/initramfs"
-		[ "$(free_mb)" -ge "$need" ] || die "not enough space on the d77 partition (need ${need} MiB)"
-	fi
-
-	if [ "$have" -gt 0 ]; then
-		note "downloading $version: resuming at $((have / 1048576)) of $((size / 1048576)) MiB"
+	find "$slot" -maxdepth 1 -name 'delta.*' ! -name "delta.$version.*" -delete
+	local have need
+	# A whole-image download already under way goes on; otherwise a delta
+	# from the running version, when there is one, saves most of it.
+	if [ "$(durable_size "$part")" -eq 0 ] &&
+		stage_delta "$work/manifest.json" "$url/$channel/$version" "$slot" "$part" \
+			"$D77_DISK/slots/$booted/root.sqfs" "$current" "$version" "$size" "$sha"; then
+		:
 	else
-		note "downloading $version: $((size / 1048576)) MiB"
+		have=$(resume_from "$part" "$size" "$version") || exit 1
+		need=$(( (size - have) / 1048576 + 200 + D77_SPARE_MB ))
+		make_room "$slot" "$need" || die "not enough space on the d77 partition (need ${need} MiB)"
+
+		if [ "$have" -gt 0 ]; then
+			note "downloading $version: resuming at $((have / 1048576)) of $((size / 1048576)) MiB"
+		else
+			note "downloading $version: $((size / 1048576)) MiB"
+		fi
+		fetch_rest "$url/$channel/$version/root.sqfs" "$part" "$have" "$size"
+		rm -f "$part.ok" "$part.ok.new"
+		[ "$(stat -c %s "$part")" = "$size" ] || { rm -f "$part"; die "root.sqfs of $version has the wrong size"; }
+		[ "$(sha256sum "$part" | cut -d' ' -f1)" = "$sha" ] || { rm -f "$part"; die "root.sqfs of $version does not match its SHA-256"; }
 	fi
-	if [ "$have" -lt "$size" ]; then
-		keep_durable "$part" </dev/null >/dev/null 2>&1 9>&- &
-		kd=$!
-		(fetch_big "$url/$channel/$version/root.sqfs" "$part") || rc=$?
-		# "|| true": the script runs under "set -e", and wait returns the
-		# status of the job just killed (143). Without it every whole-image
-		# download ended here, before being verified (the 20261109.1 image
-		# has that bug).
-		kill "$kd" 2>/dev/null || true
-		wait "$kd" 2>/dev/null || true
-		[ "$rc" -eq 0 ] || exit 1
-	fi
-	rm -f "$part.ok" "$part.ok.new"
-	[ "$(stat -c %s "$part")" = "$size" ] || { rm -f "$part"; die "root.sqfs of $version has the wrong size"; }
-	[ "$(sha256sum "$part" | cut -d' ' -f1)" = "$sha" ] || { rm -f "$part"; die "root.sqfs of $version does not match its SHA-256"; }
 
 	extract_boot "$part" "$slot" "$version"
 	sync
@@ -374,6 +474,7 @@ cmd_stage() {
 	cp "$work/manifest.json" "$slot/manifest.json.new"
 	sync
 	mv "$slot/manifest.json.new" "$slot/manifest.json"
+	rm -f "$slot"/delta.*
 	sync
 
 	grub-editenv "$env" set "d77_try=${slot##*/}" || die "cannot write $env"

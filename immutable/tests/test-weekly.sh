@@ -19,4 +19,12 @@ t_eq "across a month" 4 "$(days_since 20261029 20261102)"
 ( D77_MIN_DAYS=4; t_no "4 days ago is not" recent_release 20261015.1 20261019 )
 ( D77_MIN_DAYS=4; t_no "nothing published: publish" recent_release "" 20261019 )
 ( D77_MIN_DAYS=four; t_no "a D77_MIN_DAYS that is not a number is ignored" recent_release 20261019.1 20261019 2>/dev/null )
+# delta_summary: what the weekly summary says about the deltas published.
+echo '{"deltas": [{"from": "20261102.1", "size": 267386880}, {"from": "20261026.1", "size": 321912832}]}' >"$T_TMP/m.json"
+t_eq "deltas listed with their sizes" "PASS  deltas from 20261102.1 (255 MiB), 20261026.1 (307 MiB)" "$(delta_summary "$T_TMP/m.json")"
+echo '{"deltas": []}' >"$T_TMP/m.json"
+t_ok "no deltas is a warning, not a failure" grep -q '^WARN  no deltas' <<<"$(delta_summary "$T_TMP/m.json")"
+echo '{}' >"$T_TMP/m.json"
+t_ok "nor is a manifest without the list" grep -q '^WARN  no deltas' <<<"$(delta_summary "$T_TMP/m.json")"
+
 t_done
