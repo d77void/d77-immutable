@@ -1,6 +1,6 @@
 #!/bin/sh
 # runit service: looks for a new d77void image and stages it in the inactive
-# slot (d77-update stage), 10 minutes after boot and then every 6 hours; 30
+# slot (d77-update stage), 3 minutes after boot and then every 6 hours; 10
 # minutes after a failure such as no network. With POLICY=check it only
 # looks, with POLICY=disabled it does nothing (/etc/d77/update.conf).
 exec 2>&1
@@ -12,14 +12,17 @@ if grep -q 'root=live:' /proc/cmdline || grep -qw 'd77.pristine' /proc/cmdline |
 	exec pause
 fi
 
-# The first check of a boot waits for the session and the network to settle.
+# The first check of a boot waits for the session and the network to settle,
+# and for d77-boot-ok to confirm a slot booted on trial (15 s after the login
+# screen): stage refuses to run before that. Three minutes leave room for a
+# slow disk; if it is still too early, the retry below is only 10 minutes.
 mkdir -p /run/d77
 if [ ! -e /run/d77/update-service-started ]; then
-	sleep 600
+	sleep 180
 	: >/run/d77/update-service-started
 fi
 
 if /usr/bin/d77-update stage; then
 	exec sleep 21600
 fi
-exec sleep 1800
+exec sleep 600

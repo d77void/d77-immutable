@@ -227,8 +227,8 @@ fica em `build/weekly/<versão>/summary.txt`; `-n` faz tudo menos publicar.
   verificação de tamanho e SHA-256. Sem delta, ou se ele falhar, descarrega a
   imagem inteira. No registo: `downloading <versão>: delta from <versão>, N MiB
   instead of M MiB`.
-- **Serviço `d77-update`:** corre o `stage` 10 minutos depois do arranque e
-  depois de 6 em 6 horas (30 minutos depois de uma falha). Registo em
+- **Serviço `d77-update`:** corre o `stage` 3 minutos depois do arranque e
+  depois de 6 em 6 horas (10 minutos depois de uma falha). Registo em
   `/var/log/d77-update`. `POLICY=check` só verifica e deixa
   `/run/d77/update-available` para o aviso; `sudo d77-update stage --now`
   descarrega mesmo assim. `POLICY=disabled` desliga.

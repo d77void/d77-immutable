@@ -131,7 +131,7 @@ image's (`sudo d77-etc-diff <file>`), then boot normally and change it there.
 
 ## Updates
 
-Updates are automatic. Ten minutes after boot, and then every 6 hours, the
+Updates are automatic. Three minutes after boot, and then every 6 hours, the
 system checks SourceForge for a newer image. When there is one:
 
 1. It downloads it to the slot that is not in use. A machine one or two
@@ -139,7 +139,7 @@ system checks SourceForge for a newer image. When there is one:
    hundred MB) and rebuilds the new image from the one in use; otherwise it
    downloads the whole image (about 2.8 GB). Either way the result is checked
    against the same signed checksum. If the
-   connection drops it tries again for about 5 minutes, then every 30
+   connection drops it tries again for about 5 minutes, then every 10
    minutes, always resuming where it stopped, also after a restart. The
    machine does not go to sleep while it downloads. The signature and
    checksum are verified; the system in use is never touched.

@@ -968,6 +968,15 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   **Por validar:** numa VM com uma ISO real (o `weekly.yml` sem "publish" faz isso; ou `sudo
   immutable/tools/vm-failure-tests.sh <iso>` no Acer). Enquanto não passar, não vai para o `main`: um erro
   no caso bloquearia a publicação de segunda-feira.
+- **Tempos do serviço (decisão do Daniel, 12/11/2026):** a primeira verificação passa de 10 para **3 minutos**
+  depois do arranque e o recomeço depois de uma falha de 30 para **10 minutos** (`sv/d77-update/run`; o intervalo
+  normal de 6 horas fica). Os 10 minutos nunca tiveram uma razão medida: o comentário dizia só "esperar que a
+  sessão e a rede assentem". Dois motivos para não ir a zero: a rede (Wi-Fi ainda por ligar) e o `d77-boot-ok`, que
+  só confirma um slot em experiência 15 s depois do SDDM, e o `stage` recusa-se a correr antes disso; com o
+  recomeço em 10 minutos, uma tentativa cedo demais custa pouco. Com os deltas, o atraso passou a ser a maior parte
+  do tempo até ao aviso "Update ready". Testado só no `check.sh` (o texto do serviço); por ver numa máquina real
+  (registo do `d77-update`: a primeira linha deve aparecer ~3 min depois do arranque). Chega às máquinas com a
+  primeira versão que o traga e se veja na atualização seguinte.
 - **Para o portátil que fica meses parado:** descarrega a imagem inteira, como sempre. Um delta a partir de
   uma versão mais antiga (por exemplo de há um mês) é possível, mas obriga a guardar essa imagem; por decidir.
 - **Limites da medição:** três semanas calmas (sem Qt, KDE ou mesa novos); numa semana dessas o delta será

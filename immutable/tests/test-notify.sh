@@ -89,5 +89,9 @@ t_ok "service idles in the live session" grep -q "root=live:" "$svc"
 t_ok "service idles in a factory boot" grep -q "d77.pristine" "$svc"
 t_ok "service runs d77-update stage" grep -q '/usr/bin/d77-update stage' "$svc"
 t_ok "every 6 hours" grep -q 'sleep 21600' "$svc"
+t_eq "the first check 3 minutes after boot" "sleep 180" "$(grep -x '[[:space:]]*sleep 180' "$svc" | tr -d '\t')"
+t_ok "and it waits only once per boot" grep -q 'update-service-started' "$svc"
+t_eq "a failure is tried again in 10 minutes" "exec sleep 600" "$(grep -x 'exec sleep 600' "$svc")"
+t_no "no leftover of the old 10 minute wait before the first check" grep -q 'sleep 600$' <(sed -n '/update-service-started \]/,/^fi/p' "$svc")
 
 t_done

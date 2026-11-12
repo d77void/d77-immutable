@@ -59,7 +59,7 @@ d77 partition (ext4)
   read-only, `/etc` and `/var` with the user's changes kept in `/state`, and a
   persistent `/home`.
 - Updates are whole images, signed with [minisign](https://jedisct1.github.io/minisign/)
-  and published on SourceForge. The system looks for one 10 minutes after
+  and published on SourceForge. The system looks for one 3 minutes after
   boot and then every 6 hours, downloads it to the slot that is not in use
   (resuming if the connection drops) and asks you to restart. A machine one
   or two versions behind downloads only a delta, about a tenth of the image.
