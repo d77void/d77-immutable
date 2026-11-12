@@ -947,6 +947,15 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   uma atualização por delta numa máquina real, por rede. **Calendário natural:** a primeira versão semanal
   com este código já publica deltas, que as máquinas (ainda com o `d77-update` antigo) ignoram, e é
   descarregada inteira; a seguinte é a primeira que as três máquinas recebem por delta.
+- **Primeira publicação com deltas, `20261112.1` (12/11/2026, corrida manual com "publish" a pedido do Daniel,
+  GitHub Actions, 12:40–13:40 UTC, tudo PASS):** o manifesto assinado (chave do GitHub) lista dois deltas, a partir
+  da `20261109.1` (263 MiB) e da `20261102.1` (293 MiB); os dois estão no SourceForge e o SHA-256 de cada um é o
+  do manifesto. A ida buscar as duas imagens anteriores ao SourceForge por `rsync` funcionou no GitHub. A
+  `20261026.1` saiu pela regra das 3, e as versões `20261109.1` e `20261102.1` ficaram só com a imagem
+  (o delta que a `20261109.1` guardava, `delta-20261102.1.xd3`, foi apagado: 404; a limpeza no `rsync` 3.1.4
+  do SourceForge funciona). Os 3 manifestos públicos continuam a ser aceites pelo formato (`deltas: []` nos
+  antigos). Por ver: a primeira atualização por delta numa máquina real (a `20261116.1`, depois de as máquinas
+  passarem à `20261112.1` com o empurrão do problema 16).
 - **Para o portátil que fica meses parado:** descarrega a imagem inteira, como sempre. Um delta a partir de
   uma versão mais antiga (por exemplo de há um mês) é possível, mas obriga a guardar essa imagem; por decidir.
 - **Limites da medição:** três semanas calmas (sem Qt, KDE ou mesa novos); numa semana dessas o delta será
