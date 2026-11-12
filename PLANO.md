@@ -1460,6 +1460,13 @@ entrada de fábrica marcada como não verificada). **Cópia na wiki do SourceFor
 (https://sourceforge.net/p/d77void/wiki/Immutable%20Docs/), com o token `SF_WIKI_TOKEN` criado pelo Daniel. Só
 num sentido: escreve-se no GitHub, a wiki é sobrescrita. A wiki põe `h-` antes dos ids das secções; o script
 converte as ligações, e todas foram verificadas nas páginas publicadas.
+**Terceira entrega (12/11/2026, a pedido do Daniel, escrita como se o esquema já estivesse em uso há um
+mês, sem marcas de versão, porque ainda não há ISOs para ninguém descarregar):** deltas, primeira verificação
+aos 3 minutos e repetição aos 10 (`d77void/immutable-docs`, commit `d0b3e14`): `slots-ab.md` (passos 1 a 3),
+`verify-update.md` (passos 5 e 6, com as linhas novas do registo) e `troubleshooting/index.md`. Confrontado com o
+`d77-update` (as mensagens do registo são as do código). Marcado como não verificado numa instalação real: a
+atualização por delta (frase na própria página, como a regra do repositório pede). O tempo de reconstrução
+"cerca de 10 segundos" é o medido num contentor com disco rápido. Os fluxos `pages` e `wiki` arrancaram com o push.
 **Regra:** uma mudança no d77-immutable que se veja do lado do utilizador (mensagens dos registos, avisos,
 menu do GRUB, comandos, caminhos) atualiza a página respetiva no mesmo dia.
 
