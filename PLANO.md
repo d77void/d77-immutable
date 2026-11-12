@@ -885,6 +885,42 @@ do Plasma (ver "Camadas de desktop") e Plymouth no initramfs.
    de atraso e pararam todas com "SKIPPED". A `20261109.1` entrou no NV41,
    no Librebox e no T480s sem problemas (Daniel, 09/11/2026).
 
+#### Deltas: medição em imagens publicadas (12/11/2026)
+
+Pergunta do Daniel: dá para descarregar menos em cada atualização sem mexer nos slots? Medido com as três
+versões publicadas (`20261026.1`, `20261102.1`, `20261109.1`, descarregadas do SourceForge e conferidas pelo
+SHA-256 dos manifestos), num contentor, sem build nem máquina real. **Nada foi implementado; fica por decidir.**
+
+- **A imagem nova é ~90% igual à anterior, byte a byte**, tal como o build a produz hoje (xz, blocos de
+  128 KiB): 2452 de 2713 MiB da `20261109.1` existem na `20261102.1`. Não é preciso mudar o build.
+- **Delta real com o `xdelta3`** (existe no Void, 3.1.0): `20261102.1` → `20261109.1` **255 MiB** em vez de
+  2713 MiB; `20261026.1` → `20261102.1` 282 MiB; salto de duas versões (`20261026.1` → `20261109.1`) 307 MiB.
+  Gerar: 45 s. Aplicar: 7 s e 92 MB de RAM (num disco rápido), com o resultado igual byte a byte à `root.sqfs`
+  publicada. O `rdiff` (librsync) dá o mesmo (261 MiB).
+- **De onde vêm os ~255 MiB:** quase tudo do kernel, que mudou nas três semanas (6.18.58 → .60 → .62):
+  módulos 160 MiB, initramfs 96 MiB e `vmlinuz` 14 MiB, já comprimidos. O resto dos pacotes dessa semana
+  (cups, gtk4, fontconfig, Xwayland, …) são 18 MiB. Os ficheiros alterados, sozinhos, comprimem para 291 MiB:
+  o delta por blocos já está no mínimo, e uma solução por ficheiros (ostree, camadas) não descarregaria menos.
+- **`zstd --patch-from` (a ideia registada acima) não serve:** recusa ficheiros de referência acima de 2 GB
+  (testado, sai com erro) e pediria 2 GB de RAM na máquina. `casync`/`desync` não existem no Void; o `zsync`
+  do Void (0.6.2) não fala HTTPS, que o SourceForge e o `d77-update` exigem.
+- **Proposta (por decidir pelo Daniel, porque "deltas" está em "Fica para depois de janeiro"):**
+  - Publicação: o `mkupdate.sh` gera, além da `root.sqfs` inteira, um delta a partir de cada uma das versões
+    ainda publicadas (as 2 anteriores), aplica-o para confirmar o SHA-256 e lista-os no manifesto assinado
+    (lista `deltas` ao lado de `files`; o `d77-update` de hoje aceita esse manifesto e ignora a lista,
+    verificado com o `check_manifest` atual). No GitHub Actions é preciso descarregar as 2 imagens anteriores
+    (~10 min a mais, 6 GB de disco dos 33 GB livres). No SourceForge: ~0,6 GB a mais por versão.
+  - Máquina: o `d77-update stage`, se houver delta a partir da versão em uso, descarrega-o (mesmo código de
+    retoma), reconstrói a `root.sqfs` nova no slot inativo lendo a do slot em uso (nunca escreve nela) e segue
+    o caminho de hoje: tamanho e SHA-256 do manifesto assinado, kernel e initramfs, manifesto, `d77_try`. Se
+    faltar o delta ou algo falhar, descarrega a imagem inteira como hoje. O `xdelta3` entra na imagem.
+  - Não muda: slots, GRUB, boot-ok, arranque, instalador, rollback, formato da imagem.
+- **Limites da medição:** três semanas calmas (sem Qt, KDE ou mesa novos); numa semana dessas o delta será
+  bem maior, por medir. Aplicar o delta num disco lento (HDD, SSD por USB) não foi medido. Quem ficar mais de
+  2 versões para trás descarrega a imagem inteira.
+- **Reparado pelo caminho:** a imagem leva `/var/lib/mysql` criado no build (o `ib_logfile0` tem 96 MiB de
+  zeros); não pesa no download, mas muda em cada build.
+
 #### Camadas de desktop (primeiro passo depois de janeiro, 04/10/2026)
 
 Com dois desktops (Plasma e Niri com DMS), imagens inteiras obrigam a
