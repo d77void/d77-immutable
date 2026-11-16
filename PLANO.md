@@ -973,7 +973,10 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   escrever o comando, a password, o download de 115 MiB, a reconstrução e a verificação couberam em menos de
   2 min 15 s (limite superior; o relógio só mostra minutos). A reconstrução propriamente dita ficará medida
   na primeira atualização apanhada pelo serviço, que a regista com a hora.
-  Por ver: o aviso "Update ready" sozinho (o `stage` foi à mão).
+  **O aviso "Update ready" apareceu no T480s (16/11/2026, Daniel)** depois do `stage` corrido à mão: o
+  notificador vê `/run/d77/update-ready`, que qualquer `stage` bem-sucedido escreve, por isso é o mesmo caminho
+  do serviço. Era o que faltava a 12/11 (problema 16). Por ver: o serviço a apanhar uma atualização sozinho,
+  3 minutos depois do arranque (a `20261123.1`, no Librebox e no T480s).
   A página `slots-ab.md` do `immutable-docs` perdeu a frase "não verificado numa instalação real".
 - **Caso 4 do `vm-failure-tests.sh` (12/11/2026):** o `d77-update` da
   própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
