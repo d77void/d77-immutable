@@ -966,7 +966,14 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   `/var/log/d77-update/current` (só o serviço escreve lá): os tempos de cada fase ficam por medir até uma
   atualização apanhada pelo serviço. O registo do T480s dá a referência da imagem inteira, de download
   até `staged`: `20261019.1` 26 min, `20261102.1` 62 min, `20261109.1` 13 min (os mirrors variam muito).
-  Por ver: o aviso "Update ready" sozinho (o `stage` foi à mão) e a confirmação do slot no registo do boot-ok.
+  **Confirmado pelo boot-ok (16/11/2026, registo do T480s, UTC = hora de Lisboa em novembro):** `10:02:46 slot A
+  is the confirmed slot` (o arranque em que correu o `stage`), `10:08:01 slot B on trial, waiting for SDDM` e
+  `10:08:16 slot B confirmed`, 15 s depois, como previsto. **Tempo do delta no T480s (disco por USB):** o
+  boot-ok do slot A é das 10:02:46 e o ecrã do `stage` já mostrava `staged` com o relógio nas 10:04, portanto
+  escrever o comando, a password, o download de 115 MiB, a reconstrução e a verificação couberam em menos de
+  2 min 15 s (limite superior; o relógio só mostra minutos). A reconstrução propriamente dita ficará medida
+  na primeira atualização apanhada pelo serviço, que a regista com a hora.
+  Por ver: o aviso "Update ready" sozinho (o `stage` foi à mão).
   A página `slots-ab.md` do `immutable-docs` perdeu a frase "não verificado numa instalação real".
 - **Caso 4 do `vm-failure-tests.sh` (12/11/2026):** o `d77-update` da
   própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
