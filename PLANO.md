@@ -961,8 +961,13 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   `20261109.1` (325 MiB), contra 2715 MiB da imagem inteira. No T480s, com `sudo d77-update stage` às ~10:04 de
   Lisboa, o ecrã mostra `downloading 20261116.1: delta from 20261112.1, 115 MiB instead of 2715 MiB`,
   `rebuilding the image from 20261112.1` e `staged 20261116.1`: **4,2% do download**, num disco por USB.
-  Por ver: o reinício e a confirmação pelo boot-ok, os tempos de cada fase no registo
-  (`/var/log/d77-update/current`) e o aviso "Update ready" (o `stage` foi corrido à mão, não pelo serviço).
+  **Reiniciado (16/11/2026):** `IMAGE_VERSION="20261116.1"`, ou seja, a imagem reconstruída por delta arrancou
+  numa máquina real. O `stage` foi corrido à mão, por isso as linhas do delta não estão em
+  `/var/log/d77-update/current` (só o serviço escreve lá): os tempos de cada fase ficam por medir até uma
+  atualização apanhada pelo serviço. O registo do T480s dá a referência da imagem inteira, de download
+  até `staged`: `20261019.1` 26 min, `20261102.1` 62 min, `20261109.1` 13 min (os mirrors variam muito).
+  Por ver: o aviso "Update ready" sozinho (o `stage` foi à mão) e a confirmação do slot no registo do boot-ok.
+  A página `slots-ab.md` do `immutable-docs` perdeu a frase "não verificado numa instalação real".
 - **Caso 4 do `vm-failure-tests.sh` (12/11/2026):** o `d77-update` da
   própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
   local, na partição d77 (`file://`, chave de teste, que só esse serviço aceita); a imagem diz ser de uma versão
