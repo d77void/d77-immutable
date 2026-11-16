@@ -982,8 +982,11 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   ecrã. **Download do delta 77 s (~1,5 MiB/s); reconstrução, verificação e preparação do slot 22 s; total 1 min
   39 s.** Na mesma máquina a imagem inteira levou 37 min (`20261019.1`), 3 h 17 min com cortes (`20261102.1`) e
   46 min (`20261109.1`): 20 a 120 vezes mais depressa. O serviço chegou 1 h 48 min depois de a versão ser
-  publicada (04:17 UTC), dentro do ciclo de 6 horas. Por ver: os 3 minutos depois do arranque (a máquina estava
-  ligada) e o reinício do Librebox na `20261116.1`.
+  publicada (04:17 UTC), dentro do ciclo de 6 horas. **O Librebox reiniciou na `20261116.1` e o boot-ok
+  confirmou-a (16/11/2026): `10:21:34 slot B on trial, waiting for SDDM`, `10:21:49 slot B confirmed`.** O
+  arranque anterior foi às 09:55:35 e o download começou às 10:05:45, ~10 min depois: a `20261112.1` ainda tinha
+  a espera antiga, por isso os 3 minutos novos (que chegaram na `20261116.1`) ainda não foram observados; vê-se
+  no próximo arranque do Librebox ou do T480s com uma versão nova à espera (a `20261123.1`).
   A página `slots-ab.md` do `immutable-docs` perdeu a frase "não verificado numa instalação real".
 - **Caso 4 do `vm-failure-tests.sh` (12/11/2026):** o `d77-update` da
   própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
