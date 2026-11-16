@@ -956,6 +956,13 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   do SourceForge funciona). Os 3 manifestos públicos continuam a ser aceites pelo formato (`deltas: []` nos
   antigos). Por ver: a primeira atualização por delta numa máquina real (a `20261116.1`, depois de as máquinas
   passarem à `20261112.1` com o empurrão do problema 16).
+- **Primeira atualização por delta numa máquina real (16/11/2026, T480s, Daniel):** a `20261116.1` (publicada às
+  04:17 UTC, a corrida de segunda do cron-job.org) traz deltas a partir da `20261112.1` (115 MiB) e da
+  `20261109.1` (325 MiB), contra 2715 MiB da imagem inteira. No T480s, com `sudo d77-update stage` às ~10:04 de
+  Lisboa, o ecrã mostra `downloading 20261116.1: delta from 20261112.1, 115 MiB instead of 2715 MiB`,
+  `rebuilding the image from 20261112.1` e `staged 20261116.1`: **4,2% do download**, num disco por USB.
+  Por ver: o reinício e a confirmação pelo boot-ok, os tempos de cada fase no registo
+  (`/var/log/d77-update/current`) e o aviso "Update ready" (o `stage` foi corrido à mão, não pelo serviço).
 - **Caso 4 do `vm-failure-tests.sh` (12/11/2026):** o `d77-update` da
   própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
   local, na partição d77 (`file://`, chave de teste, que só esse serviço aceita); a imagem diz ser de uma versão
