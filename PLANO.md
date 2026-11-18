@@ -1028,6 +1028,9 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   sem opções o reconstrua; o `weekly-release.sh` corre-o antes do build, no contentor Void, com a mesma versão
   da imagem, e uma versão não é publicada se falhar. Clientes já instalados descodificam sem `-B` (é o que o
   `d77-update` faz); se falhasse, o recurso é a imagem inteira, como sempre.
+  **Verificado no contentor Void (18/11/2026, corrida do GitHub sem "publish" 44277507213):** `PASS
+  xdelta-window` em 19 s com o `xdelta3` 3.1.0, a versão da imagem: a janela grande é aceite e o `xdelta3 -d`
+  sem opções reconstrói o ficheiro. A mesma corrida passou o build, o `check-build` e os 4 casos de VM.
 - **Tempos do serviço (decisão do Daniel, 12/11/2026):** a primeira verificação passa de 10 para **3 minutos**
   depois do arranque e o recomeço depois de uma falha de 30 para **10 minutos** (`sv/d77-update/run`; o intervalo
   normal de 6 horas fica). Os 10 minutos nunca tiveram uma razão medida: o comentário dizia só "esperar que a
