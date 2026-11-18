@@ -117,7 +117,8 @@ e compõe a raiz a partir de `/slots/<slot>/root.sqfs`:
 ### O que vai na imagem
 
 Ponto de partida: variante `plasma` no `mkd77.sh`, com a lista própria
-`D77_IMMUTABLE` e `kde-plasma`, `kde-baseapps`, `kmail`, `ark`, `gwenview`,
+`D77_IMMUTABLE` e `kde-plasma`, `kde-baseapps`, ~~`kmail`~~ (tirado a 18/11/2026, ver "Sem cliente de
+correio"), `ark`, `gwenview`,
 `haruna`, `okular`, `spectacle` e `yakuake`:
 
 - **Sai:** `octoxbps` e tudo o que só serve para gerir pacotes.
@@ -132,6 +133,14 @@ Ponto de partida: variante `plasma` no `mkd77.sh`, com a lista própria
   até haver rede, deixa uma marca em `/var/lib/d77void/firstboot-flatpak.done` e fica parado a partir daí. Na sessão live não corre
   (a instalação só encheria a RAM). A live oferece o Firefox nativo na camada exclusiva da ISO; esse pacote não passa para o slot.
   Quem preferir outro browser desinstala o Firefox Flatpak e instala o seu no Discover.
+- **Sem cliente de correio nem de notícias (decisão do Daniel, 18/11/2026):** o `kmail` sai da imagem
+  (`mkd77.sh`), declaradamente, e **não se instala nenhum em troca**, nem automaticamente por Flatpak como o
+  Firefox: quem quiser um cliente instala-o por Flatpak ou distrobox, ou não instala nenhum. Poupa 41 pacotes
+  (o `kmail` e o que só ele puxa, `mariadb` incluído): 511 MiB instalados, 118 MiB comprimidos. Os dados que um
+  utilizador já tenha do KMail ficam no `/home`, mas sem o programa não se abrem. Os wallpapers do Plasma
+  (254 MiB comprimidos) ficam como estão: o meta-pacote `kde-plasma` depende deles, e tirá-los é um risco que o
+  Daniel não quer correr. Antes de entrar no `main`: ver o tamanho do primeiro delta depois da remoção
+  (o `xdelta3` só procura correspondências numa janela de 64 MiB) e uma corrida do GitHub sem "publish".
 - **Loja: Discover** na imagem, com o backend de Flatpak (no Void não tem backend de XBPS). Funciona desde o primeiro minuto,
   mesmo sem rede, e o notificador avisa das atualizações Flatpak, de que o Firefox depende para a segurança.
   Substitui a EasyFlatpak (`org.dupot.easyflatpak`) do `d77-welcome`. O utilizador entra no grupo `_flatpak` pelo Calamares

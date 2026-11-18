@@ -234,7 +234,7 @@ build_image() {
 	# from Flathub too: the browser can't wait for the next image for
 	# security fixes.
 	D77_IMMUTABLE="acpi alsa-pipewire alsa-utils arc-theme bash-completion bc bluez ca-certificates crun cups cups-browsed curl discover distrobox elogind ethtool fastfetch ffmpeg flatpak font-hack-ttf font-JetBrainsMono gettext gimp git github-cli htop inxi jq kvantum minisign nano NetworkManager nerd-fonts-symbols-ttf papirus-icon-theme pipewire plymouth podman polkit power-profiles-daemon pulseaudio-utils smartmontools transmission-qt ufw unzip usbutils util-linux vim wget wireplumber xdelta3 xdg-user-dirs xdg-utils xorg-server zramen"
-	PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE grub ark kde-plasma kde-baseapps kmail gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
+	PKGS="$PKGS $XORG_PKGS $WAYLAND_PKGS $D77_IMMUTABLE grub ark kde-plasma kde-baseapps gwenview haruna okular qt5-graphicaleffects spectacle yakuake"
 	# Only in the live session (live-layer.sqfs), never on the installed system.
 	LIVE_PKGS="firefox calamares rsync"
 	# sshd stays installed but disabled: an image for beginners must not expose ssh by default
