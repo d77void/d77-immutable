@@ -146,7 +146,10 @@ correio"), `ark`, `gwenview`,
   `xdelta3` e de 37 MiB com 256 MiB ou mais: ver "Janela do `xdelta3`" (já corrigida no `main`, `2e0dcc8`).
   **Corrida do GitHub sem "publish" com o `kmail` retirado (18/11/2026, 44277507213, commit `4ca7252`):**
   `PASS check`, `PASS xdelta-window`, `PASS build` (28 min, contra 37 min com o `kmail`), `PASS check-build`,
-  `PASS vm-failure-tests` (4 casos, 20 min), `Not published (-n)`. Falta o Daniel decidir juntar ao `main`.
+  `PASS vm-failure-tests` (4 casos, 20 min), `Not published (-n)`. **Juntado ao `main` (18/11/2026, `dd044f8`) por
+  decisão do Daniel, que achou os resultados animadores:** a versão semanal de segunda, 23/11, já sai sem
+  `kmail`. Na primeira atualização depois disso o programa desaparece das máquinas (os dados ficam no `/home`);
+  a documentação pública não o menciona em lado nenhum.
 - **Loja: Discover** na imagem, com o backend de Flatpak (no Void não tem backend de XBPS). Funciona desde o primeiro minuto,
   mesmo sem rede, e o notificador avisa das atualizações Flatpak, de que o Firefox depende para a segurança.
   Substitui a EasyFlatpak (`org.dupot.easyflatpak`) do `d77-welcome`. O utilizador entra no grupo `_flatpak` pelo Calamares
