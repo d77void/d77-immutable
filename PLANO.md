@@ -141,23 +141,12 @@ correio"), `ark`, `gwenview`,
   (254 MiB comprimidos) ficam como estão: o meta-pacote `kde-plasma` depende deles, e tirá-los é um risco que o
   Daniel não quer correr. Antes de entrar no `main`: ver o tamanho do primeiro delta depois da remoção
   (o `xdelta3` só procura correspondências numa janela de 64 MiB) e uma corrida do GitHub sem "publish".
-  **Medido (18/11/2026), imagem `20261116.1` sem os ficheiros do `kmail`, refeita com o `mksquashfs` do build
-  (2597 MiB contra 2715 MiB):** o delta com o `xdelta3` do `mkupdate.sh` tal como estava (janela de 64 MiB)
-  teria **2414 MiB**, quase a imagem inteira: o `mkupdate.sh` deitaria o delta fora (passa de metade) e todas as
-  máquinas descarregariam a imagem inteira. Com `-B 256`, `-B 512` ou `-B 1024` (MiB) o delta é de **37 MiB** e
-  reconstrói a imagem exatamente; o descodificador aplica-o sem opção nenhuma e com ~85 MB de RAM, em 2 s
-  (o codificador usa 0,3 a 1,2 GB, no GitHub há 16 GB). **Isto é um defeito do que publicámos, não só do
-  `kmail`:** qualquer semana em que um pacote cresça ou encolha mais de 64 MiB deslocaria a imagem e deitaria o
-  delta fora; até agora os deltas foram bons porque as mudanças eram no mesmo sítio (kernel, módulos).
-  **Correção (`mkupdate.sh`, `make_xdelta`):** `-B 536870912` (512 MiB, `D77_DELTA_WINDOW`).
-  **Compatibilidade com o `xdelta3` 3.1.0 da imagem (a que descodifica no cliente):** o ensaio local usou a
-  3.0.11 do Ubuntu; a compilação da 3.1.0 a partir do código-fonte descarregado foi recusada pelo ambiente e não
-  a contornei. Em vez disso, `immutable/tools/check-xdelta-window.sh` (PASS/FAIL, 23 s) faz um ficheiro de
-  160 MiB e outro com 80 MiB inseridos a meio, exige delta ≤ 90 MiB (com a janela de omissão dá 116 MiB, com a
-  de 512 MiB dá 80) e que o `xdelta3 -d` sem opções o reconstrua; o `weekly-release.sh` corre-o antes do build,
-  no contentor Void, com a mesma versão da imagem. Se a 3.1.0 não o aceitar, a versão não é publicada.
-  Os clientes que já estão na `20261116.1` descodificam sem `-B` (é o que o `d77-update` faz); se mesmo assim
-  falhasse, o recurso é a imagem inteira, como sempre.
+  **Delta depois da remoção (18/11/2026):** a `20261116.1` publicada sem os ficheiros do `kmail`, refeita com o
+  `mksquashfs` do build (2597 MiB contra 2715 MiB), daria um delta de 2414 MiB com a janela de 64 MiB do
+  `xdelta3` e de 37 MiB com 256 MiB ou mais: ver "Janela do `xdelta3`" (já corrigida no `main`, `2e0dcc8`).
+  **Corrida do GitHub sem "publish" com o `kmail` retirado (18/11/2026, 44277507213, commit `4ca7252`):**
+  `PASS check`, `PASS xdelta-window`, `PASS build` (28 min, contra 37 min com o `kmail`), `PASS check-build`,
+  `PASS vm-failure-tests` (4 casos, 20 min), `Not published (-n)`. Falta o Daniel decidir juntar ao `main`.
 - **Loja: Discover** na imagem, com o backend de Flatpak (no Void não tem backend de XBPS). Funciona desde o primeiro minuto,
   mesmo sem rede, e o notificador avisa das atualizações Flatpak, de que o Firefox depende para a segurança.
   Substitui a EasyFlatpak (`org.dupot.easyflatpak`) do `d77-welcome`. O utilizador entra no grupo `_flatpak` pelo Calamares
