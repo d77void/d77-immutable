@@ -73,6 +73,8 @@ t_no "so there is no first log" test -e "$out/b-1.log"
 t_ok "only the build step asks for the retry" grep -qx $'\tD77_NET_RETRY=1 run build sudo ./mkd77.sh -d "$date" -R "$version" -r "$D77REPO" -b plasma -- -T d77void' "$REPO/immutable/tools/weekly-release.sh"
 t_no "no other step does" grep -q 'D77_NET_RETRY=1 run \(check\|vm\|publish\)' "$REPO/immutable/tools/weekly-release.sh"
 
+t_ok "the xdelta window check runs before the build" bash -c "a=\$(grep -n 'run xdelta-window' '$REPO/immutable/tools/weekly-release.sh' | cut -d: -f1); b=\$(grep -n 'run build' '$REPO/immutable/tools/weekly-release.sh' | cut -d: -f1); [ -n \"\$a\" ] && [ \"\$a\" -lt \"\$b\" ]"
+
 # delta_summary: what the weekly summary says about the deltas published.
 echo '{"deltas": [{"from": "20261102.1", "size": 267386880}, {"from": "20261026.1", "size": 321912832}]}' >"$T_TMP/m.json"
 t_eq "deltas listed with their sizes" "PASS  deltas from 20261102.1 (255 MiB), 20261026.1 (307 MiB)" "$(delta_summary "$T_TMP/m.json")"

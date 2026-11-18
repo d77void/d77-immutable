@@ -76,6 +76,19 @@ upload() {
 	done
 }
 
+# xdelta3 looks for matches only inside a window of the old image around the
+# position it is at, 64 MiB by default. A package removed or grown by more than
+# that shifts the rest of the image beyond the window, and the delta becomes
+# almost the whole image: removing the 118 MiB kmail stack made it 2414 MiB
+# instead of 37 MiB (PLANO.md, "Deltas"). 512 MiB covers it; the decoder does
+# not need it (it rebuilt such deltas with 85 MB of RAM and no option).
+: "${D77_DELTA_WINDOW:=536870912}"
+# make_xdelta <old image> <new image> <delta file>: the options measured on
+# real images, also used by check-xdelta-window.sh.
+make_xdelta() {
+	xdelta3 -e -f -0 -S none -B "$D77_DELTA_WINDOW" -s "$1" "$2" "$3"
+}
+
 # Among the version names on stdin, the newest $NDELTA older than $VERSION:
 # the versions to make deltas from.
 delta_bases() {
@@ -100,9 +113,8 @@ make_delta() { # <base version>
 	fi
 	bsha=$(sed -n 's/.*"sha256": *"\([0-9a-f]\{64\}\)".*/\1/p' "$bdir/manifest.json" | head -n 1)
 	[ -n "$bsha" ] && [ "$(sha256sum "$bdir/root.sqfs" | cut -d' ' -f1)" = "$bsha" ] || return 1
-	# No compression: the image is compressed already. These are the options
-	# measured on real images (PLANO.md, "Deltas").
-	if xdelta3 -e -f -0 -S none -s "$bdir/root.sqfs" "$DIR/root.sqfs" "$DIR/$name" >&2 &&
+	# No compression: the image is compressed already (make_xdelta).
+	if make_xdelta "$bdir/root.sqfs" "$DIR/root.sqfs" "$DIR/$name" >&2 &&
 		[ "$(xdelta3 -d -c -s "$bdir/root.sqfs" "$DIR/$name" | sha256sum | cut -d' ' -f1)" = "$sha" ]; then
 		dsize=$(stat -c %s "$DIR/$name")
 		if [ $((dsize * 2)) -lt "$size" ]; then
