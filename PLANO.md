@@ -1037,6 +1037,26 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   deste caso tem poucos bytes (duas imagens iguais). A primeira corrida (`28b2c11`) tinha
   falhado antes, no build, por um timeout do SourceForge; a segunda já levava a repetição do build, que não
   chegou a ser precisa (não há linha `RETRY` no resumo). Passou ao `main` com o aval do Daniel.
+- **Janela do `xdelta3` (18/11/2026): defeito dos deltas publicados, corrigido.** O `xdelta3` só procura
+  correspondências numa janela de 64 MiB da imagem antiga à volta de onde está. Se um pacote cresce ou encolhe
+  mais do que isso, o resto da imagem desloca-se para fora da janela e o delta fica quase do tamanho da imagem:
+  o `mkupdate.sh` deita-o fora (passa de metade) e todas as máquinas descarregam a imagem inteira. Medido sobre
+  a `20261116.1` publicada, à qual se tiraram 118 MiB comprimidos de pacotes (simulação): delta de **2414 MiB**
+  com a janela de 64 MiB e de **37 MiB** com `-B 256`, `-B 512` ou `-B 1024` (MiB), todos a reconstruir a
+  imagem exatamente. O descodificador aplica-os sem opção nenhuma, em 2 s e com ~85 MB de RAM; o codificador usa
+  0,3 a 1,2 GB (no GitHub há 16 GB). Até agora os deltas foram bons porque as semanas mexeram no mesmo sítio
+  (kernel, módulos); uma semana com um pacote grande a mudar de tamanho teria dado imagem inteira sem aviso.
+  **Correção (`mkupdate.sh`, `make_xdelta`):** `-B 536870912` (512 MiB, `D77_DELTA_WINDOW`).
+  **Compatibilidade com o `xdelta3` 3.1.0 da imagem** (a que descodifica no cliente): o ensaio local usou a
+  3.0.11 do Ubuntu; compilar a 3.1.0 a partir do código-fonte descarregado foi recusado pelo ambiente e não se
+  contornou. `immutable/tools/check-xdelta-window.sh` (PASS/FAIL, 23 s) faz um ficheiro de 160 MiB e outro com
+  80 MiB inseridos a meio, exige delta ≤ 90 MiB (janela de omissão: 116 MiB; 512 MiB: 80) e que o `xdelta3 -d`
+  sem opções o reconstrua; o `weekly-release.sh` corre-o antes do build, no contentor Void, com a mesma versão
+  da imagem, e uma versão não é publicada se falhar. Clientes já instalados descodificam sem `-B` (é o que o
+  `d77-update` faz); se falhasse, o recurso é a imagem inteira, como sempre.
+  **Verificado no contentor Void (18/11/2026, corrida do GitHub sem "publish" 44277507213):** `PASS
+  xdelta-window` em 19 s com o `xdelta3` 3.1.0, a versão da imagem: a janela grande é aceite e o `xdelta3 -d`
+  sem opções reconstrói o ficheiro. A mesma corrida passou o build, o `check-build` e os 4 casos de VM.
 - **Tempos do serviço (decisão do Daniel, 12/11/2026):** a primeira verificação passa de 10 para **3 minutos**
   depois do arranque e o recomeço depois de uma falha de 30 para **10 minutos** (`sv/d77-update/run`; o intervalo
   normal de 6 horas fica). Os 10 minutos nunca tiveram uma razão medida: o comentário dizia só "esperar que a
