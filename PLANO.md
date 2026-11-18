@@ -1090,6 +1090,28 @@ meses sem mudar só seria possível congelando a base.
   build em `~/.local`, ou num distrobox), sem tocar na imagem. É a resposta ao
   problema 8 (deploy manual).
 
+**Estimativa do tamanho da base e da camada Plasma (18/11/2026, sem build, sobre a `20261116.1` publicada).**
+Separação feita pela base de dados de pacotes do `xbps` que vai dentro da imagem (966 pacotes, 87 instalados à
+mão): "base" é tudo o que se alcança a partir dos pacotes que não são do desktop; "camada" é o que só o Plasma
+puxa (319 pacotes, 2442 MiB instalados; `kde-plasma`, `kde-baseapps`, `kmail`, `discover`, `sddm`, `ark`,
+`gwenview`, `haruna`, `okular`, `spectacle`, `yakuake`, `qt5-graphicaleffects` como raízes). Tamanhos
+**comprimidos** medidos com o mesmo `mksquashfs` (xz) do build, sobre os ficheiros desses pacotes:
+- **Camada Plasma: 600 a 939 MiB** (22 a 35% dos 2715 MiB da imagem). O limite alto é tudo o que só o Plasma
+  puxa; o baixo só os pacotes com nome KDE/Plasma (`kf6*`, `plasma*`, `kde*`, `breeze*`, `akonadi`, `mariadb`,
+  `sddm`, …), isto é, com o Qt6 (335 MiB instalados), fontes e o resto genérico na base, como o plano prevê.
+- **Base: 1776 a 2115 MiB** (65 a 78%). O limite realista é o baixo da camada, porque um segundo desktop
+  (Niri com DMS) também precisa do Qt6.
+- **Poupança de uma segunda variante com camadas, em vez de dois canais:** uma base por versão, ou seja, cerca
+  de 1,8 a 2,1 GB por versão guardada, 5,3 a 6,3 GB nas 3 versões, de ~16 GB para ~10 GB (mais 3 camadas do
+  segundo desktop, por medir). No cliente quase nada muda: nas semanas calmas o delta é quase todo da base
+  (kernel, módulos, initramfs: 255 MiB entre `20261102.1` e `20261109.1`, dos quais só ~18 MiB eram pacotes).
+- **Por medir:** a camada do Niri/DMS; o tempo de build com base partilhada; pacotes sem dono (`/etc`, skel,
+  initramfs) estão na base. A subdivisão por pacote do `xbps` é uma aproximação (a compressão de subconjuntos
+  perde partilha de blocos, para cima).
+- **Achados de pacotes, para o Daniel decidir (escolha de produto):** `mariadb` (361 MiB instalados) só entra
+  por causa do `kmail`; `libllvm21` e `libclang-cpp21` (188 MiB) só entram pelo `qt6-tools`;
+  `plasma-workspace-wallpapers` ocupa 255 MiB.
+
 **Ganhos:** espaço no SourceForge (a base é publicada uma vez por versão e
 cada desktop acrescenta só a sua camada), tempo de build e uma só base para
 testar. Os tamanhos reais medem-se separando a imagem atual num build.
