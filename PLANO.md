@@ -1005,6 +1005,9 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   arranque anterior foi às 09:55:35 e o download começou às 10:05:45, ~10 min depois: a `20261112.1` ainda tinha
   a espera antiga, por isso os 3 minutos novos (que chegaram na `20261116.1`) ainda não foram observados; vê-se
   no próximo arranque do Librebox ou do T480s com uma versão nova à espera (a `20261123.1`).
+  **Estado das três máquinas (18/11/2026):** T480s, Librebox e NV41 na `20261116.1`, todas no slot confirmado.
+  O NV41 (fotografia do Daniel, `IMAGE_VERSION="20261116.1"`, boot-ok com `slot A is the confirmed slot` a
+  16/11 22:25, 22:27 e 18/11 13:20) passou da `20261109.1` com o empurrão. Todas recebem a `20261123.1` por delta.
   A página `slots-ab.md` do `immutable-docs` perdeu a frase "não verificado numa instalação real".
 - **Caso 4 do `vm-failure-tests.sh` (12/11/2026):** o `d77-update` da
   própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
