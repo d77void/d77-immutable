@@ -150,6 +150,13 @@ correio"), `ark`, `gwenview`,
   decisão do Daniel, que achou os resultados animadores:** a versão semanal de segunda, 23/11, já sai sem
   `kmail`. Na primeira atualização depois disso o programa desaparece das máquinas (os dados ficam no `/home`);
   a documentação pública não o menciona em lado nenhum.
+  **Cliente de correio em Flatpak, em avaliação (18/11/2026, Daniel, NV41):** o Aerion (`io.github.hkdb.Aerion`,
+  Wails/Go, Apache-2.0, Flathub) instalou-se e configurou-se sem dificuldade, com contas Posteo (não está na lista
+  de fornecedores testados do projeto) e Murena (está). Por testar: associar PGP, calendário e contactos (alpha,
+  desligados por omissão), onde guarda as palavras-passe dentro do Flatpak, avisos e sincronização ao acordar da
+  suspensão (elogind), e se sobrevive a uma atualização da imagem. O projeto é novo (primeiros itens de abril de
+  2025) e a recertificação Google dele depende de patrocínio a partir do próximo ano. Não se recomenda na
+  documentação pública antes de o Daniel o ter usado alguns dias.
 - **Loja: Discover** na imagem, com o backend de Flatpak (no Void não tem backend de XBPS). Funciona desde o primeiro minuto,
   mesmo sem rede, e o notificador avisa das atualizações Flatpak, de que o Firefox depende para a segurança.
   Substitui a EasyFlatpak (`org.dupot.easyflatpak`) do `d77-welcome`. O utilizador entra no grupo `_flatpak` pelo Calamares
