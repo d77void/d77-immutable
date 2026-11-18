@@ -1108,6 +1108,19 @@ puxa (319 pacotes, 2442 MiB instalados; `kde-plasma`, `kde-baseapps`, `kmail`, `
 - **Por medir:** a camada do Niri/DMS; o tempo de build com base partilhada; pacotes sem dono (`/etc`, skel,
   initramfs) estão na base. A subdivisão por pacote do `xbps` é uma aproximação (a compressão de subconjuntos
   perde partilha de blocos, para cima).
+- **Medido (18/11/2026) o que poupariam o `kmail` e os wallpapers do Plasma, sobre a mesma imagem:** sem o
+  `kmail` saem 41 pacotes (`mariadb` 361 MiB, `kmail` 24, `kf6-akonadi` 17, `kdepim-runtime` 16, `messagelib` 14,
+  …): 511 MiB extraídos, **118 MiB comprimidos**. O `plasma-workspace-wallpapers` (necessário ao meta-pacote
+  `kde-plasma`, por isso só se tira à mão no build) são 256 MiB extraídos e **254 MiB comprimidos**: são imagens
+  já comprimidas. **Juntos: 767 MiB instalados mas só 372 MiB comprimidos**, 14% dos 2715 MiB (a imagem
+  passaria a ~2343 MiB). Os "quase 600 MB" são tamanho instalado (361 + 255 MiB); no download e no servidor
+  contam os 372 MiB. **Não mexe nos deltas semanais**: estes pacotes quase não mudam, por isso só se nota na
+  imagem inteira (instalação, máquinas atrasadas, ISO), no servidor (3 × 372 MiB) e no disco (767 MiB por slot).
+  **Geary em vez do `kmail`:** o `geary` precisa de 16 bibliotecas GTK/GNOME que a imagem não tem
+  (`libwebkit2gtk41`, `gcr`, `gmime3`, `libgee08`, `gnome-online-accounts`, `folks`, `gspell`, `enchant2`,
+  `ytnef`, `libhandy1`, `libpeas`, `gsound`, `libstemmer`, `gnome-keyring`, `appstream-glib`, …) e o motor web
+  do GTK costuma ser das maiores; por medir (o índice do Void está bloqueado nesta sessão), e comeria parte da
+  poupança. Alternativa a avaliar, como o Firefox: o cliente de correio em Flatpak, sem nada na imagem.
 - **Achados de pacotes, para o Daniel decidir (escolha de produto):** `mariadb` (361 MiB instalados) só entra
   por causa do `kmail`; `libllvm21` e `libclang-cpp21` (188 MiB) só entram pelo `qt6-tools`;
   `plasma-workspace-wallpapers` ocupa 255 MiB.
