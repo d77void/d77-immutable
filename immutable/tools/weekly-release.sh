@@ -7,6 +7,7 @@
 #
 # In order, stopping at the first failure:
 #   1. check.sh                     fast checks of the tooling
+#      check-xdelta-window.sh       this machine's xdelta3 handles shifted data
 #   2. mkd77.sh -R <version>        build, version <today>.<N>
 #   3. check-update-build.sh        version, kernel, initramfs, accounts
 #   4. vm-failure-tests.sh          install, boot, confirm, fall back (QEMU)
@@ -136,6 +137,7 @@ main() {
 	say "Weekly release $version ($(date '+%Y-%m-%d %H:%M'))"
 	[ "$publish" -eq 0 ] || [ -s "$KEY" ] || { say "FAIL  no update key at $KEY"; exit 1; }
 	run check immutable/tools/check.sh
+	run xdelta-window immutable/tools/check-xdelta-window.sh
 	D77_NET_RETRY=1 run build sudo ./mkd77.sh -d "$date" -R "$version" -r "$D77REPO" -b plasma -- -T d77void
 	run check-build immutable/tools/check-update-build.sh "$iso" "$version" "immutable/accounts/$CHANNEL"
 	run vm-failure-tests sudo immutable/tools/vm-failure-tests.sh "$iso"

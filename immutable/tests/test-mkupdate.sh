@@ -39,6 +39,16 @@ VERSION=20261001.1
 t_eq "nothing older, no deltas" "" "$(delta_bases <<<"$list")"
 VERSION=20261201.1
 
+# make_xdelta: the window is passed to xdelta3, 512 MiB unless overridden.
+# shellcheck disable=SC2317,SC2329 # called by make_xdelta
+xdelta3() { echo "$*" >"$T_TMP/xd-args"; }
+t_eq "default window is 512 MiB" 536870912 "$D77_DELTA_WINDOW"
+make_xdelta a b c
+t_ok "make_xdelta passes the window" grep -q -- ' -B 536870912 ' "$T_TMP/xd-args"
+t_ok "with the options measured on real images" grep -qx -- '-e -f -0 -S none -B 536870912 -s a b c' "$T_TMP/xd-args"
+( D77_DELTA_WINDOW=123; make_xdelta a b c; t_ok "a different window is honoured" grep -q -- ' -B 123 ' "$T_TMP/xd-args" )
+unset -f xdelta3
+
 # osrel: reads a key without sourcing the file, with or without quotes.
 cat >"$T_TMP/os-release" <<'OS'
 NAME="d77void"
