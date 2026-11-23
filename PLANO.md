@@ -1016,6 +1016,16 @@ SHA-256 dos manifestos), num contentor, sem build nem máquina real.
   O NV41 (fotografia do Daniel, `IMAGE_VERSION="20261116.1"`, boot-ok com `slot A is the confirmed slot` a
   16/11 22:25, 22:27 e 18/11 13:20) passou da `20261109.1` com o empurrão. Todas recebem a `20261123.1` por delta.
   A página `slots-ab.md` do `immutable-docs` perdeu a frase "não verificado numa instalação real".
+- **Primeira versão sem `kmail` e com a janela nova, `20261123.1` (23/11/2026):** publicada às 04:18 UTC pelo
+  cron-job.org. A imagem tem **2599 MiB** (menos 116 MiB que a `20261116.1`, os 118 MiB comprimidos previstos
+  para o `kmail`). Deltas: **345 MiB** a partir da `20261116.1` e **390 MiB** a partir da `20261112.1`, ou seja,
+  **a janela de 512 MiB funcionou em produção**: com a de 64 MiB a remoção teria dado ~2,4 GB e o `mkupdate.sh`
+  deitaria o delta fora. A retenção funcionou: a `20261109.1` já não está no servidor e o
+  `delta-20261112.1.xd3` da `20261116.1` foi apagado. **T480s, apanhada pelo serviço (registo do `d77-update`):**
+  `10:06:19 delta from 20261116.1, 345 MiB instead of 2599 MiB`, `10:06:51 rebuilding the image`, `10:07:17
+  staged 20261123.1`: download 32 s (~11 MiB/s), reconstrução, verificação e preparação do slot 26 s, **total
+  58 s**. Por ver: o reinício e a confirmação pelo boot-ok, `command -v kmail` sem resultado, e a hora do
+  arranque para confirmar os 3 minutos (o registo do boot-ok dá a hora do arranque).
 - **Caso 4 do `vm-failure-tests.sh` (12/11/2026):** o `d77-update` da
   própria imagem, dentro da VM, atualiza por delta e o slot reconstruído arranca e é confirmado. O servidor é
   local, na partição d77 (`file://`, chave de teste, que só esse serviço aceita); a imagem diz ser de uma versão
