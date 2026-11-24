@@ -1624,6 +1624,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   clique abre o Calamares sem perguntar se se confia no ícone. Na live e no sistema instalado não há `.auto.sh`
   na pasta pessoal nem `xbps-install`/`xbps-query`; o sistema instalado não mostra o ícone; `IMAGE_VERSION`,
   boot-ok (`slot A is the confirmed slot`) e `d77-update check` (`current 20261124.1`) corretos.
+  **Sem instalação numa máquina extra (decisão do Daniel, 24/11/2026):** as mudanças não dependem do hardware.
+  **Pendente para segunda, 30/11/2026:** depois da atualização semanal de domingo (a primeira sem `xbps`), o
+  Daniel corre nas três máquinas `grep IMAGE_VERSION /etc/os-release`, `command -v xbps-install` (vazio) e
+  `sudo tail -2 /var/log/d77-boot-ok/current` (slot confirmado), e regista-se aqui o resultado.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
