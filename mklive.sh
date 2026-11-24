@@ -28,6 +28,7 @@ umask 022
 
 . ./lib.sh
 . ./immutable/accounts.sh
+. ./immutable/strip-xbps.sh
 
 REQUIRED_PKGS=(base-files libgcc dash coreutils sed tar gawk squashfs-tools xorriso)
 TARGET_PKGS=(base-files)
@@ -109,6 +110,8 @@ usage() {
 	 -I <includedir>    Include directory structure under given path in the ROOTFS
 	 -A <dir>           Build on the passwd and group in <dir>, keeping their
 	                    system UIDs/GIDs (see immutable/accounts.sh)
+	 -X                 Remove xbps from the finished image, keeping its package
+	                    database (see immutable/strip-xbps.sh)
 	 -J <includedir>    Include directory structure only in the live layer
 	 -q "<pkg> ..."     Install packages only in the live layer
 	 -S "<service> ..." Enable services in the ISO image
@@ -595,7 +598,7 @@ generate_iso_image() {
 #
 # main()
 #
-while getopts "a:A:b:r:H:c:C:T:Kk:l:i:I:J:S:e:s:o:p:q:g:v:P:x:Vh" opt; do
+while getopts "a:A:b:r:H:c:C:T:Kk:l:i:I:J:S:e:s:o:p:q:g:v:P:x:XVh" opt; do
 	case $opt in
 		a) TARGET_ARCH="$OPTARG";;
 		A) ACCOUNTS_DIR="$OPTARG";;
@@ -621,6 +624,7 @@ while getopts "a:A:b:r:H:c:C:T:Kk:l:i:I:J:S:e:s:o:p:q:g:v:P:x:Vh" opt; do
 		T) BOOT_TITLE="$OPTARG";;
 		v) LINUX_VERSION="$OPTARG";;
 		x) POSTSETUP_SCRIPT="$OPTARG";;
+		X) STRIP_XBPS=1;;
 		V) version; exit 0;;
 		h) usage; exit 0;;
 		*) usage >&2; exit 1;;
@@ -824,6 +828,11 @@ prepare_immutable_locales
 if [ "$(( ${#LIVE_PACKAGE_LIST[@]} + ${#LIVE_INCLUDE_DIRS[@]} ))" -gt 0 ]; then
     print_step "Generating live-only package layer ($SQUASHFS_COMPRESSION)..."
     generate_live_layer
+fi
+
+if [ -n "${STRIP_XBPS:-}" ]; then
+    print_step "Removing xbps from the rootfs..."
+    d77_strip_xbps "$ROOTFS" || die "Failed to remove xbps from the image"
 fi
 
 print_step "Generating squashfs image ($SQUASHFS_COMPRESSION) from rootfs..."

@@ -8,6 +8,7 @@
 #     version is <version> when given;
 #   - a kernel and an initramfs in /boot;
 #   - xdelta3 in /usr/bin, which d77-update needs to update through deltas;
+#   - no xbps-install, and the package database still in /var/db/xbps;
 #   - no passwd.new-* or group.new-* left in /etc by the account seed;
 #   - when a seed dir is given, that every account in it kept its UID/GID
 #     (new accounts are listed, not an error).
@@ -15,7 +16,7 @@
 
 set -u
 
-[ $# -ge 1 ] && [ $# -le 3 ] || { sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 2; }
+[ $# -ge 1 ] && [ $# -le 3 ] || { sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 2; }
 ISO=$1 WANT=${2:-} SEED=${3:-}
 for tool in xorriso unsquashfs; do
 	command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 2; }
@@ -55,6 +56,15 @@ grep -q '^squashfs-root/boot/initramfs-.*\.img$' "$WORK/list" && pass "initramfs
 
 grep -q '^squashfs-root/usr/bin/xdelta3$' "$WORK/list" && pass "xdelta3 in the image (delta updates)" ||
 	fail "no xdelta3 in the image: updates would always download the whole image"
+
+if grep -q '^squashfs-root/usr/bin/xbps-install$' "$WORK/list"; then
+	fail "xbps-install is still in the image (mklive.sh -X, immutable/strip-xbps.sh)"
+else
+	pass "no xbps-install in the image"
+fi
+# The initramfs binds /var/db/xbps read-only over /var at every boot.
+grep -q '^squashfs-root/var/db/xbps/pkgdb-.*\.plist$' "$WORK/list" && pass "package database kept in /var/db/xbps" ||
+	fail "no package database in /var/db/xbps: the slot would not boot"
 
 left=$(grep -E '^squashfs-root/etc/(passwd|group)\.new-' "$WORK/list")
 [ -z "$left" ] && pass "no passwd/group .new-* left" || fail "left in /etc: ${left//squashfs-root/}"

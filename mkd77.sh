@@ -252,7 +252,8 @@ build_image() {
 
 	setup_pipewire
 
-	LIVE_ARGS=(-q "$LIVE_PKGS" -J "$LIVE_INCLUDEDIR")
+	# -X: the image has no package manager (immutable/strip-xbps.sh).
+	LIVE_ARGS=(-q "$LIVE_PKGS" -J "$LIVE_INCLUDEDIR" -X)
 	ACCOUNTS=$(d77_accounts_dir "$ARCH" "$VARIANT")
 	[ -n "$ACCOUNTS" ] && LIVE_ARGS+=(-A "$ACCOUNTS")
 	ROOTDIR="$BUILD_ROOT" ./mklive.sh -a "$ARCH" -o "$IMG" -p "$PKGS" \
