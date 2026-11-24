@@ -1557,6 +1557,16 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   "pkgdb em `/var/db/xbps`"), `PASS vm-failure-tests` (4 casos: os slots arrancam com o pkgdb só de leitura),
   `Not published (-n)`. Não houve repetição do build. Por ver: a sessão live (o CI não a arranca) e o pkgdb da
   camada live. Falta o Daniel decidir juntar ao `main`.
+  **O que o CI não cobre e o runbook cobre (`immutable/tools/VALIDAR-ISO.md`, 10 pontos PASS/FAIL):** arrancar a
+  sessão live da ISO e correr o Calamares até ao fim. Nada do que corre na live ou no Calamares chama o `xbps`
+  (verificado no código: a sequência do `immutable/calamares/settings.conf` não tem `packages` nem `localecfg`;
+  o `data/issue` não é instalado, a linha do `mklive.sh:780` está comentada; o `d77-welcome` e o resto de
+  `common/` com `xbps-install` não vão na imagem; o `.auto.sh` só o nomeia num comentário); o initramfs da ISO é
+  gerado antes do passo e continua igual. Mesmo assim fica como verificação obrigatória antes da ISO de
+  6 de janeiro. **Alternativa "tirar do PATH" avaliada e rejeitada:** os programas estão em `/usr/bin`, que está
+  no PATH de todos; escondê-los obrigava a movê-los (o mesmo passo, no mesmo sítio do build, e quem os chamasse
+  por nome falhava igual), só valia para shells interativas (não para `sudo` nem scripts) e deixava os ficheiros
+  na imagem. O risco é o mesmo que apagar e a complexidade maior.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
