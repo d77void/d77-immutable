@@ -133,7 +133,6 @@ include_base() {
 	cp ./common/grub "$INCLUDEDIR"/etc/default/
 	mkdir -p "$INCLUDEDIR"/etc/dracut.conf.d
 	cp ./common/90-d77.conf "$INCLUDEDIR"/etc/dracut.conf.d/
-	cp ./common/.auto.sh "$INCLUDEDIR"/etc/skel/
 	cp ./common/.gtkrc-2.0 "$INCLUDEDIR"/etc/skel/
 	cp ./common/.bashrc "$INCLUDEDIR"/etc/skel/
 	cp ./common/.Xresources "$INCLUDEDIR"/etc/skel/
@@ -214,6 +213,11 @@ include_plasma() {
 	cp -r ./common/calamares/. "$LIVE_INCLUDEDIR"/etc/calamares/
 	cp -r ./immutable/calamares/. "$LIVE_INCLUDEDIR"/etc/calamares/
 	install -Dm755 ./immutable/d77-calamares "$LIVE_INCLUDEDIR"/usr/bin/d77-calamares
+	# The live user's home is made from /etc/skel with the live layer already
+	# merged, so this icon is on the live desktop only. Executable, or Plasma
+	# asks whether to trust it before running it.
+	install -Dm755 ./immutable/live/install-d77void.desktop \
+		"$LIVE_INCLUDEDIR"/etc/skel/Desktop/install-d77void.desktop
 	# The installed system uses the Flatpak desktop id. Make that same id open
 	# the native Firefox package which exists only in the live session.
 	mkdir -p "$LIVE_INCLUDEDIR"/usr/share/applications

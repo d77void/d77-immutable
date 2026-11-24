@@ -39,7 +39,7 @@ Cada ponto responde PASS ou FAIL:
 | # | Verificação | PASS se |
 |---|---|---|
 | 1 | O GRUB da ISO aparece e arranca | chega ao ambiente de trabalho |
-| 2 | O Calamares abre sozinho | aparece o assistente de instalação |
+| 2 | Ícone "Install d77void" no ambiente de trabalho; duplo clique | abre o assistente de instalação, sem perguntar se se confia no ícone |
 | 3 | Num terminal: `command -v xbps-install xbps-query` | não imprime nada |
 | 4 | Num terminal: `ls /var/db/xbps/pkgdb-*.plist` | existe um ficheiro |
 | 5 | O Calamares percorre todas as páginas e instala no disco de teste | termina sem erro |

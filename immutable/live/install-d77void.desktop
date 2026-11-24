@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install d77void
+Name[pt_PT]=Instalar o d77void
+Name[pt_BR]=Instalar o d77void
+Comment=Install d77void Immutable on this computer
+Comment[pt_PT]=Instalar o d77void Immutable neste computador
+Comment[pt_BR]=Instalar o d77void Immutable neste computador
+TryExec=calamares
+Exec=sudo -E calamares
+Icon=calamares
+Terminal=false
+StartupNotify=true
+Categories=Qt;System;

@@ -1608,8 +1608,17 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   por isso vai para a pasta de todos os utilizadores, na live e nos sistemas instalados; nada o corre. O
   `d77-welcome` e o `lib-d77-welcome/` **não estão na imagem** (nem na base nem na camada live), mas o
   `.auto.sh` chama `d77-welcome --open`. As outras duas linhas (`xdg-user-dirs-update`) já são feitas pelo
-  `/etc/xdg/autostart/xdg-user-dirs.desktop` do pacote. Por decidir com o Daniel: tirar o `.auto.sh` do skel e,
-  se quiser, abrir o Calamares sozinho só na live.
+  `/etc/xdg/autostart/xdg-user-dirs.desktop` do pacote.
+  **Decisão do Daniel (24/11/2026): sai o `.auto.sh`; na live, ícone "Install d77void" no ambiente de trabalho**
+  (em vez de abrir o Calamares sozinho). O `mkd77.sh` deixa de copiar o `.auto.sh` para o `/etc/skel` e põe
+  `immutable/live/install-d77void.desktop` (`Exec=sudo -E calamares`, como o lançador do pacote) em
+  `/etc/skel/Desktop/` **da camada live**, com permissão 755 (sem ela o Plasma pergunta se se confia no ícone).
+  Só chega ao `anon`: a camada live está montada no `pre-mount` (`dracut/live-layer/d77-live-layer.sh`) e o
+  utilizador é criado depois, no `pre-pivot` (`01-adduser.sh`); o sistema instalado não tem a camada. O
+  ambiente de trabalho do Plasma é uma vista de pasta (`org.kde.plasma.folder`), que mostra o `~/Desktop`.
+  `check-update-build.sh` ganhou 3 verificações (sem `.auto.sh` no skel, sem ícone na imagem instalada, ícone
+  executável na camada live); na ISO `20261124.1` dão FAIL nas duas esperadas, como devem. **Por testar:** o
+  build real (o próximo semanal) e, numa VM, o duplo clique no ícone (ponto 2 de `VALIDAR-ISO.md`, atualizado).
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;

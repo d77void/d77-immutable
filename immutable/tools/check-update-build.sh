@@ -10,6 +10,8 @@
 #   - xdelta3 in /usr/bin, which d77-update needs to update through deltas;
 #   - no xbps-install, and the package database still in /var/db/xbps;
 #   - no passwd.new-* or group.new-* left in /etc by the account seed;
+#   - no ~/.auto.sh in /etc/skel, and the installer icon only in the live
+#     layer (LiveOS/live-layer.sqfs);
 #   - when a seed dir is given, that every account in it kept its UID/GID
 #     (new accounts are listed, not an error).
 # Prints one PASS or FAIL line per check and exits 1 if any failed.
@@ -65,6 +67,21 @@ fi
 # The initramfs binds /var/db/xbps read-only over /var at every boot.
 grep -q '^squashfs-root/var/db/xbps/pkgdb-.*\.plist$' "$WORK/list" && pass "package database kept in /var/db/xbps" ||
 	fail "no package database in /var/db/xbps: the slot would not boot"
+
+# Every user's home is made from /etc/skel: nothing from classic d77void's
+# ~/.auto.sh, and the installer icon must not reach installed systems.
+grep -q '^squashfs-root/etc/skel/\.auto\.sh$' "$WORK/list" &&
+	fail "/etc/skel/.auto.sh is in the image" || pass "no .auto.sh in /etc/skel"
+grep -q '^squashfs-root/etc/skel/Desktop/install-d77void\.desktop$' "$WORK/list" &&
+	fail "the installer icon is in the installed image" || pass "no installer icon in the installed image"
+if xorriso -osirrox on -indev "$ISO" -extract /LiveOS/live-layer.sqfs "$WORK/live.sqfs" >/dev/null 2>&1; then
+	unsquashfs -lls -no-progress "$WORK/live.sqfs" >"$WORK/live-list" 2>/dev/null
+	grep -Eq '^-rwxr-xr-x .* squashfs-root/etc/skel/Desktop/install-d77void\.desktop$' "$WORK/live-list" &&
+		pass "installer icon on the live desktop (executable)" ||
+		fail "no executable install-d77void.desktop in the live layer's /etc/skel/Desktop"
+else
+	fail "no LiveOS/live-layer.sqfs in $ISO"
+fi
 
 left=$(grep -E '^squashfs-root/etc/(passwd|group)\.new-' "$WORK/list")
 [ -z "$left" ] && pass "no passwd/group .new-* left" || fail "left in /etc: ${left//squashfs-root/}"
