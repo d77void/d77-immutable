@@ -1,5 +1,9 @@
 # Validar a ISO e a instalação (sem `xbps`)
 
+> Para validar a branch que retira o `xbps` com o Claude no CLI, usar
+> `immutable/tools/VALIDAR-ISO-SEM-XBPS.md`: é este roteiro, com a mudança de
+> branch, as capturas de ecrã e a decisão de integrar ou não.
+
 O que o CI **não** testa: arrancar a sessão live e correr o Calamares. O
 `vm-failure-tests.sh` instala a ISO com o `d77-install-slot` e arranca o disco,
 mas nunca abre a ISO. Este runbook cobre essa parte, na máquina de build

@@ -1567,6 +1567,11 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   no PATH de todos; escondê-los obrigava a movê-los (o mesmo passo, no mesmo sítio do build, e quem os chamasse
   por nome falhava igual), só valia para shells interativas (não para `sudo` nem scripts) e deixava os ficheiros
   na imagem. O risco é o mesmo que apagar e a complexidade maior.
+  **Decisão do Daniel (24/11/2026): testar a ISO antes de integrar.** Roteiro para o Claude no CLI do Acer:
+  `immutable/tools/VALIDAR-ISO-SEM-XBPS.md` (mudança de branch, fase 1 automática, ISO live, Calamares, sistema
+  instalado, 10 pontos PASS/FAIL, e a regra: **tudo PASS integra no `main`; algum FAIL o `main` fica com o
+  `xbps`**). Para o Claude ver a VM, `immutable/tools/ppm2png.py` converte as capturas do QEMU em PNG (4 testes
+  em `test-ppm2png.sh`; o teste apanhou um ciclo infinito com ficheiros que não são PPM, corrigido).
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
