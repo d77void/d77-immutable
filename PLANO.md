@@ -1552,6 +1552,11 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   arranque dos slots (`vm-failure-tests`), e a ISO live, cuja camada leva um pkgdb próprio com as entradas do
   `xbps` (a camada foi feita antes do passo): só se vê na sessão live, onde o `xbps-query` deixou de existir.
   Na sessão live deixa de ser possível o `xbps-install` para a RAM.
+  **Corrida do GitHub sem "publish" com o `xbps` retirado (24/11/2026, 45300897899, commit `a210d45`):** `PASS
+  check`, `PASS xdelta-window`, `PASS build` (31 min), `PASS check-build` (inclui "sem `xbps-install` na imagem" e
+  "pkgdb em `/var/db/xbps`"), `PASS vm-failure-tests` (4 casos: os slots arrancam com o pkgdb só de leitura),
+  `Not published (-n)`. Não houve repetição do build. Por ver: a sessão live (o CI não a arranca) e o pkgdb da
+  camada live. Falta o Daniel decidir juntar ao `main`.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
