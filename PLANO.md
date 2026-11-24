@@ -1600,6 +1600,16 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   `system_reset` arrancou normalmente. O `ppm2png.py` dava capturas inclinadas quando a largura × 3 não é
   múltipla de 4 (o QEMU acrescenta 2 bytes por linha com 738 px); corrigido, com teste novo (falha sem a
   correção, passa com ela).
+  **Integrado no `main` (24/11/2026, decisão do Daniel):** o único FAIL (ponto 2) não vem desta branch, por
+  isso integra-se apesar da regra do roteiro. Documentação pública atualizada no mesmo dia (`immutable-docs`
+  `d11f1d2`: `overview.md`, `troubleshooting/index.md`, `choosing-method.md`): não há gestor de pacotes na
+  imagem, nem na live; a lista de pacotes fica em `/var/db/xbps`, só de leitura.
+  **`.auto.sh` e `d77-welcome` (verificado na ISO `20261124.1`):** o `.auto.sh` está no `/etc/skel` da **base**,
+  por isso vai para a pasta de todos os utilizadores, na live e nos sistemas instalados; nada o corre. O
+  `d77-welcome` e o `lib-d77-welcome/` **não estão na imagem** (nem na base nem na camada live), mas o
+  `.auto.sh` chama `d77-welcome --open`. As outras duas linhas (`xdg-user-dirs-update`) já são feitas pelo
+  `/etc/xdg/autostart/xdg-user-dirs.desktop` do pacote. Por decidir com o Daniel: tirar o `.auto.sh` do skel e,
+  se quiser, abrir o Calamares sozinho só na live.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
