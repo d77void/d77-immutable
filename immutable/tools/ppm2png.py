@@ -20,7 +20,11 @@ pos += 1
 if tok[0] != b'P6' or tok[3] != b'255':
     sys.exit('ppm2png: not an 8-bit P6 PPM')
 w, h = int(tok[1]), int(tok[2])
-rows = b''.join(b'\x00' + data[pos + y * w * 3:pos + (y + 1) * w * 3] for y in range(h))
+# QEMU pads each row to a multiple of 4 bytes when w * 3 is not one (seen with
+# a 738-pixel-wide screen: 2 extra bytes per row), so take the row length from
+# the data size and drop the padding.
+stride = max(w * 3, (len(data) - pos) // h) if h else w * 3
+rows = b''.join(b'\x00' + data[pos + y * stride:pos + y * stride + w * 3] for y in range(h))
 
 
 def chunk(kind, body):

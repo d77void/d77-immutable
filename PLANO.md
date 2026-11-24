@@ -1572,6 +1572,34 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   instalado, 10 pontos PASS/FAIL, e a regra: **tudo PASS integra no `main`; algum FAIL o `main` fica com o
   `xbps`**). Para o Claude ver a VM, `immutable/tools/ppm2png.py` converte as capturas do QEMU em PNG (4 testes
   em `test-ppm2png.sh`; o teste apanhou um ciclo infinito com ficheiros que não são PPM, corrigido).
+  **Validação da ISO sem `xbps` no Acer (24/11/2026, roteiro `VALIDAR-ISO-SEM-XBPS.md`, versão `20261124.1`,
+  QEMU UEFI, disco raw de 24 GB):** fase 1 (`weekly-release.sh -n`): `PASS check`, `PASS xdelta-window`,
+  `PASS build`, `PASS check-build`, `PASS vm-failure-tests`, `Not published (-n)`.
+
+  | # | Verificação | Resultado |
+  |---|---|---|
+  | 1 | A ISO arranca até ao ambiente de trabalho | PASS |
+  | 2 | O Calamares abre sozinho | FAIL, problema antigo (abaixo) |
+  | 3 | Live: `command -v xbps-install xbps-query` vazio | PASS (sai com 1) |
+  | 4 | Live: `/var/db/xbps/pkgdb-*.plist` existe | PASS (`pkgdb-0.38.plist`) |
+  | 5 | Calamares (Erase disk) até ao fim | PASS ("All done.") |
+  | 6 | SDDM e entrada na sessão | PASS |
+  | 7 | `IMAGE_VERSION` | PASS (`20261124.1`) |
+  | 8 | Instalado: `command -v xbps-install` vazio | PASS (e `calamares` também não existe) |
+  | 9 | Registo do boot-ok | PASS (`slot A is the confirmed slot, nothing to do`) |
+  | 10 | `d77-update check` | PASS (`current 20261124.1`) |
+
+  **Ponto 2, causa (não vem desta branch):** o `.auto.sh` (abre o Calamares e o `d77-welcome`) é copiado para o
+  `/etc/skel` e para a pasta do utilizador live, mas **nada o corre no Plasma**: procurado na imagem construída
+  (base, camada live e initramfs da ISO, incluindo o `01-adduser.sh` que cria o `anon`), não há entrada em
+  `autostart` nem outra chamada; o `d77-welcome` só o apaga. A janela de boas-vindas também não aparece. O Daniel
+  confirmou que esta ISO não tem entrada para ele. A branch não mexe no `.auto.sh`, portanto o `main` tem o mesmo
+  comportamento. A corrigir à parte (por exemplo, um `.desktop` em `/etc/xdg/autostart` só na camada live).
+  **Outros reparos:** a VM esteve ~45 min parada antes da primeira captura e o ecrã estava desligado
+  ("Display output is not active"), sem acordar com teclas enviadas pelo monitor do QEMU; depois de um
+  `system_reset` arrancou normalmente. O `ppm2png.py` dava capturas inclinadas quando a largura × 3 não é
+  múltipla de 4 (o QEMU acrescenta 2 bytes por linha com 738 px); corrigido, com teste novo (falha sem a
+  correção, passa com ela).
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;

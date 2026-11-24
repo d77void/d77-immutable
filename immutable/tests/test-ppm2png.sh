@@ -27,6 +27,29 @@ print(b''.join(raw[y * (w * 3 + 1) + 1:(y + 1) * (w * 3 + 1)] for y in range(h))
 PY
 )
 t_eq "with the same pixels" True "$same"
+# QEMU's screendump pads rows to 4 bytes: 738 pixels * 3 = 2214, written as 2216.
+python3 -I - "$T_TMP/pad.ppm" <<'PY'
+import sys
+w, h = 738, 4
+open(sys.argv[1], 'wb').write(b'P6\n%d %d\n255\n' % (w, h) + b''.join(b''.join(bytes([y * 60, x % 256, 7]) for x in range(w)) + b'\xff\xff' for y in range(h)))
+PY
+t_ok "a PPM with padded rows is converted" python3 -I "$REPO/immutable/tools/ppm2png.py" "$T_TMP/pad.ppm" "$T_TMP/pad.png"
+padok=$(python3 -I - "$T_TMP/pad.png" <<'PY'
+import struct, sys, zlib
+png = open(sys.argv[1], 'rb').read()
+i, idat = 8, b''
+while i < len(png):
+    n, = struct.unpack('>I', png[i:i + 4])
+    if png[i + 4:i + 8] == b'IDAT':
+        idat += png[i + 8:i + 8 + n]
+    i += 12 + n
+w, h = 738, 4
+raw = zlib.decompress(idat)
+want = b''.join(b'\x00' + b''.join(bytes([y * 60, x % 256, 7]) for x in range(w)) for y in range(h))
+print(raw == want)
+PY
+)
+t_eq "without the padding (no slanted image)" True "$padok"
 echo 'not a ppm' >"$T_TMP/bad.ppm"
 t_no "something that is not a PPM is refused" python3 -I "$REPO/immutable/tools/ppm2png.py" "$T_TMP/bad.ppm" "$T_TMP/bad.png"
 t_done
