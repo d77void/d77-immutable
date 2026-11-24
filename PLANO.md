@@ -1628,6 +1628,17 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   **Pendente para segunda, 30/11/2026:** depois da atualização semanal de domingo (a primeira sem `xbps`), o
   Daniel corre nas três máquinas `grep IMAGE_VERSION /etc/os-release`, `command -v xbps-install` (vazio) e
   `sudo tail -2 /var/log/d77-boot-ok/current` (slot confirmado), e regista-se aqui o resultado.
+  **`vkpurge` (24/11/2026, lido no `base-files` do Void; não se inspecionou a imagem publicada, os espelhos
+  estavam a ~100 KB/s):** é um script do `base-files` (`/usr/bin/vkpurge`, essencial, não sai com o `xbps`). Apaga
+  de `/boot` os kernels que não são o que está a correr nem de um pacote instalado (para saber isto chama
+  `xbps-query -o`), os módulos em `/usr/lib/modules/<versão>` e corre os `kernel.d/*-remove`. **Sem o `xbps-query`
+  perde essa verificação** e trata qualquer outro kernel como removível, mas só há um (o build instala o meta
+  `linux`, que resolve num `linuxX.Y`, e cada imagem é feita do zero) e é o que corre, por isso não lista nem
+  apaga nada; `/usr` é só de leitura e o `/boot` da raiz é volátil, e o kernel que arranca é a cópia em
+  `/slots/X/vmlinuz`, fora da raiz. **Falta (não é imposto por nada):** `d77-install-slot:85-86` e
+  `d77-update:368-369` usam `kernels[0]`, e o `check-update-build.sh` e o `mkupdate.sh` só exigem pelo menos um
+  `vmlinuz`; uma imagem com dois kernels usaria o primeiro por ordem alfabética. Guarda possível: recusar
+  imagens com mais de um `vmlinuz` ou de um `initramfs`.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
