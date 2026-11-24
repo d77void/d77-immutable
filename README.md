@@ -35,8 +35,9 @@ the rest of the system does not change while it runs.
 - **Applications:** Flatpak (Discover and Flathub) for graphical apps;
   Distrobox with Podman for command-line and development tools. Firefox comes
   from Flathub and is installed on the first boot with a network connection.
-- **No package manager on the installed system:** XBPS is only used to build
-  the image. `xbps-install` fails on purpose on an installed system.
+- **No package manager in the image:** XBPS is only used to build the image
+  and is left out of it, both installed and live. The list of the image's
+  packages stays in `/var/db/xbps`, read-only.
 
 ## How it works
 

@@ -66,8 +66,8 @@ Each line reads `PASS` or `FAIL`.
    bs=4M status=progress`, after making sure which device is the right one).
 2. Boot the machine from the stick. The live session opens Plasma as user
    `anon` (password `voidlinux`).
-3. Open the installer and follow the steps: language, time zone, keyboard,
-   disk and user.
+3. Double-click **Install d77void** on the desktop and follow the steps:
+   language, time zone, keyboard, disk and user.
 4. Reboot without the stick.
 
 The installer creates the partitions automatically: GPT with an EFI partition
@@ -100,8 +100,8 @@ the firmware settings (and remove the old entry if it is no longer needed).
   Containers live in `~/.local/share/containers` and survive system updates.
   More recipes (a separate home for the container, a file with all your
   containers) are in the [README](README.md#command-line-tools-with-distrobox).
-- **`xbps-install` does not work** on the installed system: `/usr` is
-  read-only. Anything missing from the system goes into a new image.
+- **There is no `xbps-install`:** the image has no package manager, and `/usr`
+  is read-only. Anything missing from the system goes into a new image.
 - **Configuration in `/etc`:** changes are kept across reboots and updates.
   A file you change keeps your version even when a new image changes it, so
   after updates it is worth checking what differs from the image:
