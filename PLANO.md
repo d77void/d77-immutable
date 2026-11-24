@@ -1533,6 +1533,23 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
 - ~~**Plymouth no initramfs:** é branding, mas pesa no initramfs e no limite do GRUB no T480s com coreboot. Medir antes de decidir.~~
   **Fechado (15/10/2026):** o Plymouth (tema `d77-spinner`) já está no initramfs do slot (97 MiB na `20261012.1`)
   e funciona; o T480s com Libreboot arrancou e atualizou-se com ele (14–15/10). Esta entrada estava desatualizada.
+- **O `xbps` dentro da imagem (24/11/2026, medido na `20261123.1`, por decidir pelo Daniel):** "zero pacotes XBPS" quer
+  dizer que o sistema não instala pacotes, mas os 3 pacotes `xbps`, `libxbps` e `xbps-triggers` vão na imagem
+  (instalados por dependência do `base-system`) e o `/var/db/xbps` também. **Tamanho:** os 3 pacotes são 1,1 MiB
+  instalados e **244 KiB comprimidos**; o `/var/db/xbps` inteiro são 70 MiB e **10,5 MiB comprimidos** (0,4% dos
+  2599 MiB), dos quais 2,2 MiB são índices de repositórios em cache (incluindo `aarch64`, `musl` e o repositório
+  d77void) e o resto as listas de ficheiros de cada pacote (só o `papirus-icon-theme` tem 24 MiB descomprimidos).
+  **Ou seja, o ganho é de arrumação e não de espaço.** **O que não se pode fazer:** o `d77-mount-root.sh:72-73`, o
+  `d77-install-slot:291-292` e o `test-compose.sh` montam o `/var/db/xbps` em modo só de leitura sobre o `/var`;
+  se a pasta desaparecesse, o arranque falhava. **Ordem no build:** o `mklive.sh:186-207` corre
+  `xbps-reconfigure` e `xbps-alternatives` dentro da rootfs, e o initramfs da ISO (módulo `autoinstaller`, herdado
+  do void-mklive, `--force-add` na linha 249) copia os binários do `xbps`; por isso só se retira no fim, depois do
+  initramfs e antes de fazer o squashfs. **Opções:** (1) retirar os 3 pacotes no fim do build
+  (`xbps-remove -r "$ROOTFS" -Ff xbps libxbps xbps-triggers`), manter o pkgdb só de leitura como inventário
+  (consultável de fora) e acrescentar ao `check-update-build.sh` uma verificação de que não há `xbps-install` na
+  imagem; (2) o mesmo mais apagar os índices de repositórios em cache (2,2 MiB); (3) retirar também o pkgdb e
+  guardar uma lista simples em texto, o que obriga a mexer no arranque e no instalador por ~8 MiB (não recomendado
+  para a Technology Preview). Nada foi feito. Na sessão live deixaria de ser possível o `xbps-install` para a RAM.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
