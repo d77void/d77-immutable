@@ -1617,8 +1617,13 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   utilizador é criado depois, no `pre-pivot` (`01-adduser.sh`); o sistema instalado não tem a camada. O
   ambiente de trabalho do Plasma é uma vista de pasta (`org.kde.plasma.folder`), que mostra o `~/Desktop`.
   `check-update-build.sh` ganhou 3 verificações (sem `.auto.sh` no skel, sem ícone na imagem instalada, ícone
-  executável na camada live); na ISO `20261124.1` dão FAIL nas duas esperadas, como devem. **Por testar:** o
-  build real (o próximo semanal) e, numa VM, o duplo clique no ícone (ponto 2 de `VALIDAR-ISO.md`, atualizado).
+  executável na camada live); na ISO `20261124.1` dão FAIL nas duas esperadas, como devem.
+  **Validado no Acer no mesmo dia (24/11/2026, novo build `20261124.1` do commit `8766961`, a pedido do Daniel):**
+  `weekly-release.sh -n` todo PASS, incluindo as 3 verificações novas. VM UEFI com disco novo de 24 GB, os 10
+  pontos de `VALIDAR-ISO.md`: **todos PASS**. Ponto 2: o ícone "Install d77void" aparece na live e o duplo
+  clique abre o Calamares sem perguntar se se confia no ícone. Na live e no sistema instalado não há `.auto.sh`
+  na pasta pessoal nem `xbps-install`/`xbps-query`; o sistema instalado não mostra o ícone; `IMAGE_VERSION`,
+  boot-ok (`slot A is the confirmed slot`) e `d77-update check` (`current 20261124.1`) corretos.
 - **Layering de pacotes XBPS** (à la `rpm-ostree install`): não entra na Technology Preview. Reavaliar depois de janeiro.
 - **Camada exclusiva da live:** implementada e validada estruturalmente, no
   arranque BIOS/UEFI em QEMU e numa instalação Legacy BIOS em hardware real;
