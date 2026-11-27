@@ -1142,7 +1142,10 @@ meses sem mudar só seria possível congelando a base.
   instalar.
 - **Candidata a camada própria (Daniel, 12/10/2026):** o ecossistema d77, algo
   como **wasp + qsd77 + utumno ou quickshell-d77** (a escolher quando chegar a
-  altura). Os componentes vêm do repositório d77 e ficam em `/usr`, só de
+  altura).
+  **Atualizado a 27/11/2026:** a quickshell-d77 foi arquivada; a utumno passou a
+  ter tudo o que ela tinha (dashboard, music picker e greeter incluídos) e é a
+  shell Quickshell a usar. A camada fica **wasp + qsd77 + utumno**. Os componentes vêm do repositório d77 e ficam em `/usr`, só de
   leitura: atualizam-se com a imagem e as definições do utilizador (`~/.config`)
   persistem. Para desenvolver, corre-se o clone do git a partir da home (ou um
   build em `~/.local`, ou num distrobox), sem tocar na imagem. É a resposta ao
