@@ -1625,6 +1625,10 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   na pasta pessoal nem `xbps-install`/`xbps-query`; o sistema instalado não mostra o ícone; `IMAGE_VERSION`,
   boot-ok (`slot A is the confirmed slot`) e `d77-update check` (`current 20261124.1`) corretos.
   **Sem instalação numa máquina extra (decisão do Daniel, 24/11/2026):** as mudanças não dependem do hardware.
+  **Publicada a `20261130.1` (30/11/2026, 04:29 UTC, a primeira sem `xbps`):** imagem de **2625 MiB** (mais 26 MiB
+  que a `20261123.1`, apesar de já não ter o `xbps`: a semana trouxe mais) e deltas de **465 MiB** a partir da
+  `20261123.1` e **511 MiB** a partir da `20261116.1`. O Librebox e o NV41 foram atualizados nesse dia (o
+  Daniel forçou o início do `stage`, por rapidez); os resultados nas máquinas ficam abaixo, quando chegarem.
   **Pendente para segunda, 30/11/2026:** depois da atualização semanal de domingo (a primeira sem `xbps`), o
   Daniel corre nas três máquinas `grep IMAGE_VERSION /etc/os-release`, `command -v xbps-install` (vazio) e
   `sudo tail -2 /var/log/d77-boot-ok/current` (slot confirmado), e regista-se aqui o resultado.
