@@ -283,6 +283,19 @@ fb=$(declare -f fetch_big)
 t_ok "large downloads retry any error" grep -q -- '--retry-all-errors' <<<"$fb"
 t_ok "and resume where they stopped" grep -q -- '-C -' <<<"$fb"
 t_ok "for about 5 minutes (10 tries, 30 s apart)" grep -q -- '--retry 10 .*--retry-delay 30' <<<"$fb"
+# The progress meter shows on a terminal (or when asked), never in the service's log.
+# shellcheck disable=SC2317,SC2329 # called by fetch_big
+curl() { echo "$*" >"$T_TMP/curl-args"; }
+D77_PROGRESS=always fetch_big https://example/img "$T_TMP/f"
+t_ok "progress asked for: curl is not silent" grep -q -- '^-fSL ' "$T_TMP/curl-args"
+D77_PROGRESS=never fetch_big https://example/img "$T_TMP/f"
+t_ok "progress refused: curl is silent" grep -q -- '^-fsSL ' "$T_TMP/curl-args"
+D77_PROGRESS=auto fetch_big https://example/img "$T_TMP/f" 2>/dev/null
+t_ok "automatic, stderr not a terminal (the service's log): silent" grep -q -- '^-fsSL ' "$T_TMP/curl-args"
+fetch_big https://example/img "$T_TMP/f" 2>/dev/null
+t_ok "the default is automatic" grep -q -- '^-fsSL ' "$T_TMP/curl-args"
+t_ok "the retries, resume and stall limit are unchanged" grep -q -- '--retry 10 --retry-all-errors --retry-delay 30 --speed-limit 1024 --speed-time 120 -C -' "$T_TMP/curl-args"
+unset -f curl
 curl --help all 2>/dev/null | grep -q -- '--retry-all-errors' &&
 	t_pass "this curl knows --retry-all-errors" || t_fail "this curl lacks --retry-all-errors"
 

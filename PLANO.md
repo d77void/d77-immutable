@@ -1641,6 +1641,13 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   o que está seguro no disco). **SourceForge lento:** a 24/11 mediu-se cada espelho a 15–110 KB/s; a esse ritmo o
   delta de 465 MiB leva mais de uma hora e uma imagem inteira de 2,6 GB horas. Ponto a ter em conta quando se
   decidir onde alojar as imagens depois da Technology Preview; os deltas é que tornam o ritmo suportável.
+  **Barra de progresso no `stage` à mão (02/12/2026, pedido do Daniel, branch própria):** quem corre
+  `sudo d77-update stage` num terminal fica sem ver se o download anda ou está parado. O `fetch_big` passa a
+  mostrar o medidor do `curl` (percentagem, velocidade, tempo que falta) **só quando o stderr é um terminal**; o
+  serviço, cujo registo não é um terminal, continua mudo e o registo não muda. `D77_PROGRESS=always|never` força.
+  Retoma, tentativas e limite de paragem iguais. Testado: 5 verificações novas em `test-update.sh` (com um `curl`
+  de ensaio) e à mão, com o `curl` verdadeiro, num pseudo-terminal (mostra o medidor) e num pipe (0 bytes de
+  saída), com o ficheiro final igual ao de origem. Por ver: numa máquina real, com um download lento.
   **Pendente para segunda, 30/11/2026:** depois da atualização semanal de domingo (a primeira sem `xbps`), o
   Daniel corre nas três máquinas `grep IMAGE_VERSION /etc/os-release`, `command -v xbps-install` (vazio) e
   `sudo tail -2 /var/log/d77-boot-ok/current` (slot confirmado), e regista-se aqui o resultado.

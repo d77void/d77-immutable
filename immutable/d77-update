@@ -214,8 +214,17 @@ free_mb() { df -Pm "$D77_DISK" | awk 'NR == 2 { print $4 }'; }
 # peer"), which curl's plain --retry does not retry. Five tries 10 s apart
 # were not enough on 12/10/2026 (NV41 and Librebox both gave up and waited
 # 30 min); this keeps trying for about 5 minutes.
+# When "stage" is run by hand (stderr is a terminal) curl's own meter is shown:
+# how much has come, the speed and the time left, so a slow mirror is not
+# mistaken for a hang. The service's log is not a terminal and stays quiet.
+# D77_PROGRESS=always or never overrides that.
 fetch_big() { # <url> <file>
-	curl -fsSL --proto '=https,file' --proto-redir '=https' \
+	local flags=-fsSL
+	case "${D77_PROGRESS:-auto}" in
+		always) flags=-fSL ;;
+		auto) [ -t 2 ] && flags=-fSL ;;
+	esac
+	curl "$flags" --proto '=https,file' --proto-redir '=https' \
 		--retry 10 --retry-all-errors --retry-delay 30 \
 		--speed-limit 1024 --speed-time 120 -C - -o "$2" "$1" ||
 		die "cannot download $1"
