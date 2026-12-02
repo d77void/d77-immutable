@@ -1635,6 +1635,12 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   (`current`) não tem nenhuma linha da `20261130.1` (a última é `staged 20261123.1`, de 23/11): o `stage` desta
   versão não passou pelo serviço, ou a máquina esteve desligada entre 30/11 e 02/12. Por isso os 3 minutos e o
   aviso sozinhos continuam por ver. Librebox e NV41: atualizadas segundo o Daniel, sem saída ainda.
+  **Explicação do registo (02/12/2026, Daniel):** o `stage` do T480s foi corrido à mão (a saída vai para o
+  terminal, não para o registo do serviço) e interrompido com Ctrl-C a 01/12 porque a rede estava muito lenta,
+  mesmo por cabo; retomou a 02/12 de onde ficara. É o comportamento desenhado (o `.part` e o `.part.ok` guardam
+  o que está seguro no disco). **SourceForge lento:** a 24/11 mediu-se cada espelho a 15–110 KB/s; a esse ritmo o
+  delta de 465 MiB leva mais de uma hora e uma imagem inteira de 2,6 GB horas. Ponto a ter em conta quando se
+  decidir onde alojar as imagens depois da Technology Preview; os deltas é que tornam o ritmo suportável.
   **Pendente para segunda, 30/11/2026:** depois da atualização semanal de domingo (a primeira sem `xbps`), o
   Daniel corre nas três máquinas `grep IMAGE_VERSION /etc/os-release`, `command -v xbps-install` (vazio) e
   `sudo tail -2 /var/log/d77-boot-ok/current` (slot confirmado), e regista-se aqui o resultado.
