@@ -1629,6 +1629,12 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   que a `20261123.1`, apesar de já não ter o `xbps`: a semana trouxe mais) e deltas de **465 MiB** a partir da
   `20261123.1` e **511 MiB** a partir da `20261116.1`. O Librebox e o NV41 foram atualizados nesse dia (o
   Daniel forçou o início do `stage`, por rapidez); os resultados nas máquinas ficam abaixo, quando chegarem.
+  **T480s (fotografia do Daniel, 02/12/2026):** `IMAGE_VERSION="20261130.1"`, `command -v xbps-install` sem
+  resultado (saída 1), boot-ok `09:33:40 slot B on trial, waiting for SDDM` e `09:33:55 slot B confirmed`
+  (15 s, como sempre): **primeira versão sem `xbps` confirmada numa máquina real.** O registo do `d77-update`
+  (`current`) não tem nenhuma linha da `20261130.1` (a última é `staged 20261123.1`, de 23/11): o `stage` desta
+  versão não passou pelo serviço, ou a máquina esteve desligada entre 30/11 e 02/12. Por isso os 3 minutos e o
+  aviso sozinhos continuam por ver. Librebox e NV41: atualizadas segundo o Daniel, sem saída ainda.
   **Pendente para segunda, 30/11/2026:** depois da atualização semanal de domingo (a primeira sem `xbps`), o
   Daniel corre nas três máquinas `grep IMAGE_VERSION /etc/os-release`, `command -v xbps-install` (vazio) e
   `sudo tail -2 /var/log/d77-boot-ok/current` (slot confirmado), e regista-se aqui o resultado.
