@@ -1648,6 +1648,9 @@ Candidato natural em ext4: `rsync --link-dest` para um disco externo (snapshots 
   Retoma, tentativas e limite de paragem iguais. Testado: 5 verificações novas em `test-update.sh` (com um `curl`
   de ensaio) e à mão, com o `curl` verdadeiro, num pseudo-terminal (mostra o medidor) e num pipe (0 bytes de
   saída), com o ficheiro final igual ao de origem. Por ver: numa máquina real, com um download lento.
+  **Integrado no `main` (02/12/2026, `e6070dd`, decisão do Daniel)**, sem build de teste do GitHub (o ambiente
+  recusou lançá-lo; a mudança só atua com um terminal, o serviço e os testes em VM não têm). Chega às máquinas
+  com a primeira versão semanal que o traga.
   **Pendente para segunda, 30/11/2026:** depois da atualização semanal de domingo (a primeira sem `xbps`), o
   Daniel corre nas três máquinas `grep IMAGE_VERSION /etc/os-release`, `command -v xbps-install` (vazio) e
   `sudo tail -2 /var/log/d77-boot-ok/current` (slot confirmado), e regista-se aqui o resultado.
