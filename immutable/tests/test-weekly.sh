@@ -45,7 +45,7 @@ t_no "an empty log" network_failure "$log"
 # run: PASS, FAIL (stops), and the one retry after a network failure.
 out=$T_TMP/out summary=$T_TMP/out/summary.txt version=20261201.1
 mkdir -p "$out"; D77_RETRY_DELAY=0
-reset() { rm -f "$out"/*; : >"$summary"; rm -f "$T_TMP/n"; }
+reset() { rm -f "${out:?}"/*; : >"$summary"; rm -f "$T_TMP/n"; }
 flaky() { n=$(($(cat "$T_TMP/n" 2>/dev/null || echo 0) + 1)); echo "$n" >"$T_TMP/n"; if [ "$n" -lt "$1" ]; then echo "Connection timed out"; return 1; fi; echo built; }
 reset
 t_ok "a step that passes" run s true

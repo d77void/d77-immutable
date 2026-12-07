@@ -61,7 +61,7 @@ publish 20261102.1 "d77void x86_64/plasma 20261102.1 manifest"
 t_no "manifest signature used as latest refused" check
 publish 20261102.1 "d77void x86_64/plasma 20261102.1 latest" "" aarch64
 t_no "latest.json for another architecture refused" check
-rm -rf "$T_TMP/srv"
+rm -rf "${T_TMP:?}/srv"
 t_no "unreachable server is an error" check
 
 publish 20261102.1
@@ -230,7 +230,7 @@ rm -f "$T_TMP/p" "$T_TMP/p.ok"
 
 # A damaged image on the server is refused and nothing is left to boot.
 fresh_disk
-cp -r "$T_TMP/pub" "$T_TMP/bad"
+cp -R "$T_TMP/pub" "$T_TMP/bad"
 printf 'URL=file://%s/bad\n' "$T_TMP" >"$D77_CONF_ETC"
 img=$T_TMP/bad/x86_64/plasma/20261103.1/root.sqfs
 printf '%s' "$(head -c 100 "$img" | tail -c 1 | tr '\000-\377' '\001-\377\000')" |
@@ -246,7 +246,7 @@ t_eq "the damaged download is deleted" "" "$(cd "$B" && ls -- *.part 2>/dev/null
 
 # An image whose own os-release names another version is refused.
 fresh_disk
-rm -rf "$T_TMP/bad"; cp -r "$T_TMP/pub" "$T_TMP/bad"
+rm -rf "$T_TMP/bad"; cp -R "$T_TMP/pub" "$T_TMP/bad"
 ( D77_SOURCED=1; extract_boot "$pub/root.sqfs" "$T_TMP" 20261199.1 ) 2>"$T_TMP/err"
 t_ok "image claiming another version refused" grep -q "says it is version '20261103.1'" "$T_TMP/err"
 
@@ -296,7 +296,8 @@ fetch_big https://example/img "$T_TMP/f" 2>/dev/null
 t_ok "the default is automatic" grep -q -- '^-fsSL ' "$T_TMP/curl-args"
 t_ok "the retries, resume and stall limit are unchanged" grep -q -- '--retry 10 --retry-all-errors --retry-delay 30 --speed-limit 1024 --speed-time 120 -C -' "$T_TMP/curl-args"
 unset -f curl
-curl --help all 2>/dev/null | grep -q -- '--retry-all-errors' &&
+curl_help=$(curl --help all 2>/dev/null)
+[[ $curl_help == *--retry-all-errors* ]] &&
 	t_pass "this curl knows --retry-all-errors" || t_fail "this curl lacks --retry-all-errors"
 
 # Deltas: mkupdate.sh publishes them, d77-update uses them. Three versions
@@ -332,7 +333,7 @@ t_eq "and SHA-256" "$(sha256sum "$v2/delta-20261110.1.xd3" | cut -d' ' -f1)" "$(
 t_ok "the delta is much smaller than the image" test "$(($(stat -c %s "$v2/delta-20261110.1.xd3") * 4))" -lt "$(stat -c %s "$v2/root.sqfs")"
 t_ok "the delta rebuilds the published image exactly" cmp -s "$v2/root.sqfs" <(xdelta3 -d -c -s "$v1/root.sqfs" "$v2/delta-20261110.1.xd3")
 t_ok "a client without delta support still accepts the manifest" jq -e '.schema == 1 and (.files | keys) == ["root"]' "$v2/manifest.json"
-cp -r "$T_TMP/dpub" "$T_TMP/dpub2"   # two versions, the newest with its delta
+cp -R "$T_TMP/dpub" "$T_TMP/dpub2"   # two versions, the newest with its delta
 cp "$v1/root.sqfs" "$T_TMP/v1.sqfs"
 
 # The machine: running 20261110.1 from slot A, 20261117.1 published.
@@ -386,7 +387,7 @@ t_eq "a running image that is not the published one: whole image" "staged 202611
 t_ok "said in the log" grep -q 'the delta did not give the published image' "$T_TMP/stage.note"
 t_ok "and the result is the published image" cmp -s "$v2/root.sqfs" "$B/root.sqfs"
 
-cp -r "$T_TMP/dpub2" "$T_TMP/dbad"; serve "$T_TMP/dbad"; bad=$T_TMP/dbad/x86_64/plasma/20261117.1
+cp -R "$T_TMP/dpub2" "$T_TMP/dbad"; serve "$T_TMP/dbad"; bad=$T_TMP/dbad/x86_64/plasma/20261117.1
 rm "$bad/delta-20261110.1.xd3"
 delta_disk
 t_eq "a delta no longer on the server: whole image" "staged 20261117.1" "$(stage)"

@@ -107,7 +107,7 @@ install_slot() {
 		grub-install --target=i386-pc --boot-directory="$bootdir" "$BIOS_DISK"
 	fi
 	mkdir -p "$bootdir/grub/themes"
-	cp -r "$imgmnt/boot/grub/themes/d77-grub-theme" "$bootdir/grub/themes/"
+	cp -R "$imgmnt/boot/grub/themes/d77-grub-theme" "$bootdir/grub/themes/"
 	grub-editenv "$bootdir/grub/grubenv" create
 	grub-editenv "$bootdir/grub/grubenv" set d77_slot=A
 	write_grub_cfg "$uuid" > "$bootdir/grub/grub.cfg"

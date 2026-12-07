@@ -1785,3 +1785,10 @@ da CI (suspeita: shellcheck 0.12). Para a próxima vez o log mostrar a causa sem
 descarregar o artefacto, o `weekly-release.sh` passa a imprimir as últimas 30
 linhas (sem PASS) do passo que falha. Falta: ver o `check.log` do artefacto
 `weekly-logs` ou correr de novo com esta alteração.
+
+Causa confirmada (07/12/2026, `check.log` do artefacto): o shellcheck 0.12 da CI
+tem avisos novos que o 0.9 local não tem: SC2336 (`cp -r` → `cp -R`, em
+`d77-install-slot` e `test-update.sh`), SC2115 (`rm -rf "$var/..."` → `${var:?}`,
+em `test-update.sh` e `test-weekly.sh`) e SC2337 (`grep -q` num pipe, em
+`test-update.sh`). Corrigido. O 0.12 não está instalado na máquina de
+desenvolvimento, por isso a confirmação final é o próximo run na CI.
