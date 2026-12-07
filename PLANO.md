@@ -1775,3 +1775,13 @@ menu do GRUB, comandos, caminhos) atualiza a página respetiva no mesmo dia.
    initramfs no T480s/coreboot antes de decidir sobre Plymouth.~~ Feito com outras
    máquinas (o Z930 e o Legion passaram a outros projetos): NV41, Librebox LT1000 e
    T480s por USB, todos com a atualização automática confirmada; Plymouth incluído.
+
+### 07/12/2026: o weekly 20261207.1 falhou no passo `check` na CI (por diagnosticar)
+
+O run agendado de 07/12 parou em `FAIL check` e não publicou (as máquinas ficam
+na 20261130.1; nada se estraga). O `check.sh` passa aqui (639 PASS, `main` em
+e31d253), por isso a causa deve ser uma ferramenta mais nova no contentor Void
+da CI (suspeita: shellcheck 0.12). Para a próxima vez o log mostrar a causa sem
+descarregar o artefacto, o `weekly-release.sh` passa a imprimir as últimas 30
+linhas (sem PASS) do passo que falha. Falta: ver o `check.log` do artefacto
+`weekly-logs` ou correr de novo com esta alteração.

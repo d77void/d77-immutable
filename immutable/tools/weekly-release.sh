@@ -111,6 +111,8 @@ run() {
 		fi
 	fi
 	say "FAIL  $name (see $out/$name.log)"
+	say "--- last lines of $name.log ---"
+	grep -v '^PASS' "$out/$name.log" | tail -n 30 | tee -a "$summary" || true
 	say "STOPPED: $version was not published."
 	exit 1
 }
