@@ -1816,3 +1816,23 @@ Ed25519 e continuam a dar `.minisig`; só os testes geravam chaves novas sem `-E
 para o 0.11). O que fica por verificar: que o minisign 2.0 assina com a chave
 real Ed25519 em `.minisig` e que o `d77-update` o verifica; o run da CI mostra-o.
 Ao gerar chaves de atualização no futuro, usar sempre `-E` (`keys/README.md`).
+
+### 07/12/2026: 20261207.1 publicada (run #45) depois de três falhas de CI
+
+O weekly de 07/12 falhou três vezes na CI por mudanças nas ferramentas do
+contentor Void (que atualiza tudo a cada run), não por código nosso:
+1. **shellcheck 0.12**: avisos novos SC2336, SC2115, SC2337 (corrigidos).
+2. **minisign 2.0.0** (lançado a 05/12): `minisign -G` sem `-E` cria chaves
+   pós-quânticas e assina para `.minisig2`, que o minisign 0.12 e anteriores
+   não verificam. As chaves reais são Ed25519 e não mudam; os testes passaram a
+   gerar chaves com `-G -E`. Chaves de atualização novas: sempre com `-E`.
+3. O diagnóstico exigiu ver o início do `check.log`: o `weekly-release.sh`
+   passou a imprimir as primeiras 40 linhas sem PASS do passo que falha.
+
+Run #44 (sem publish) e #45 (com publish), commit 440501b: `check`,
+`xdelta-window`, `build`, `check-build`, `vm-failure-tests`, `publish` e
+`public-check` todos PASS. O minisign 2.0 assinou com a chave Ed25519 da CI em
+`.minisig` e a verificação pública passou. Deltas: 515 MiB desde 20261123.1 e
+328 MiB desde 20261130.1.
+Por fazer: subir `actions/checkout` e `actions/upload-artifact` (aviso Node 20);
+confirmar nas máquinas a atualização 20261130.1 → 20261207.1 pelo delta.
