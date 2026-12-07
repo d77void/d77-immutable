@@ -13,6 +13,14 @@ done
 minisign -G -W -p "$T_TMP/k.pub" -s "$T_TMP/k.key" >/dev/null
 minisign -G -W -p "$T_TMP/other.pub" -s "$T_TMP/other.key" >/dev/null
 minisign -G -W -p "$T_TMP/ci.pub" -s "$T_TMP/ci.key" >/dev/null
+# Everything below needs minisign to sign: say plainly if this one cannot.
+echo probe >"$T_TMP/probe"
+if sign_out=$(minisign -S -s "$T_TMP/k.key" -m "$T_TMP/probe" -t probe 2>&1) && [ -s "$T_TMP/probe.minisig" ]; then
+	t_pass "minisign signs a file ($(minisign -v 2>&1 | head -n 1))"
+else
+	t_fail "minisign cannot sign here ($(minisign -v 2>&1 | head -n 1)): $sign_out $(find "$T_TMP" -maxdepth 1 -printf "%f ")"
+	t_done
+fi
 D77_KEY="$T_TMP/k.pub $T_TMP/ci.pub"
 D77_CONF_SYS=$T_TMP/sys.conf D77_CONF_ETC=$T_TMP/etc.conf D77_OS_RELEASE=$T_TMP/os-release
 printf 'IMAGE_ID="d77void-plasma"\nIMAGE_VERSION="20261101.1"\n' >"$D77_OS_RELEASE"

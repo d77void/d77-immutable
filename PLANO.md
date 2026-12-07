@@ -1798,3 +1798,11 @@ correções do 0.12 resultaram), mas falharam os testes de deltas em
 `test-update.sh` e `vmdelta` no contentor da CI. O primeiro erro ficou fora do
 excerto do log (só as últimas 30 linhas). O `weekly-release.sh` passa a mostrar
 as primeiras 40 linhas sem PASS. Causa por apurar com o `check.log`.
+
+07/12/2026, `check.log` do segundo run: 93 FAIL em testes que assinam com o
+minisign; o primeiro é "newer version available" por falta de
+`latest.json.minisig`. Na CI o `minisign -S` não deixa a assinatura (causa por
+apurar; aqui o minisign é o 0.11). Acrescentado em `test-update.sh` um teste
+que assina um ficheiro e, se falhar, escreve a versão do minisign e o erro.
+Aviso à parte: Node 20 obsoleto em `actions/checkout@v4` e
+`actions/upload-artifact@v4` (só aviso; subir versão depois).
