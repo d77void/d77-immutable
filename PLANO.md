@@ -1792,3 +1792,9 @@ tem avisos novos que o 0.9 local não tem: SC2336 (`cp -r` → `cp -R`, em
 em `test-update.sh` e `test-weekly.sh`) e SC2337 (`grep -q` num pipe, em
 `test-update.sh`). Corrigido. O 0.12 não está instalado na máquina de
 desenvolvimento, por isso a confirmação final é o próximo run na CI.
+
+07/12/2026, segundo run sem publish (47772986562): o shellcheck passou (as
+correções do 0.12 resultaram), mas falharam os testes de deltas em
+`test-update.sh` e `vmdelta` no contentor da CI. O primeiro erro ficou fora do
+excerto do log (só as últimas 30 linhas). O `weekly-release.sh` passa a mostrar
+as primeiras 40 linhas sem PASS. Causa por apurar com o `check.log`.
