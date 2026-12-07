@@ -8,8 +8,12 @@ recusa ficheiros que ela não valide.
 A chave privada nunca entra no repositório nem sai da máquina de build. Para
 a criar, uma única vez:
 
+Desde o minisign 2.0 (dez/2026) o `-G` sem `-E` cria chaves pós-quânticas, cujas
+assinaturas (`.minisig2`) o minisign 0.12 e anteriores não verificam: as chaves
+de atualização têm de ser Ed25519, por isso `-E`.
+
 ```sh
-minisign -G -p immutable/keys/d77void-update.pub -s ~/.minisign/d77void-update.key
+minisign -G -E -p immutable/keys/d77void-update.pub -s ~/.minisign/d77void-update.key
 git add immutable/keys/d77void-update.pub
 ```
 

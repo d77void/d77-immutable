@@ -1806,3 +1806,13 @@ apurar; aqui o minisign é o 0.11). Acrescentado em `test-update.sh` um teste
 que assina um ficheiro e, se falhar, escreve a versão do minisign e o erro.
 Aviso à parte: Node 20 obsoleto em `actions/checkout@v4` e
 `actions/upload-artifact@v4` (só aviso; subir versão depois).
+
+Causa confirmada (07/12/2026, terceiro run): o contentor da CI instalou o
+**minisign 2.0.0** (lançado a 05/12). Sem `-E`, o `minisign -G` cria chaves
+pós-quânticas (SLH-DSA) e as assinaturas vão para `<ficheiro>.minisig2`, que o
+minisign 0.12 e anteriores não verificam. As nossas chaves reais (Acer e CI) são
+Ed25519 e continuam a dar `.minisig`; só os testes geravam chaves novas sem `-E`
+(`test-update.sh`, `vm-delta-case.sh`). Corrigido com `-G -E` (com alternativa
+para o 0.11). O que fica por verificar: que o minisign 2.0 assina com a chave
+real Ed25519 em `.minisig` e que o `d77-update` o verifica; o run da CI mostra-o.
+Ao gerar chaves de atualização no futuro, usar sempre `-E` (`keys/README.md`).

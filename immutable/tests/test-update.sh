@@ -10,9 +10,12 @@ for tool in curl jq minisign xorriso mksquashfs unsquashfs; do
 	command -v "$tool" >/dev/null || { t_fail "$tool is not installed"; t_done; }
 done
 
-minisign -G -W -p "$T_TMP/k.pub" -s "$T_TMP/k.key" >/dev/null
-minisign -G -W -p "$T_TMP/other.pub" -s "$T_TMP/other.key" >/dev/null
-minisign -G -W -p "$T_TMP/ci.pub" -s "$T_TMP/ci.key" >/dev/null
+# minisign 2.0 makes post-quantum keys by default (signatures in .minisig2);
+# our update keys are Ed25519 (.minisig), which older minisign also reads.
+keygen() { minisign -G -E -W -f -p "$1" -s "$2" >/dev/null 2>&1 || minisign -G -W -f -p "$1" -s "$2" >/dev/null; }
+keygen "$T_TMP/k.pub" "$T_TMP/k.key"
+keygen "$T_TMP/other.pub" "$T_TMP/other.key"
+keygen "$T_TMP/ci.pub" "$T_TMP/ci.key"
 # Everything below needs minisign to sign: say plainly if this one cannot.
 echo probe >"$T_TMP/probe"
 if sign_out=$(minisign -S -s "$T_TMP/k.key" -m "$T_TMP/probe" -t probe 2>&1) && [ -s "$T_TMP/probe.minisig" ]; then

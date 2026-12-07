@@ -26,7 +26,9 @@ delta_server_build() {
 	[[ $ver =~ ^[0-9]{8}\.[1-9][0-9]*$ ]] || { echo "no IMAGE_VERSION in $img" >&2; return 1; }
 	d=$srv/x86_64/plasma/$ver
 	mkdir -p "$d" "$keys"
-	minisign -G -W -f -p "$srv/test.pub" -s "$keys/test.key" >/dev/null || return 1
+	# -E: Ed25519 key (minisign 2.0 defaults to post-quantum keys, signatures in .minisig2)
+	{ minisign -G -E -W -f -p "$srv/test.pub" -s "$keys/test.key" ||
+		minisign -G -W -f -p "$srv/test.pub" -s "$keys/test.key"; } >/dev/null 2>&1 || return 1
 	xdelta3 -e -f -0 -S none -s "$img" "$img" "$d/delta-$DELTA_FROM.xd3" || return 1
 	size=$(stat -c %s "$img") sha=$(sha256sum "$img" | cut -d' ' -f1)
 	dsize=$(stat -c %s "$d/delta-$DELTA_FROM.xd3") dsha=$(sha256sum "$d/delta-$DELTA_FROM.xd3" | cut -d' ' -f1)
